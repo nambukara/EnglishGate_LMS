@@ -2,23 +2,115 @@ import { Request, Response } from 'express';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { ApiResponse } from '../../utils/apiResponse';
 import { authService } from './auth.service';
+import { setAuthCookies, clearAuthCookies, REFRESH_TOKEN_COOKIE } from '../../utils/cookie';
+import { AuthenticatedRequest } from '../../types';
 
 export class AuthController {
-  public login = asyncHandler(async (req: Request, res: Response) => {
-    const result = await authService.login(req.body);
-    ApiResponse.success(res, 'Login endpoint ready', result);
-  });
-
   public register = asyncHandler(async (req: Request, res: Response) => {
-    const result = await authService.register(req.body);
-    ApiResponse.created(res, 'Registration endpoint ready', result);
+    const meta = {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    };
+
+    const result = await authService.registerStudent(req.body, meta);
+
+    // Set secure HTTP-only cookies
+    setAuthCookies(res, result.tokens.accessToken, result.tokens.refreshToken);
+
+    ApiResponse.created(res, 'Student registration completed successfully', {
+      user: result.user,
+      accessToken: result.tokens.accessToken,
+    });
   });
 
-  public logout = asyncHandler(async (_req: Request, res: Response) => {
-    const result = await authService.logout('token');
-    ApiResponse.success(res, 'Logout successful', result);
+  public login = asyncHandler(async (req: Request, res: Response) => {
+    const meta = {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    };
+
+    const result = await authService.login(req.body, meta);
+
+    // Set secure HTTP-only cookies
+    setAuthCookies(res, result.tokens.accessToken, result.tokens.refreshToken);
+
+    ApiResponse.success(res, 'Authentication successful', {
+      user: result.user,
+      accessToken: result.tokens.accessToken,
+    });
+  });
+
+  public logout = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const refreshToken = req.cookies?.[REFRESH_TOKEN_COOKIE] || req.body?.refreshToken;
+    const userId = req.user?.id;
+
+    await authService.logout(refreshToken, userId);
+
+    // Clear authentication cookies
+    clearAuthCookies(res);
+
+    ApiResponse.success(res, 'Logged out successfully', null);
+  });
+
+  public getMe = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const user = await authService.getCurrentUser(req.user!.id);
+    ApiResponse.success(res, 'Current user profile retrieved successfully', user);
+  });
+
+  public forgotPassword = asyncHandler(async (req: Request, res: Response) => {
+    const meta = {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    };
+
+    await authService.forgotPassword(req.body.email, meta);
+
+    ApiResponse.success(
+      res,
+      'If an account exists with this email address, password reset instructions have been sent.',
+      null
+    );
+  });
+
+  public resetPassword = asyncHandler(async (req: Request, res: Response) => {
+    const meta = {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    };
+
+    await authService.resetPassword(req.body, meta);
+
+    // Ensure stale cookies are removed
+    clearAuthCookies(res);
+
+    ApiResponse.success(
+      res,
+      'Password has been reset successfully. Please log in with your new password.',
+      null
+    );
+  });
+
+  public refresh = asyncHandler(async (req: Request, res: Response) => {
+    const refreshToken = req.cookies?.[REFRESH_TOKEN_COOKIE] || req.body?.refreshToken;
+
+    if (!refreshToken) {
+      return ApiResponse.error(res, 'Refresh token missing', 401);
+    }
+
+    const meta = {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    };
+
+    const tokens = await authService.refreshTokens(refreshToken, meta);
+
+    // Rotate HTTP-only cookies
+    setAuthCookies(res, tokens.accessToken, tokens.refreshToken);
+
+    return ApiResponse.success(res, 'Tokens refreshed successfully', {
+      accessToken: tokens.accessToken,
+    });
   });
 }
 
 export const authController = new AuthController();
-

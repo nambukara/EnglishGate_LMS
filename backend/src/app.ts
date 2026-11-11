@@ -2,6 +2,7 @@ import express, { Application } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import cookieParser from 'cookie-parser';
 import { config } from './config/env';
 import apiRouter from './modules';
 import { errorHandler } from './middleware/errorHandler';
@@ -26,6 +27,7 @@ const createApp = (): Application => {
   // Request body parsers
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  app.use(cookieParser(config.COOKIE_SECRET));
 
   // Request logger middleware
   if (config.NODE_ENV !== 'test') {

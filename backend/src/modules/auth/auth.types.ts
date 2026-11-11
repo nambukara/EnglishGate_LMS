@@ -1,14 +1,48 @@
-export interface LoginCredentials {
+import { Gender, UserRole, AccountStatus } from '../../types';
+
+export interface StudentRegisterPayload {
+  firstName: string;
+  lastName: string;
   email: string;
+  phoneNumber: string;
+  gender: Gender;
+  address: string;
+  birthday: string;
+  isidNumber: string;
+  password: string;
+  confirmPassword?: string;
+}
+
+export interface LoginPayload {
+  identifier: string; // Email or phone number
   password: string;
 }
 
-export interface RegisterPayload {
+export interface ForgotPasswordPayload {
   email: string;
+}
+
+export interface ResetPasswordPayload {
+  token: string;
   password: string;
+  confirmPassword?: string;
+}
+
+export interface UserAuthProfile {
+  id: string;
+  userCode?: string;
   firstName: string;
   lastName: string;
-  role: 'student' | 'teacher' | 'center_manager' | 'admin';
+  email: string;
+  phoneNumber: string;
+  role: UserRole;
+  status: AccountStatus;
+  profileImage?: string;
+  gender?: Gender;
+  address?: string;
+  birthday?: Date;
+  lastLoginAt?: Date;
+  profile?: unknown;
 }
 
 export interface AuthTokens {
@@ -16,3 +50,7 @@ export interface AuthTokens {
   refreshToken: string;
 }
 
+export interface AuthResult {
+  user: UserAuthProfile;
+  tokens: AuthTokens;
+}

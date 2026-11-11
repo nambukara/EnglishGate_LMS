@@ -1,13 +1,91 @@
 import { Router } from 'express';
 import { courseController } from './courses.controller';
+import { authenticate, authorize } from '../../middleware/auth';
 import { validateRequest } from '../../middleware/validate';
-import { createCourseSchema, courseIdParamSchema } from './courses.validation';
+import {
+  createCourseSchema,
+  updateCourseSchema,
+  updateCourseStatusSchema,
+  assignTeacherSchema,
+  courseIdParamSchema,
+  courseTeacherParamSchema,
+  courseQuerySchema,
+} from './courses.validation';
 
 const router = Router();
 
-router.get('/', courseController.getAll);
-router.post('/', validateRequest({ body: createCourseSchema }), courseController.create);
-router.get('/:id', validateRequest({ params: courseIdParamSchema }), courseController.getById);
+// 1. Statistics endpoint (Admin only)
+router.get('/stats', authenticate, authorize('ADMIN'), courseController.getStats);
+
+// 2. Course listing (Authenticated users with RBAC filtering)
+router.get('/', authenticate, validateRequest({ query: courseQuerySchema }), courseController.getAll);
+
+// 3. Create course (Admin only)
+router.post(
+  '/',
+  authenticate,
+  authorize('ADMIN'),
+  validateRequest({ body: createCourseSchema }),
+  courseController.create
+);
+
+// 4. Course details (Authenticated with RBAC check)
+router.get(
+  '/:id',
+  authenticate,
+  validateRequest({ params: courseIdParamSchema }),
+  courseController.getById
+);
+
+// 5. Update course (Admin only)
+router.patch(
+  '/:id',
+  authenticate,
+  authorize('ADMIN'),
+  validateRequest({ params: courseIdParamSchema, body: updateCourseSchema }),
+  courseController.update
+);
+
+// 6. Update course status (Admin only)
+router.patch(
+  '/:id/status',
+  authenticate,
+  authorize('ADMIN'),
+  validateRequest({ params: courseIdParamSchema, body: updateCourseStatusSchema }),
+  courseController.updateStatus
+);
+
+// 7. Delete course (Admin only)
+router.delete(
+  '/:id',
+  authenticate,
+  authorize('ADMIN'),
+  validateRequest({ params: courseIdParamSchema }),
+  courseController.delete
+);
+
+// 8. Teacher assignment endpoints
+router.get(
+  '/:id/teachers',
+  authenticate,
+  validateRequest({ params: courseIdParamSchema }),
+  courseController.getCourseTeachers
+);
+
+router.post(
+  '/:id/teachers',
+  authenticate,
+  authorize('ADMIN'),
+  validateRequest({ params: courseIdParamSchema, body: assignTeacherSchema }),
+  courseController.assignTeacher
+);
+
+router.delete(
+  '/:id/teachers/:teacherId',
+  authenticate,
+  authorize('ADMIN'),
+  validateRequest({ params: courseTeacherParamSchema }),
+  courseController.removeTeacher
+);
 
 export default router;
-

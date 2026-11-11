@@ -1,11 +1,19 @@
 import { Request } from 'express';
 
-export type UserRole = 'admin' | 'teacher' | 'student' | 'center_manager';
+export type UserRole = 'ADMIN' | 'TEACHER' | 'STUDENT' | 'CENTER_MANAGER';
+
+export type AccountStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | 'PENDING_VERIFICATION';
+
+export type Gender = 'MALE' | 'FEMALE' | 'OTHER';
 
 export interface AuthenticatedUser {
   id: string;
   email: string;
   role: UserRole;
+  status: AccountStatus;
+  firstName: string;
+  lastName: string;
+  phoneNumber?: string;
   instituteId?: string;
 }
 
@@ -18,6 +26,9 @@ export interface PaginationQuery {
   limit?: number;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
+  search?: string;
+  role?: UserRole;
+  status?: AccountStatus;
 }
 
 export interface HealthCheckResponse {
@@ -27,4 +38,3 @@ export interface HealthCheckResponse {
   environment: string;
   version: string;
 }
-

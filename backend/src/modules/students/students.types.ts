@@ -1,7 +1,7 @@
 export interface IStudentProfile {
   id: string;
   userId: string;
-  studentIdNumber: string; // e.g. "EG-STU-2026-001"
+  studentIdNumber: string; // e.g. "STU-260001"
   gradeLevel?: string;
   learningMode: 'physical' | 'online' | 'hybrid';
   centerLocation?: string;
