@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { courseController } from './courses.controller';
+import { contentController } from '../content/content.controller';
+import { createModuleSchema } from '../content/content.validation';
 import { authenticate, authorize } from '../../middleware/auth';
 import { validateRequest } from '../../middleware/validate';
 import {
@@ -86,6 +88,16 @@ router.delete(
   authorize('ADMIN'),
   validateRequest({ params: courseTeacherParamSchema }),
   courseController.removeTeacher
+);
+
+// 9. Course modules endpoints
+router.get('/:courseId/modules', authenticate, contentController.getModulesByCourse);
+router.post(
+  '/:courseId/modules',
+  authenticate,
+  authorize('ADMIN', 'TEACHER'),
+  validateRequest({ body: createModuleSchema }),
+  contentController.createModule
 );
 
 export default router;

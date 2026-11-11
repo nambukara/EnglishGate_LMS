@@ -49,6 +49,7 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
     ],
     STUDENT: [
       { label: 'Student Dashboard', href: '/student/dashboard', icon: LayoutDashboard },
+      { label: 'My Courses', href: '/student/courses', icon: BookOpen },
       { label: 'Student Profile', href: '/student/profile', icon: UserCheck },
     ],
     CENTER_MANAGER: [

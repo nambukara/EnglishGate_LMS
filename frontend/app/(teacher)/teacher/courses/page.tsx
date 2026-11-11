@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -141,14 +142,25 @@ export default function TeacherCoursesPage() {
                       )}
                     </div>
 
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSelectedCourse(course)}
-                      className="w-full text-xs border-slate-200 text-blue-900 hover:bg-blue-50 mt-2"
-                    >
-                      View Syllabus & Scope
-                    </Button>
+                    <div className="flex items-center gap-2 mt-2">
+                      <Link href={`/teacher/courses/${course.id}/content`} className="flex-1">
+                        <Button
+                          size="sm"
+                          className="w-full text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                        >
+                          <Layers className="h-3.5 w-3.5 mr-1" />
+                          Curriculum & PDFs
+                        </Button>
+                      </Link>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelectedCourse(course)}
+                        className="text-xs border-slate-200 text-slate-700"
+                      >
+                        Info
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               ))}

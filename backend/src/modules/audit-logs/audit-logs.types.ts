@@ -9,6 +9,12 @@ export type AuditAction =
   | 'ROLE_UPDATED'
   | 'PASSWORD_RESET_REQUESTED'
   | 'PASSWORD_RESET_COMPLETED'
+  | 'COURSE_CREATE'
+  | 'COURSE_UPDATE'
+  | 'CONTENT_CREATE'
+  | 'CONTENT_UPDATE'
+  | 'CONTENT_DELETE'
+  | 'FILE_ACCESSED'
   | 'ADMIN_ACTION';
 
 export interface CreateAuditLogParams {

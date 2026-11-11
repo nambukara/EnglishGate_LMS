@@ -41,6 +41,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-super_secret_jwt_access_token_key_change_in_production_min_32_chars}
     networks:
       - englishgate_network
+    volumes:
+      - storage_data:/app/storage
     expose:
       - "5000"
     ports:
@@ -77,6 +79,8 @@ services:
 
 volumes:
   mongodb_data:
+    driver: local
+  storage_data:
     driver: local
 
 networks:

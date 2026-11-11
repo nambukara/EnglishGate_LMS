@@ -9,7 +9,12 @@ import courseRoutes from './courses/courses.routes';
 import enrollmentRoutes from './enrollments/enrollments.routes';
 import subscriptionRoutes from './subscriptions/subscriptions.routes';
 import paymentRoutes from './payments/payments.routes';
-import contentRoutes from './content/content.routes';
+import contentRoutes, {
+  modulesRouter,
+  lessonsRouter,
+  materialsRouter,
+  resourcesRouter,
+} from './content/content.routes';
 import zoomRoutes from './zoom/zoom.routes';
 
 const router = Router();
@@ -28,6 +33,10 @@ router.use('/enrollments', enrollmentRoutes);
 router.use('/subscriptions', subscriptionRoutes);
 router.use('/payments', paymentRoutes);
 router.use('/content', contentRoutes);
+router.use('/modules', modulesRouter);
+router.use('/lessons', lessonsRouter);
+router.use('/materials', materialsRouter);
+router.use('/resources', resourcesRouter);
 router.use('/zoom', zoomRoutes);
 
 export default router;
