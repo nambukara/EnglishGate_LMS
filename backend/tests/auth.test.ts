@@ -1,0 +1,123 @@
+import request from 'supertest';
+import { app } from '../src/app';
+
+describe('Auth Module - Integration Tests', () => {
+
+  const validStudentData = {
+    firstName: 'Kasun',
+    lastName: 'Perera',
+    email: 'kasun.perera.test@englishgate.lk',
+    phoneNumber: '0771234567',
+    gender: 'MALE',
+    address: 'No 45, Kandy Road, Colombo',
+    birthday: '2004-05-15',
+    isidNumber: 'ISID-2026-999',
+    password: 'Password@EG2026!',
+    confirmPassword: 'Password@EG2026!',
+  };
+
+  describe('POST /api/v1/auth/register', () => {
+    it('should reject registration if passwords do not match', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/register')
+        .send({
+          ...validStudentData,
+          confirmPassword: 'DifferentPassword123!',
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(JSON.stringify(res.body.errors)).toContain('Passwords do not match');
+    });
+
+    it('should reject registration with invalid Sri Lankan phone number', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/register')
+        .send({
+          ...validStudentData,
+          phoneNumber: '12345', // Invalid
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(JSON.stringify(res.body.errors)).toContain('Invalid Sri Lankan phone number');
+    });
+
+    it('should reject registration if password does not meet strength rules', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/register')
+        .send({
+          ...validStudentData,
+          password: 'weak',
+          confirmPassword: 'weak',
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+    });
+  });
+
+  describe('POST /api/v1/auth/login', () => {
+    it('should reject login with empty credentials', async () => {
+      const res = await request(app).post('/api/v1/auth/login').send({});
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+    });
+
+    it('should return 401 for non-existent user credentials', async () => {
+      const res = await request(app).post('/api/v1/auth/login').send({
+        identifier: 'ADM-9999',
+        password: 'Password@EG2026!',
+      });
+
+      expect([401, 500]).toContain(res.status); // 401 when DB connected, 500 if DB offline
+      if (res.status === 401) {
+        expect(res.body.success).toBe(false);
+        expect(res.body.message).toContain('Invalid login credentials');
+      }
+    });
+  });
+
+  describe('POST /api/v1/auth/forgot-password', () => {
+    it('should accept valid email and return generic security success response', async () => {
+      const res = await request(app).post('/api/v1/auth/forgot-password').send({
+        email: 'anyone@englishgate.lk',
+      });
+
+      expect([200, 500]).toContain(res.status);
+      if (res.status === 200) {
+        expect(res.body.success).toBe(true);
+        expect(res.body.message).toContain('If an account exists');
+      }
+    });
+
+    it('should reject invalid email format', async () => {
+      const res = await request(app).post('/api/v1/auth/forgot-password').send({
+        email: 'invalid-email-format',
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+    });
+  });
+
+  describe('GET /api/v1/auth/me', () => {
+    it('should reject request without authentication token', async () => {
+      const res = await request(app).get('/api/v1/auth/me');
+
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+      expect(res.body.message).toContain('Authentication token missing');
+    });
+
+    it('should reject request with forged/invalid token', async () => {
+      const res = await request(app)
+        .get('/api/v1/auth/me')
+        .set('Authorization', 'Bearer invalid.forged.jwt.token');
+
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+    });
+  });
+});

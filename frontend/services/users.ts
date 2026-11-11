@@ -1,0 +1,102 @@
+import { ApiResponse, User, UserRole } from '../types';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+
+async function fetchWithCredentials<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  const url = `${API_BASE_URL}${endpoint}`;
+  const response = await fetch(url, {
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+    ...options,
+  });
+
+  const data: ApiResponse<T> = await response.json();
+
+  if (!response.ok) {
+    const errorMsg = data.message || `Request failed with status ${response.status}`;
+    const error = new Error(errorMsg);
+    (error as unknown as { errors?: unknown }).errors = data.errors;
+    throw error;
+  }
+
+  return data;
+}
+
+export interface UserFilterParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  role?: UserRole;
+  status?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+}
+
+export interface CreateUserPayload {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+  password: string;
+  role: UserRole;
+  gender?: 'MALE' | 'FEMALE' | 'OTHER';
+  address?: string;
+  birthday?: string;
+  studentProfile?: {
+    isidNumber?: string;
+    gradeLevel?: string;
+    learningMode?: 'physical' | 'online' | 'hybrid';
+    centerLocation?: string;
+  };
+  teacherProfile?: {
+    specialization?: string[];
+    bio?: string;
+    hourlyRateLKR?: number;
+  };
+  centerManagerProfile?: {
+    branchCode?: string;
+    centerName?: string;
+    contactNumber?: string;
+    address?: string;
+  };
+}
+
+export const usersApi = {
+  getUsers: (params: UserFilterParams = {}) => {
+    const query = new URLSearchParams();
+    if (params.page) query.append('page', params.page.toString());
+    if (params.limit) query.append('limit', params.limit.toString());
+    if (params.search) query.append('search', params.search);
+    if (params.role) query.append('role', params.role);
+    if (params.status) query.append('status', params.status);
+    if (params.sortBy) query.append('sortBy', params.sortBy);
+    if (params.sortOrder) query.append('sortOrder', params.sortOrder);
+
+    const queryString = query.toString();
+    return fetchWithCredentials<User[]>(`/users${queryString ? `?${queryString}` : ''}`);
+  },
+
+  getUserById: (id: string) => fetchWithCredentials<User>(`/users/${id}`),
+
+  createUser: (data: CreateUserPayload) =>
+    fetchWithCredentials<User>('/users', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateUser: (id: string, data: Partial<CreateUserPayload>) =>
+    fetchWithCredentials<User>(`/users/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  updateUserStatus: (id: string, status: string, reason?: string) =>
+    fetchWithCredentials<User>(`/users/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, reason }),
+    }),
+};
+

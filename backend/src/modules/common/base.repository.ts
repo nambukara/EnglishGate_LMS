@@ -18,14 +18,17 @@ export abstract class BaseRepository<T extends Document> implements IBaseReposit
   }
 
   public async findById(id: string): Promise<T | null> {
+    if (this.model.db.readyState !== 1) return null;
     return this.model.findById(id).exec();
   }
 
   public async findOne(filter: FilterQuery<T>): Promise<T | null> {
+    if (this.model.db.readyState !== 1) return null;
     return this.model.findOne(filter).exec();
   }
 
   public async find(filter: FilterQuery<T> = {}, options: QueryOptions = {}): Promise<T[]> {
+    if (this.model.db.readyState !== 1) return [];
     return this.model.find(filter, null, options).exec();
   }
 

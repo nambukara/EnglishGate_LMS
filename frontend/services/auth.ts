@@ -1,0 +1,78 @@
+import { ApiResponse, User } from '../types';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+
+async function fetchWithCredentials<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  const url = `${API_BASE_URL}${endpoint}`;
+  const response = await fetch(url, {
+    credentials: 'include', // Send and receive HTTP-only cookies
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+    ...options,
+  });
+
+  const data: ApiResponse<T> = await response.json();
+
+  if (!response.ok) {
+    const errorMsg = data.message || `Request failed with status ${response.status}`;
+    const error = new Error(errorMsg);
+    (error as unknown as { errors?: unknown }).errors = data.errors;
+    throw error;
+  }
+
+  return data;
+}
+
+export interface StudentRegistrationData {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+  gender: 'MALE' | 'FEMALE' | 'OTHER';
+  address: string;
+  birthday: string;
+  isidNumber: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface LoginCredentials {
+  identifier: string; // Email or phone number
+  password: string;
+}
+
+export const authApi = {
+  registerStudent: (data: StudentRegistrationData) =>
+    fetchWithCredentials<{ user: User; accessToken: string }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  login: (credentials: LoginCredentials) =>
+    fetchWithCredentials<{ user: User; accessToken: string }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(credentials),
+    }),
+
+  logout: () =>
+    fetchWithCredentials<null>('/auth/logout', {
+      method: 'POST',
+    }),
+
+  getMe: () => fetchWithCredentials<User>('/auth/me'),
+
+  forgotPassword: (email: string) =>
+    fetchWithCredentials<null>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+
+  resetPassword: (token: string, password: string, confirmPassword: string) =>
+    fetchWithCredentials<null>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, password, confirmPassword }),
+    }),
+};
+

@@ -8,7 +8,7 @@ import { UserRole, BreadcrumbItem } from '@/types';
 
 export interface DashboardLayoutProps {
   currentRole: UserRole;
-  breadcrumbs: BreadcrumbItem[];
+  breadcrumbs?: BreadcrumbItem[];
   title: string;
   subtitle?: string;
   action?: React.ReactNode;
@@ -17,7 +17,7 @@ export interface DashboardLayoutProps {
 
 export function DashboardLayout({
   currentRole,
-  breadcrumbs,
+  breadcrumbs = [],
   title,
   subtitle,
   action,

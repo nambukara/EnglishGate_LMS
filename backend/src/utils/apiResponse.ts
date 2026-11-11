@@ -38,6 +38,16 @@ export class ApiResponse {
     return ApiResponse.success(res, message, data, 201);
   }
 
+  public static paginated<T>(
+    res: Response,
+    message: string,
+    data: T,
+    meta?: ApiResponsePayload<T>['meta'],
+    statusCode = 200
+  ): Response {
+    return ApiResponse.success(res, message, data, statusCode, meta);
+  }
+
   public static error(
     res: Response,
     message: string,
