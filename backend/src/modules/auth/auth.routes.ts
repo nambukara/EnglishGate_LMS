@@ -1,13 +1,55 @@
 import { Router } from 'express';
 import { authController } from './auth.controller';
 import { validateRequest } from '../../middleware/validate';
-import { loginSchema, registerSchema } from './auth.validation';
+import {
+  studentRegisterSchema,
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} from './auth.validation';
+import { authenticate } from '../../middleware/auth';
+import { loginRateLimiter, passwordResetRateLimiter } from '../../middleware/rateLimiter';
 
 const router = Router();
 
-router.post('/login', validateRequest({ body: loginSchema }), authController.login);
-router.post('/register', validateRequest({ body: registerSchema }), authController.register);
+// Public student registration
+router.post(
+  '/register',
+  validateRequest({ body: studentRegisterSchema }),
+  authController.register
+);
+
+// Login with rate limiting
+router.post(
+  '/login',
+  loginRateLimiter,
+  validateRequest({ body: loginSchema }),
+  authController.login
+);
+
+// Logout
 router.post('/logout', authController.logout);
 
-export default router;
+// Get current user profile (requires valid session)
+router.get('/me', authenticate, authController.getMe);
 
+// Forgot password request with rate limiting
+router.post(
+  '/forgot-password',
+  passwordResetRateLimiter,
+  validateRequest({ body: forgotPasswordSchema }),
+  authController.forgotPassword
+);
+
+// Reset password with token
+router.post(
+  '/reset-password',
+  passwordResetRateLimiter,
+  validateRequest({ body: resetPasswordSchema }),
+  authController.resetPassword
+);
+
+// Refresh access token
+router.post('/refresh', authController.refresh);
+
+export default router;

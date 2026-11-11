@@ -1,19 +1,52 @@
 import { Router } from 'express';
 import { userController } from './users.controller';
 import { validateRequest } from '../../middleware/validate';
-import { createUserSchema, updateUserSchema, userIdParamSchema } from './users.validation';
+import {
+  createUserSchema,
+  updateUserSchema,
+  updateStatusSchema,
+  userIdParamSchema,
+} from './users.validation';
+import { authenticate, authorize, checkResourceOwnership } from '../../middleware/auth';
 
 const router = Router();
 
-router.get('/', userController.getAll);
-router.post('/', validateRequest({ body: createUserSchema }), userController.create);
-router.get('/:id', validateRequest({ params: userIdParamSchema }), userController.getById);
-router.put(
+// Apply authentication to all user management routes
+router.use(authenticate);
+
+// View all users (Admin & Center Manager)
+router.get('/', authorize('ADMIN', 'CENTER_MANAGER'), userController.getAll);
+
+// Create user (Only Admin can create Teachers, Center Managers, Admins, or Students)
+router.post(
+  '/',
+  authorize('ADMIN'),
+  validateRequest({ body: createUserSchema }),
+  userController.create
+);
+
+// Get specific user (Admin, or user viewing their own profile)
+router.get(
+  '/:id',
+  validateRequest({ params: userIdParamSchema }),
+  checkResourceOwnership(),
+  userController.getById
+);
+
+// Update user profile (Admin or user editing their own profile)
+router.patch(
   '/:id',
   validateRequest({ params: userIdParamSchema, body: updateUserSchema }),
+  checkResourceOwnership(),
   userController.update
 );
-router.delete('/:id', validateRequest({ params: userIdParamSchema }), userController.delete);
+
+// Change user status (Admin only)
+router.patch(
+  '/:id/status',
+  authorize('ADMIN'),
+  validateRequest({ params: userIdParamSchema, body: updateStatusSchema }),
+  userController.updateStatus
+);
 
 export default router;
-

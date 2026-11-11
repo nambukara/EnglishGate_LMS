@@ -5,17 +5,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
-  BookOpen,
   Users,
   GraduationCap,
   Briefcase,
   Building,
-  Video,
-  CreditCard,
-  FileText,
-  Calendar,
+  UserPlus,
+  UserCheck,
+  BookOpen,
   X,
-  Layers,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { UserRole } from '@/types';
@@ -36,37 +33,29 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
 
   const roleNavItems: Record<UserRole, SidebarLink[]> = {
-    admin: [
-      { label: 'Overview', href: '/admin', icon: LayoutDashboard },
-      { label: 'Courses & Programs', href: '/admin#courses', icon: BookOpen },
-      { label: 'User Directory', href: '/admin#users', icon: Users },
-      { label: 'Students (200+)', href: '/admin#students', icon: GraduationCap },
-      { label: 'Teachers (30+)', href: '/admin#teachers', icon: Briefcase },
-      { label: 'Center Managers', href: '/admin#managers', icon: Building },
-      { label: 'Enrollments', href: '/admin#enrollments', icon: Layers },
-      { label: 'LKR Payments', href: '/admin#payments', icon: CreditCard },
+    ADMIN: [
+      { label: 'Admin Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
+      { label: 'Courses', href: '/admin/courses', icon: BookOpen },
+      { label: 'All Users', href: '/admin/users', icon: Users },
+      { label: 'Students', href: '/admin/users/students', icon: GraduationCap },
+      { label: 'Teachers', href: '/admin/users/teachers', icon: Briefcase },
+      { label: 'Center Managers', href: '/admin/users/center-managers', icon: Building },
+      { label: 'Create User', href: '/admin/users/create', icon: UserPlus },
     ],
-    teacher: [
-      { label: 'Teacher Overview', href: '/teacher', icon: LayoutDashboard },
-      { label: 'My Hybrid Classes', href: '/teacher#classes', icon: BookOpen },
-      { label: 'Zoom Live Sessions', href: '/teacher#zoom', icon: Video },
-      { label: 'Student Roster', href: '/teacher#students', icon: GraduationCap },
-      { label: 'Study Materials', href: '/teacher#content', icon: FileText },
-      { label: 'Schedule', href: '/teacher#schedule', icon: Calendar },
+    TEACHER: [
+      { label: 'Teacher Dashboard', href: '/teacher/dashboard', icon: LayoutDashboard },
+      { label: 'My Courses', href: '/teacher/courses', icon: BookOpen },
+      { label: 'Teacher Profile', href: '/teacher/profile', icon: UserCheck },
     ],
-    student: [
-      { label: 'Student Overview', href: '/student', icon: LayoutDashboard },
-      { label: 'Enrolled Courses', href: '/student#courses', icon: BookOpen },
-      { label: 'Live Zoom Lectures', href: '/student#zoom', icon: Video },
-      { label: 'Learning Content', href: '/student#content', icon: FileText },
-      { label: 'Payments & Fees (LKR)', href: '/student#payments', icon: CreditCard },
+    STUDENT: [
+      { label: 'Student Dashboard', href: '/student/dashboard', icon: LayoutDashboard },
+      { label: 'Student Profile', href: '/student/profile', icon: UserCheck },
     ],
-    center_manager: [
-      { label: 'Center Overview', href: '/center-manager', icon: LayoutDashboard },
-      { label: 'Physical Batches', href: '/center-manager#batches', icon: Building },
-      { label: 'Classroom Schedule', href: '/center-manager#rooms', icon: Calendar },
-      { label: 'In-Center Attendance', href: '/center-manager#attendance', icon: Users },
-      { label: 'Counter Cash / Slips', href: '/center-manager#fees', icon: CreditCard },
+    CENTER_MANAGER: [
+      { label: 'Manager Dashboard', href: '/center-manager/dashboard', icon: LayoutDashboard },
+      { label: 'Courses Catalog', href: '/center-manager/courses', icon: BookOpen },
+      { label: 'Branch Students', href: '/center-manager/students', icon: GraduationCap },
+      { label: 'Manager Profile', href: '/center-manager/profile', icon: UserCheck },
     ],
   };
 
@@ -110,7 +99,7 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
         {/* Navigation list */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
           <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
-            Navigation
+            {currentRole.replace('_', ' ')} Navigation
           </p>
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -146,4 +135,3 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
     </>
   );
 }
-

@@ -4,17 +4,20 @@ import { cn } from '@/lib/utils';
 
 export interface LoadingIndicatorProps {
   label?: string;
+  message?: string;
   size?: 'sm' | 'md' | 'lg';
   fullScreen?: boolean;
   className?: string;
 }
 
 export function LoadingIndicator({
-  label = 'Loading...',
+  label,
+  message,
   size = 'md',
   fullScreen = false,
   className,
 }: LoadingIndicatorProps) {
+  const displayLabel = label || message || 'Loading...';
   const sizeMap = {
     sm: 'h-4 w-4',
     md: 'h-8 w-8',
@@ -24,7 +27,7 @@ export function LoadingIndicator({
   const content = (
     <div className={cn('flex flex-col items-center justify-center gap-3 p-6 text-slate-500', className)}>
       <Loader2 className={cn('animate-spin text-blue-900', sizeMap[size])} />
-      {label && <p className="text-sm font-medium text-slate-600">{label}</p>}
+      {displayLabel && <p className="text-sm font-medium text-slate-600">{displayLabel}</p>}
     </div>
   );
 

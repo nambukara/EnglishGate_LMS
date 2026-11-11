@@ -1,0 +1,955 @@
+'use client';
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { DashboardLayout } from '@/components/layout/dashboard-layout';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table';
+import { ProtectedRoute } from '@/components/common/protected-route';
+import { coursesApi, UpdateCoursePayload } from '@/services/courses';
+import { Course, CourseAssignment, TeacherUser, CourseStatus, CourseLevel, DeliveryMode } from '@/types';
+import { formatLKR } from '@/lib/utils';
+import {
+  ArrowLeft,
+  BookOpen,
+  UserPlus,
+  Users,
+  CheckCircle,
+  X,
+  Trash2,
+  Edit,
+  History,
+  AlertTriangle,
+  UserX,
+  Search,
+} from 'lucide-react';
+import { ErrorMessage } from '@/components/common/error-message';
+import { LoadingIndicator } from '@/components/common/loading-indicator';
+
+export default function AdminCourseDetailPage() {
+  const params = useParams();
+  const router = useRouter();
+  const courseId = params.id as string;
+
+  const [course, setCourse] = useState<Course | null>(null);
+  const [activeTeachers, setActiveTeachers] = useState<CourseAssignment[]>([]);
+  const [historyTeachers, setHistoryTeachers] = useState<CourseAssignment[]>([]);
+  const [allRegisteredTeachers, setAllRegisteredTeachers] = useState<TeacherUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  // Modals & Panels
+  const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [teacherToRemove, setTeacherToRemove] = useState<CourseAssignment | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+
+  // Assign Form state
+  const [selectedTeacherId, setSelectedTeacherId] = useState('');
+  const [assignNotes, setAssignNotes] = useState('');
+  const [teacherSearch, setTeacherSearch] = useState('');
+  const [assignLoading, setAssignLoading] = useState(false);
+
+  // Edit Form state
+  const [editForm, setEditForm] = useState<UpdateCoursePayload>({});
+  const [editLoading, setEditLoading] = useState(false);
+
+  const fetchCourseData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [courseRes, teachersRes, historyRes] = await Promise.all([
+        coursesApi.getCourseById(courseId),
+        coursesApi.getCourseTeachers(courseId, false),
+        coursesApi.getCourseTeachers(courseId, true),
+      ]);
+
+      setCourse(courseRes.data);
+      setActiveTeachers(teachersRes.data || []);
+      setHistoryTeachers(historyRes.data || []);
+
+      setEditForm({
+        title: courseRes.data.title,
+        code: courseRes.data.code,
+        description: courseRes.data.description,
+        category: courseRes.data.category,
+        thumbnailUrl: courseRes.data.thumbnailUrl,
+        duration: courseRes.data.duration,
+        durationWeeks: courseRes.data.durationWeeks,
+        level: courseRes.data.level,
+        deliveryMode: courseRes.data.deliveryMode,
+        feeLKR: courseRes.data.feeLKR,
+        status: courseRes.data.status,
+      });
+    } catch (err: any) {
+      setError(err.message || 'Failed to load course details');
+    } finally {
+      setLoading(false);
+    }
+  }, [courseId]);
+
+  useEffect(() => {
+    fetchCourseData();
+  }, [fetchCourseData]);
+
+  // Load available teachers when opening assign modal
+  const openAssignModal = async () => {
+    setIsAssignModalOpen(true);
+    setSelectedTeacherId('');
+    setAssignNotes('');
+    setTeacherSearch('');
+    try {
+      const res = await coursesApi.getAvailableTeachers();
+      setAllRegisteredTeachers(res.data || []);
+    } catch (err: any) {
+      setError(err.message || 'Failed to load faculty teachers');
+    }
+  };
+
+  const handleAssignTeacher = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedTeacherId) {
+      setError('Please select a teacher to assign');
+      return;
+    }
+
+    setAssignLoading(true);
+    setError(null);
+    try {
+      await coursesApi.assignTeacher(courseId, selectedTeacherId, assignNotes);
+      setSuccessMessage('Teacher assigned to course successfully');
+      setTimeout(() => setSuccessMessage(null), 3500);
+      setIsAssignModalOpen(false);
+      fetchCourseData();
+    } catch (err: any) {
+      setError(err.message || 'Failed to assign teacher to this course');
+    } finally {
+      setAssignLoading(false);
+    }
+  };
+
+  const handleRemoveTeacher = async () => {
+    if (!teacherToRemove) return;
+    const teacherId =
+      typeof teacherToRemove.teacherId === 'object'
+        ? teacherToRemove.teacherId.id
+        : teacherToRemove.teacherId;
+
+    try {
+      await coursesApi.removeTeacher(courseId, teacherId);
+      setSuccessMessage('Teacher assignment removed successfully');
+      setTimeout(() => setSuccessMessage(null), 3500);
+      setTeacherToRemove(null);
+      fetchCourseData();
+    } catch (err: any) {
+      setError(err.message || 'Failed to remove teacher from course');
+    }
+  };
+
+  const handleStatusChange = async (newStatus: CourseStatus) => {
+    try {
+      await coursesApi.updateCourseStatus(courseId, newStatus);
+      setSuccessMessage(`Course status changed to ${newStatus}`);
+      setTimeout(() => setSuccessMessage(null), 3500);
+      fetchCourseData();
+    } catch (err: any) {
+      setError(err.message || 'Failed to update course status');
+    }
+  };
+
+  const handleUpdateCourse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEditLoading(true);
+    setError(null);
+    try {
+      await coursesApi.updateCourse(courseId, editForm);
+      setSuccessMessage('Course details updated successfully');
+      setTimeout(() => setSuccessMessage(null), 3500);
+      setIsEditModalOpen(false);
+      fetchCourseData();
+    } catch (err: any) {
+      setError(err.message || 'Failed to update course details');
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  const handleDeleteCourse = async () => {
+    try {
+      await coursesApi.deleteCourse(courseId);
+      router.push('/admin/courses');
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete course');
+      setIsDeleteModalOpen(false);
+    }
+  };
+
+  const getStatusBadge = (status: CourseStatus) => {
+    switch (status) {
+      case 'ACTIVE':
+        return <Badge variant="success">ACTIVE (Published)</Badge>;
+      case 'DRAFT':
+        return <Badge variant="warning">DRAFT (Unpublished)</Badge>;
+      case 'INACTIVE':
+        return <Badge variant="secondary">INACTIVE</Badge>;
+      case 'ARCHIVED':
+        return <Badge variant="outline">ARCHIVED</Badge>;
+      default:
+        return <Badge variant="default">{status}</Badge>;
+    }
+  };
+
+  const filteredTeachersForSelect = allRegisteredTeachers.filter((t) => {
+    // Exclude teachers who are already actively assigned
+    const alreadyAssigned = activeTeachers.some((a) => {
+      const aId = typeof a.teacherId === 'object' ? a.teacherId.id : a.teacherId;
+      return aId === t.id;
+    });
+    if (alreadyAssigned) return false;
+
+    if (!teacherSearch.trim()) return true;
+    const term = teacherSearch.toLowerCase();
+    return (
+      t.firstName?.toLowerCase().includes(term) ||
+      t.lastName?.toLowerCase().includes(term) ||
+      t.email?.toLowerCase().includes(term) ||
+      t.userCode?.toLowerCase().includes(term)
+    );
+  });
+
+  if (loading) {
+    return (
+      <ProtectedRoute allowedRoles={['ADMIN']}>
+        <DashboardLayout
+          currentRole="ADMIN"
+          title="Course Details"
+          breadcrumbs={[
+            { label: 'Admin Dashboard', href: '/admin/dashboard' },
+            { label: 'Courses', href: '/admin/courses' },
+            { label: 'Details' },
+          ]}
+        >
+          <div className="py-24">
+            <LoadingIndicator message="Loading course and faculty assignments..." />
+          </div>
+        </DashboardLayout>
+      </ProtectedRoute>
+    );
+  }
+
+  if (!course) {
+    return (
+      <ProtectedRoute allowedRoles={['ADMIN']}>
+        <DashboardLayout
+          currentRole="ADMIN"
+          title="Course Not Found"
+          breadcrumbs={[
+            { label: 'Admin Dashboard', href: '/admin/dashboard' },
+            { label: 'Courses', href: '/admin/courses' },
+            { label: 'Not Found' },
+          ]}
+        >
+          <div className="space-y-4">
+            <Link href="/admin/courses">
+              <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+                <ArrowLeft className="h-4 w-4" />
+                Back to Courses
+              </Button>
+            </Link>
+            <ErrorMessage message="The requested course could not be located." />
+          </div>
+        </DashboardLayout>
+      </ProtectedRoute>
+    );
+  }
+
+  return (
+    <ProtectedRoute allowedRoles={['ADMIN']}>
+      <DashboardLayout
+        currentRole="ADMIN"
+        title={`${course.code} - ${course.title}`}
+        subtitle={`Academic Course details, syllabus metadata, and faculty instructor assignments.`}
+        breadcrumbs={[
+          { label: 'Admin Dashboard', href: '/admin/dashboard' },
+          { label: 'Courses', href: '/admin/courses' },
+          { label: course.code },
+        ]}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              value={course.status}
+              onChange={(e) => handleStatusChange(e.target.value as CourseStatus)}
+              className="h-9 w-36 text-xs font-semibold"
+            >
+              <option value="DRAFT">Status: DRAFT</option>
+              <option value="ACTIVE">Status: ACTIVE</option>
+              <option value="INACTIVE">Status: INACTIVE</option>
+              <option value="ARCHIVED">Status: ARCHIVED</option>
+            </Select>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditModalOpen(true)}
+              className="h-9 gap-1.5 text-xs border-slate-200 text-slate-700"
+            >
+              <Edit className="h-3.5 w-3.5" />
+              Edit Course
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsDeleteModalOpen(true)}
+              className="h-9 gap-1.5 text-xs border-red-200 text-red-600 hover:bg-red-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-6">
+
+          {successMessage && (
+            <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-800 flex items-center gap-2">
+              <CheckCircle className="h-4 w-4 text-emerald-600" />
+              <span>{successMessage}</span>
+            </div>
+          )}
+
+          {error && <ErrorMessage message={error} />}
+
+          {/* Main Course Hero Card */}
+          <Card className="border-slate-200 shadow-sm overflow-hidden">
+            <div className="border-b border-slate-100 bg-gradient-to-r from-blue-900 to-indigo-900 px-6 py-6 text-white">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="rounded bg-white/20 px-2.5 py-0.5 font-mono text-xs font-bold tracking-wider text-white">
+                      {course.code}
+                    </span>
+                    <span className="rounded-full bg-blue-700/60 px-2.5 py-0.5 text-xs font-medium text-blue-100">
+                      {course.category}
+                    </span>
+                    <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-white">
+                      {course.level} Level
+                    </span>
+                  </div>
+                  <h1 className="text-2xl font-bold tracking-tight text-white">{course.title}</h1>
+                  <p className="mt-1 text-xs text-blue-200">
+                    Created on {new Date(course.createdAt).toLocaleDateString('en-GB')}
+                  </p>
+                </div>
+                <div className="flex sm:flex-col items-end justify-between sm:justify-center">
+                  <div className="text-right">
+                    <p className="text-xs text-blue-200 uppercase tracking-wider">Tuition Fee</p>
+                    <p className="text-2xl font-bold text-white">
+                      {course.feeLKR ? formatLKR(course.feeLKR) : 'Free'}
+                    </p>
+                  </div>
+                  <div className="mt-2">{getStatusBadge(course.status)}</div>
+                </div>
+              </div>
+            </div>
+
+            <CardContent className="p-6">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                <div className="md:col-span-2 space-y-4">
+                  <div>
+                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      Course Description & Scope
+                    </h3>
+                    <p className="mt-2 text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                      {course.description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-4 rounded-lg bg-slate-50 p-4 border border-slate-100 text-xs">
+                  <h3 className="font-semibold text-slate-900 uppercase tracking-wider">
+                    Course Metadata
+                  </h3>
+                  <div className="space-y-2.5">
+                    <div className="flex justify-between border-b border-slate-200 pb-2">
+                      <span className="text-slate-500">Duration</span>
+                      <span className="font-medium text-slate-900">{course.duration}</span>
+                    </div>
+                    <div className="flex justify-between border-b border-slate-200 pb-2">
+                      <span className="text-slate-500">Curriculum Weeks</span>
+                      <span className="font-medium text-slate-900">
+                        {course.durationWeeks ? `${course.durationWeeks} Weeks` : 'N/A'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-slate-200 pb-2">
+                      <span className="text-slate-500">Delivery Mode</span>
+                      <span className="font-medium text-slate-900">{course.deliveryMode}</span>
+                    </div>
+                    <div className="flex justify-between border-b border-slate-200 pb-2">
+                      <span className="text-slate-500">Active Faculty</span>
+                      <span className="font-semibold text-indigo-700">
+                        {activeTeachers.length} Assigned
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Last Updated</span>
+                      <span className="font-medium text-slate-900">
+                        {new Date(course.updatedAt).toLocaleDateString('en-GB')}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Teacher Faculty Assignment Section */}
+          <Card className="border-slate-200 shadow-sm">
+            <CardHeader className="border-b border-slate-100 bg-slate-50/50 pb-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Users className="h-5 w-5 text-indigo-700" />
+                    <CardTitle className="text-base font-semibold text-slate-900">
+                      Assigned Faculty Teachers ({activeTeachers.length})
+                    </CardTitle>
+                  </div>
+                  <CardDescription>
+                    Assign certified instructors to teach, supervise, and conduct sessions for this course.
+                  </CardDescription>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowHistory(!showHistory)}
+                    className="h-8 gap-1 text-xs border-slate-200 text-slate-700"
+                  >
+                    <History className="h-3.5 w-3.5" />
+                    {showHistory ? 'Hide History' : 'Assignment History'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={openAssignModal}
+                    className="h-8 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                  >
+                    <UserPlus className="h-3.5 w-3.5" />
+                    Assign Teacher
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+
+            <CardContent className="p-0">
+              {activeTeachers.length === 0 ? (
+                <div className="py-12 text-center">
+                  <Users className="mx-auto h-10 w-10 text-slate-300" />
+                  <h3 className="mt-2 text-sm font-semibold text-slate-900">No teachers assigned yet</h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Assign a registered faculty teacher to activate instruction for this course.
+                  </p>
+                  <Button
+                    size="sm"
+                    onClick={openAssignModal}
+                    className="mt-4 h-8 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                  >
+                    <UserPlus className="h-3.5 w-3.5" />
+                    Assign Teacher
+                  </Button>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Teacher ID</TableHead>
+                        <TableHead>Faculty Name</TableHead>
+                        <TableHead>Contact Information</TableHead>
+                        <TableHead>Assigned Date</TableHead>
+                        <TableHead>Assigned By</TableHead>
+                        <TableHead>Notes</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {activeTeachers.map((assignment) => {
+                        const teacher =
+                          typeof assignment.teacherId === 'object'
+                            ? assignment.teacherId
+                            : null;
+                        const assignedBy =
+                          typeof assignment.assignedBy === 'object'
+                            ? assignment.assignedBy
+                            : null;
+
+                        return (
+                          <TableRow key={assignment.id} className="hover:bg-slate-50/75">
+                            <TableCell className="font-mono text-xs font-bold text-indigo-900">
+                              {teacher?.userCode || 'TCH-0000'}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-blue-900 text-xs font-bold">
+                                  {teacher
+                                    ? `${teacher.firstName[0]}${teacher.lastName[0]}`
+                                    : 'T'}
+                                </div>
+                                <div>
+                                  <p className="font-medium text-xs text-slate-900">
+                                    {teacher
+                                      ? `${teacher.firstName} ${teacher.lastName}`
+                                      : 'Unknown'}
+                                  </p>
+                                  <Badge variant="success" className="text-[10px] py-0 px-1.5 mt-0.5">
+                                    {teacher?.status || 'ACTIVE'}
+                                  </Badge>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-xs text-slate-600">
+                              <p>{teacher?.email}</p>
+                              <p className="text-[11px] text-slate-400">{teacher?.phoneNumber}</p>
+                            </TableCell>
+                            <TableCell className="text-xs text-slate-600">
+                              {new Date(assignment.assignedAt).toLocaleDateString('en-GB')}
+                            </TableCell>
+                            <TableCell className="text-xs text-slate-500 font-medium">
+                              {assignedBy
+                                ? `${assignedBy.firstName} ${assignedBy.lastName}`
+                                : 'Administration'}
+                            </TableCell>
+                            <TableCell className="text-xs text-slate-500 max-w-xs truncate">
+                              {assignment.notes || '—'}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setTeacherToRemove(assignment)}
+                                className="h-7 gap-1 px-2 text-xs border-red-200 text-red-600 hover:bg-red-50"
+                              >
+                                <UserX className="h-3 w-3" />
+                                Remove
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+
+              {/* Assignment History Section */}
+              {showHistory && (
+                <div className="border-t border-slate-200 bg-slate-50/75 p-6 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <History className="h-4 w-4 text-slate-600" />
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                      Assignment Audit History (Including Removed)
+                    </h4>
+                  </div>
+
+                  <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="text-xs">Faculty Teacher</TableHead>
+                          <TableHead className="text-xs">Status</TableHead>
+                          <TableHead className="text-xs">Assigned At</TableHead>
+                          <TableHead className="text-xs">Assigned By</TableHead>
+                          <TableHead className="text-xs">Removed At</TableHead>
+                          <TableHead className="text-xs">Removed By</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {historyTeachers.map((h) => {
+                          const t = typeof h.teacherId === 'object' ? h.teacherId : null;
+                          const aBy = typeof h.assignedBy === 'object' ? h.assignedBy : null;
+                          const rBy = typeof h.removedBy === 'object' ? h.removedBy : null;
+
+                          return (
+                            <TableRow key={h.id}>
+                              <TableCell className="text-xs font-medium text-slate-900">
+                                {t ? `${t.firstName} ${t.lastName} (${t.userCode})` : 'Teacher'}
+                              </TableCell>
+                              <TableCell>
+                                <Badge
+                                  variant={h.status === 'ACTIVE' ? 'success' : 'secondary'}
+                                  className="text-[10px]"
+                                >
+                                  {h.status}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-xs text-slate-600">
+                                {new Date(h.assignedAt).toLocaleDateString('en-GB')}
+                              </TableCell>
+                              <TableCell className="text-xs text-slate-500">
+                                {aBy ? `${aBy.firstName} ${aBy.lastName}` : 'Admin'}
+                              </TableCell>
+                              <TableCell className="text-xs text-slate-600">
+                                {h.removedAt ? new Date(h.removedAt).toLocaleDateString('en-GB') : '—'}
+                              </TableCell>
+                              <TableCell className="text-xs text-slate-500">
+                                {rBy ? `${rBy.firstName} ${rBy.lastName}` : '—'}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Modal: Assign Teacher */}
+          {isAssignModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+              <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-xl space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div className="flex items-center gap-2">
+                    <UserPlus className="h-5 w-5 text-blue-900" />
+                    <h3 className="text-base font-semibold text-slate-900">
+                      Assign Faculty Teacher to {course.code}
+                    </h3>
+                  </div>
+                  <button
+                    onClick={() => setIsAssignModalOpen(false)}
+                    className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <form onSubmit={handleAssignTeacher} className="space-y-4">
+                  {/* Search faculty */}
+                  <div className="space-y-1">
+                    <label className="text-xs font-medium text-slate-700">Filter Teachers</label>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                      <Input
+                        type="text"
+                        placeholder="Search by name, email or code..."
+                        value={teacherSearch}
+                        onChange={(e) => setTeacherSearch(e.target.value)}
+                        className="pl-9 h-9 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Select Registered Faculty Teacher <span className="text-red-500">*</span>
+                    </label>
+                    <Select
+                      value={selectedTeacherId}
+                      onChange={(e) => setSelectedTeacherId(e.target.value)}
+                      required
+                    >
+                      <option value="">-- Choose an active teacher --</option>
+                      {filteredTeachersForSelect.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.userCode ? `[${t.userCode}] ` : ''}
+                          {t.firstName} {t.lastName} ({t.email})
+                        </option>
+                      ))}
+                    </Select>
+                    {filteredTeachersForSelect.length === 0 && (
+                      <p className="text-[11px] text-amber-600">
+                        No available teachers found matching search.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Assignment Notes (Optional)
+                    </label>
+                    <textarea
+                      rows={2}
+                      placeholder="e.g. Primary instructor for Saturday physical batches"
+                      value={assignNotes}
+                      onChange={(e) => setAssignNotes(e.target.value)}
+                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-900 focus:outline-none focus:ring-1 focus:ring-blue-900"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setIsAssignModalOpen(false)}
+                      className="text-xs"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={assignLoading || !selectedTeacherId}
+                      className="bg-blue-900 hover:bg-blue-800 text-white text-xs"
+                    >
+                      {assignLoading ? 'Assigning...' : 'Confirm Assignment'}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Modal: Remove Teacher Confirmation */}
+          {teacherToRemove && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+              <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl space-y-4">
+                <div className="flex items-center gap-3 text-red-600">
+                  <div className="rounded-full bg-red-100 p-2">
+                    <AlertTriangle className="h-5 w-5" />
+                  </div>
+                  <h3 className="text-base font-semibold text-slate-900">
+                    Remove Teacher Assignment
+                  </h3>
+                </div>
+
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Are you sure you want to remove{' '}
+                  <span className="font-semibold text-slate-900">
+                    {typeof teacherToRemove.teacherId === 'object'
+                      ? `${teacherToRemove.teacherId.firstName} ${teacherToRemove.teacherId.lastName}`
+                      : 'this teacher'}
+                  </span>{' '}
+                  from teaching <span className="font-semibold text-blue-900">{course.title}</span>?
+                  This action will archive the assignment record in the audit trail.
+                </p>
+
+                <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setTeacherToRemove(null)}
+                    className="text-xs"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={handleRemoveTeacher}
+                    className="bg-red-600 hover:bg-red-700 text-white text-xs"
+                  >
+                    Confirm Removal
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Modal: Edit Course Details */}
+          {isEditModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 overflow-y-auto">
+              <div className="w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-xl space-y-4 my-8">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h3 className="text-base font-semibold text-slate-900">Edit Course Information</h3>
+                  <button
+                    onClick={() => setIsEditModalOpen(false)}
+                    className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <form onSubmit={handleUpdateCourse} className="space-y-4">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="sm:col-span-2 space-y-1">
+                      <label className="text-xs font-semibold text-slate-700">Course Title</label>
+                      <Input
+                        type="text"
+                        value={editForm.title || ''}
+                        onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                        required
+                        className="text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700">Course Code</label>
+                      <Input
+                        type="text"
+                        value={editForm.code || ''}
+                        onChange={(e) => setEditForm({ ...editForm, code: e.target.value.toUpperCase() })}
+                        required
+                        className="uppercase font-mono text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700">Description</label>
+                    <textarea
+                      rows={3}
+                      value={editForm.description || ''}
+                      onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                      required
+                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-900 focus:outline-none focus:ring-1 focus:ring-blue-900"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700">Category</label>
+                      <Select
+                        value={editForm.category || ''}
+                        onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                        className="text-xs"
+                      >
+                        <option value="Spoken English">Spoken English</option>
+                        <option value="General English">General English</option>
+                        <option value="IELTS">IELTS Preparation</option>
+                        <option value="English Grammar">English Grammar</option>
+                        <option value="Kids English">Kids English</option>
+                        <option value="Business English">Business English</option>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700">Level</label>
+                      <Select
+                        value={editForm.level || 'BEGINNER'}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, level: e.target.value as CourseLevel })
+                        }
+                        className="text-xs"
+                      >
+                        <option value="BEGINNER">Beginner</option>
+                        <option value="INTERMEDIATE">Intermediate</option>
+                        <option value="ADVANCED">Advanced</option>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700">Delivery Mode</label>
+                      <Select
+                        value={editForm.deliveryMode || 'HYBRID'}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, deliveryMode: e.target.value as DeliveryMode })
+                        }
+                        className="text-xs"
+                      >
+                        <option value="HYBRID">Hybrid</option>
+                        <option value="PHYSICAL">Physical</option>
+                        <option value="ONLINE">Online</option>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700">Duration (Text)</label>
+                      <Input
+                        type="text"
+                        value={editForm.duration || ''}
+                        onChange={(e) => setEditForm({ ...editForm, duration: e.target.value })}
+                        className="text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700">Duration Weeks</label>
+                      <Input
+                        type="number"
+                        min="1"
+                        value={editForm.durationWeeks || ''}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, durationWeeks: Number(e.target.value) })
+                        }
+                        className="text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700">Fee (LKR)</label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={editForm.feeLKR ?? ''}
+                        onChange={(e) => setEditForm({ ...editForm, feeLKR: Number(e.target.value) })}
+                        className="text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setIsEditModalOpen(false)}
+                      className="text-xs"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={editLoading}
+                      className="bg-blue-900 hover:bg-blue-800 text-white text-xs"
+                    >
+                      {editLoading ? 'Updating...' : 'Save Changes'}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Modal: Delete Confirmation */}
+          {isDeleteModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+              <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl space-y-4">
+                <div className="flex items-center gap-3 text-red-600">
+                  <div className="rounded-full bg-red-100 p-2">
+                    <AlertTriangle className="h-5 w-5" />
+                  </div>
+                  <h3 className="text-base font-semibold text-slate-900">Delete Course</h3>
+                </div>
+
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Are you sure you want to delete{' '}
+                  <span className="font-semibold text-slate-900">{course.title}</span>? This action
+                  cannot be undone. If there are active teacher assignments, you must remove them first
+                  or set the course to ARCHIVED.
+                </p>
+
+                <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsDeleteModalOpen(false)}
+                    className="text-xs"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={handleDeleteCourse}
+                    className="bg-red-600 hover:bg-red-700 text-white text-xs"
+                  >
+                    Delete Course
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </DashboardLayout>
+    </ProtectedRoute>
+  );
+}

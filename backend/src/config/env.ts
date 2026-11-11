@@ -12,9 +12,17 @@ const envSchema = z.object({
   CLIENT_URL: z.string().default('http://localhost:3000'),
   MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
   JWT_SECRET: z.string().min(8, 'JWT_SECRET must be at least 8 characters long').default('development_jwt_secret_key_englishgate_2026'),
-  JWT_EXPIRES_IN: z.string().default('1d'),
+  JWT_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_SECRET: z.string().min(8).default('development_jwt_refresh_secret_key_englishgate_2026'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
+  COOKIE_SECRET: z.string().default('development_cookie_secret_englishgate_2026'),
+  EMAIL_HOST: z.string().optional(),
+  EMAIL_PORT: z.string().transform((val) => (val ? parseInt(val, 10) : undefined)).optional(),
+  EMAIL_USER: z.string().optional(),
+  EMAIL_PASS: z.string().optional(),
+  EMAIL_FROM: z.string().default('EnglishGate LMS <noreply@englishgate.lk>'),
+  ADMIN_INITIAL_EMAIL: z.string().email().default('admin@englishgate.lk'),
+  ADMIN_INITIAL_PASSWORD: z.string().default('Admin@EG2026!'),
 });
 
 const parseEnv = () => {
@@ -28,4 +36,3 @@ const parseEnv = () => {
 
 export const config = parseEnv();
 export type Config = z.infer<typeof envSchema>;
-
