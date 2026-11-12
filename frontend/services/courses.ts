@@ -84,6 +84,26 @@ export const coursesApi = {
   },
 
   /**
+   * Get public active courses without authentication
+   */
+  getPublicCourses: async (params: CourseFilterParams = {}) => {
+    const query = new URLSearchParams();
+    if (params.page) query.append('page', params.page.toString());
+    if (params.limit) query.append('limit', params.limit.toString());
+    if (params.search) query.append('search', params.search);
+    if (params.category) query.append('category', params.category);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return fetchWithCredentials<Course[]>(`/courses/public${qs}`);
+  },
+
+  /**
+   * Get public course statistics without authentication
+   */
+  getPublicStats: async () => {
+    return fetchWithCredentials<{ activeCourses: number; totalAssignments: number }>('/courses/public/stats');
+  },
+
+  /**
    * Get course statistics (Admin only)
    */
   getCourseStats: async () => {
@@ -188,4 +208,7 @@ export const coursesApi = {
     return fetchWithCredentials<Course[]>(`/teachers/${teacherId}/courses`);
   },
 };
+
+export const coursesService = coursesApi;
+
 

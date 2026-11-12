@@ -26,14 +26,14 @@ export function DashboardLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-slate-50/60 text-slate-900">
+    <div className="flex min-h-screen bg-slate-50/70 text-slate-900 font-sans">
       <Sidebar
         currentRole={currentRole}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
 
-      <div className="flex flex-1 flex-col overflow-hidden">
+      <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <Header
           currentRole={currentRole}
           onToggleSidebar={() => setSidebarOpen(true)}
@@ -41,15 +41,19 @@ export function DashboardLayout({
 
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-7xl space-y-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200/80 pb-5">
+              <div className="space-y-1">
                 <Breadcrumbs items={breadcrumbs} />
-                <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
                   {title}
                 </h1>
-                {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+                {subtitle && (
+                  <p className="text-xs sm:text-sm text-slate-500 font-medium max-w-2xl leading-relaxed">
+                    {subtitle}
+                  </p>
+                )}
               </div>
-              {action && <div className="flex items-center gap-3">{action}</div>}
+              {action && <div className="flex items-center gap-2.5 shrink-0">{action}</div>}
             </div>
 
             {children}
@@ -59,4 +63,3 @@ export function DashboardLayout({
     </div>
   );
 }
-

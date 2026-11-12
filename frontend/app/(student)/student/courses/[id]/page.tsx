@@ -187,12 +187,12 @@ export default function StudentCourseLearningPage() {
                       </div>
                     ) : (
                       modules.map((mod, modIdx) => {
-                        const lessons = lessonsByModule[mod.id] || [];
-                        const isExpanded = !!expandedModules[mod.id];
+                        const lessons = lessonsByModule[mod.id] || lessonsByModule[(mod as any)._id] || [];
+                        const isExpanded = !!expandedModules[mod.id] || !!expandedModules[(mod as any)._id];
 
                         return (
                           <div
-                            key={mod.id}
+                            key={mod.id || (mod as any)._id || `mod-${modIdx}`}
                             className="rounded-lg border border-slate-200 overflow-hidden bg-white"
                           >
                             <button
@@ -226,12 +226,12 @@ export default function StudentCourseLearningPage() {
                                     No published lessons
                                   </div>
                                 ) : (
-                                  lessons.map((lesson) => {
-                                    const isSelected = selectedLesson?.id === lesson.id;
+                                  lessons.map((lesson, lesIdx) => {
+                                    const isSelected = selectedLesson?.id === lesson.id || (selectedLesson as any)?._id === (lesson as any)._id;
 
                                     return (
                                       <button
-                                        key={lesson.id}
+                                        key={lesson.id || (lesson as any)._id || `stu-les-${lesIdx}`}
                                         onClick={() => setSelectedLesson(lesson)}
                                         className={`w-full flex items-center justify-between p-2.5 rounded text-left transition-colors text-xs ${
                                           isSelected
@@ -323,9 +323,9 @@ export default function StudentCourseLearningPage() {
                           </p>
                         ) : (
                           <div className="space-y-2">
-                            {selectedLesson.materials.map((mat) => (
+                            {selectedLesson.materials.map((mat, matIdx) => (
                               <div
-                                key={mat.id}
+                                key={mat.id || (mat as any)._id || mat.storageKey || `stu-mat-${matIdx}`}
                                 className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border border-slate-200 p-3 bg-white hover:border-blue-200 transition-colors gap-3"
                               >
                                 <div className="flex items-center gap-3">
@@ -385,9 +385,9 @@ export default function StudentCourseLearningPage() {
                           </p>
                         ) : (
                           <div className="space-y-2">
-                            {selectedLesson.resources.map((res) => (
+                            {selectedLesson.resources.map((res, resIdx) => (
                               <div
-                                key={res.id}
+                                key={res.id || (res as any)._id || res.url || `stu-res-${resIdx}`}
                                 className="flex items-center justify-between rounded-lg border border-slate-200 p-3 bg-white hover:border-blue-200 transition-colors"
                               >
                                 <div>

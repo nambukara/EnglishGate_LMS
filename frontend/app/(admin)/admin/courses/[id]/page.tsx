@@ -486,7 +486,7 @@ export default function AdminCourseDetailPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {activeTeachers.map((assignment) => {
+                      {activeTeachers.map((assignment, idx) => {
                         const teacher =
                           typeof assignment.teacherId === 'object'
                             ? assignment.teacherId
@@ -497,7 +497,7 @@ export default function AdminCourseDetailPage() {
                             : null;
 
                         return (
-                          <TableRow key={assignment.id} className="hover:bg-slate-50/75">
+                          <TableRow key={assignment.id || (assignment as any)._id || `act-t-${idx}`} className="hover:bg-slate-50/75">
                             <TableCell className="font-mono text-xs font-bold text-indigo-900">
                               {teacher?.userCode || 'TCH-0000'}
                             </TableCell>
@@ -577,13 +577,13 @@ export default function AdminCourseDetailPage() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {historyTeachers.map((h) => {
+                        {historyTeachers.map((h, idx) => {
                           const t = typeof h.teacherId === 'object' ? h.teacherId : null;
                           const aBy = typeof h.assignedBy === 'object' ? h.assignedBy : null;
                           const rBy = typeof h.removedBy === 'object' ? h.removedBy : null;
 
                           return (
-                            <TableRow key={h.id}>
+                            <TableRow key={h.id || (h as any)._id || `hist-t-${idx}`}>
                               <TableCell className="text-xs font-medium text-slate-900">
                                 {t ? `${t.firstName} ${t.lastName} (${t.userCode})` : 'Teacher'}
                               </TableCell>
@@ -663,8 +663,8 @@ export default function AdminCourseDetailPage() {
                       required
                     >
                       <option value="">-- Choose an active teacher --</option>
-                      {filteredTeachersForSelect.map((t) => (
-                        <option key={t.id} value={t.id}>
+                      {filteredTeachersForSelect.map((t, idx) => (
+                        <option key={t.id || (t as any)._id || `t-sel-${idx}`} value={t.id || (t as any)._id}>
                           {t.userCode ? `[${t.userCode}] ` : ''}
                           {t.firstName} {t.lastName} ({t.email})
                         </option>

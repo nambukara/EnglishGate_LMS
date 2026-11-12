@@ -128,6 +128,60 @@ export class CourseAccessService {
 
     return !!assignment;
   }
+
+  /**
+   * Helper to fetch authorized course IDs for the current user
+   */
+  public async getAuthorizedCourseIds(
+    user: AuthenticatedUser
+  ): Promise<string[] | 'ALL'> {
+    if (user.role === 'ADMIN' || user.role === 'CENTER_MANAGER') {
+      return 'ALL';
+    }
+
+    const userObjectId = new mongoose.Types.ObjectId(user.id);
+
+    if (user.role === 'TEACHER') {
+      if (CourseAssignmentModel.db.readyState !== 1) return 'ALL';
+      const assignments = await CourseAssignmentModel.find({
+        teacherId: userObjectId,
+        status: 'ACTIVE',
+      }).select('courseId').exec();
+      return assignments.map((a) => a.courseId.toString());
+    }
+
+    if (user.role === 'STUDENT') {
+      if (EnrollmentModel.db.readyState !== 1) return 'ALL';
+
+      // Verify active subscription first
+      const now = new Date();
+      const activeSubscription = await SubscriptionModel.findOne({
+        userId: userObjectId,
+        status: 'active',
+        startDate: { $lte: now },
+        endDate: { $gte: now },
+      }).exec();
+
+      if (!activeSubscription) {
+        return [];
+      }
+
+      const studentProfile = await StudentModel.findOne({ userId: userObjectId }).exec();
+      const studentCandidateIds = [userObjectId];
+      if (studentProfile) {
+        studentCandidateIds.push(studentProfile._id as mongoose.Types.ObjectId);
+      }
+
+      const enrollments = await EnrollmentModel.find({
+        studentId: { $in: studentCandidateIds },
+        status: 'active',
+      }).select('courseId').exec();
+
+      return enrollments.map((e) => e.courseId.toString());
+    }
+
+    return [];
+  }
 }
 
 export const courseAccessService = new CourseAccessService();

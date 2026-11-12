@@ -23,17 +23,17 @@ function CreateUserContent() {
     lastName: '',
     email: '',
     phoneNumber: '',
-    password: 'Password@EG2026!',
+    password: '',
     gender: 'MALE' as 'MALE' | 'FEMALE' | 'OTHER',
     address: '',
     birthday: '',
     // Teacher specific
-    specialization: 'IELTS Academic, Spoken English',
+    specialization: '',
     bio: '',
-    hourlyRateLKR: '3500',
+    hourlyRateLKR: '',
     // Center manager specific
-    branchCode: 'EG-CMB-01',
-    centerName: 'Colombo Main Center',
+    branchCode: '',
+    centerName: '',
     // Student specific
     isidNumber: '',
     learningMode: 'hybrid' as 'physical' | 'online' | 'hybrid',

@@ -27,3 +27,16 @@ export const passwordResetRateLimiter = rateLimit({
   },
 });
 
+export const inquiryRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: isTest ? 1000 : 10, // 10 contact inquiries per IP per 15 minutes
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many contact inquiry submissions from this IP. Please try again after 15 minutes.',
+    errors: null,
+  },
+});
+
+

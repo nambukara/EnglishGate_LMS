@@ -401,11 +401,11 @@ export default function TeacherCourseContentPage() {
           ) : (
             <div className="space-y-4">
               {modules.map((mod, modIdx) => {
-                const lessons = lessonsByModule[mod.id] || [];
-                const isExpanded = !!expandedModules[mod.id];
+                const lessons = lessonsByModule[mod.id] || lessonsByModule[(mod as any)._id] || [];
+                const isExpanded = !!expandedModules[mod.id] || !!expandedModules[(mod as any)._id];
 
                 return (
-                  <Card key={mod.id} className="border-slate-200 shadow-sm overflow-hidden">
+                  <Card key={mod.id || (mod as any)._id || `tc-mod-${modIdx}`} className="border-slate-200 shadow-sm overflow-hidden">
                     {/* Module Header Bar */}
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 bg-slate-50/80 p-4 gap-3">
                       <div className="flex items-center gap-3">
@@ -560,7 +560,7 @@ export default function TeacherCourseContentPage() {
                           <div className="space-y-3">
                             {lessons.map((lesson, lessonIdx) => (
                               <div
-                                key={lesson.id}
+                                key={lesson.id || (lesson as any)._id || `tc-les-${lessonIdx}`}
                                 className="rounded-lg border border-slate-200 p-3 bg-slate-50/40 hover:bg-slate-50/90 transition-colors space-y-3"
                               >
                                 {/* Lesson Header */}
@@ -692,9 +692,9 @@ export default function TeacherCourseContentPage() {
                                       Attached PDF Materials ({lesson.materials.length})
                                     </p>
                                     <div className="space-y-1">
-                                      {lesson.materials.map((mat) => (
+                                      {lesson.materials.map((mat, matIdx) => (
                                         <div
-                                          key={mat.id}
+                                          key={mat.id || (mat as any)._id || mat.storageKey || `tc-mat-${matIdx}`}
                                           className="flex items-center justify-between rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
                                         >
                                           <div className="flex items-center gap-2">
@@ -745,9 +745,9 @@ export default function TeacherCourseContentPage() {
                                       External Resources ({lesson.resources.length})
                                     </p>
                                     <div className="space-y-1">
-                                      {lesson.resources.map((res) => (
+                                      {lesson.resources.map((res, resIdx) => (
                                         <div
-                                          key={res.id}
+                                          key={res.id || (res as any)._id || res.url || `tc-res-${resIdx}`}
                                           className="flex items-center justify-between rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
                                         >
                                           <div className="flex items-center gap-2">

@@ -25,19 +25,44 @@ function StudentProfileContent() {
   const { user } = useAuth();
   const [isSaved, setIsSaved] = useState(false);
 
+  const studentProfile = user?.profile as {
+    isidNumber?: string;
+    studentIdNumber?: string;
+    learningMode?: string;
+    gradeLevel?: string;
+    centerLocation?: string;
+  } | undefined;
+
   const [formData, setFormData] = useState({
-    firstName: user?.firstName || 'Kasun',
-    lastName: user?.lastName || 'Perera',
-    email: user?.email || 'kasun.p@englishgate.lk',
-    phoneNumber: user?.phoneNumber || '+94 71 889 0012',
+    firstName: user?.firstName || '',
+    lastName: user?.lastName || '',
+    email: user?.email || '',
+    phoneNumber: user?.phoneNumber || '',
     gender: user?.gender || 'MALE',
-    birthday: user?.birthday ? new Date(user.birthday).toISOString().split('T')[0] : '2002-11-20',
-    address: user?.address || '12/4 Temple Road, Nugegoda, Sri Lanka',
-    isidNumber: 'ISID-2026-9041',
-    studentIdNumber: user?.userCode || 'STU-260001',
-    learningMode: 'HYBRID',
-    targetCourse: 'IELTS Academic Masterclass',
+    birthday: user?.birthday ? new Date(user.birthday).toISOString().split('T')[0] : '',
+    address: user?.address || '',
+    isidNumber: studentProfile?.isidNumber || '',
+    studentIdNumber: studentProfile?.studentIdNumber || user?.userCode || '',
+    learningMode: studentProfile?.learningMode?.toUpperCase() || 'HYBRID',
   });
+
+  React.useEffect(() => {
+    if (user) {
+      const sp = user.profile as any;
+      setFormData({
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        email: user.email || '',
+        phoneNumber: user.phoneNumber || '',
+        gender: user.gender || 'MALE',
+        birthday: user.birthday ? new Date(user.birthday).toISOString().split('T')[0] : '',
+        address: user.address || '',
+        isidNumber: sp?.isidNumber || '',
+        studentIdNumber: sp?.studentIdNumber || user.userCode || '',
+        learningMode: sp?.learningMode?.toUpperCase() || 'HYBRID',
+      });
+    }
+  }, [user]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData((prev) => ({
@@ -66,35 +91,39 @@ function StudentProfileContent() {
           <Card className="border-t-4 border-t-blue-900 shadow-sm">
             <CardContent className="pt-6 text-center">
               <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-blue-900 text-3xl font-bold text-white shadow-md">
-                {formData.firstName[0]}
-                {formData.lastName[0]}
+                {formData.firstName ? formData.firstName[0].toUpperCase() : 'S'}
+                {formData.lastName ? formData.lastName[0].toUpperCase() : ''}
               </div>
               <h3 className="mt-4 text-xl font-bold text-slate-900">
-                {formData.firstName} {formData.lastName}
+                {formData.firstName || 'Student'} {formData.lastName || ''}
               </h3>
-              <p className="text-xs text-blue-800 font-semibold mt-0.5">{formData.targetCourse}</p>
+              <p className="text-xs text-blue-800 font-semibold mt-0.5">
+                {formData.studentIdNumber ? `ID: ${formData.studentIdNumber}` : 'Student Learner'}
+              </p>
 
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                <Badge variant="success">ENROLLED</Badge>
-                <Badge variant="outline">{formData.studentIdNumber}</Badge>
+                <Badge variant="success">{user?.status || 'ACTIVE'}</Badge>
+                {formData.studentIdNumber && <Badge variant="outline">{formData.studentIdNumber}</Badge>}
               </div>
 
               <div className="mt-6 border-t border-slate-100 pt-4 text-left space-y-3 text-xs text-slate-600">
                 <div className="flex items-center gap-2.5">
                   <FileBadge className="h-4 w-4 text-blue-900" />
-                  <span className="font-semibold text-slate-800">ISID NO: {formData.isidNumber}</span>
+                  <span className="font-semibold text-slate-800">
+                    ISID NO: {formData.isidNumber || 'Not Specified'}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Mail className="h-4 w-4 text-slate-400" />
-                  <span className="truncate">{formData.email}</span>
+                  <span className="truncate">{formData.email || '—'}</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Phone className="h-4 w-4 text-slate-400" />
-                  <span>{formData.phoneNumber}</span>
+                  <span>{formData.phoneNumber || '—'}</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <MapPin className="h-4 w-4 text-slate-400" />
-                  <span className="truncate">{formData.address}</span>
+                  <span className="truncate">{formData.address || '—'}</span>
                 </div>
               </div>
             </CardContent>
@@ -109,9 +138,9 @@ function StudentProfileContent() {
             </CardHeader>
             <CardContent className="text-xs space-y-2 text-slate-600">
               <div className="p-3 rounded-md bg-blue-50 border border-blue-100">
-                <p className="font-bold text-blue-950">Hybrid Delivery</p>
+                <p className="font-bold text-blue-950">{formData.learningMode} Mode</p>
                 <p className="text-blue-800 mt-0.5">
-                  Attends in-person lectures at Colombo Center and online Zoom tutorials.
+                  Enrolled under official academic learning mode verified in institute database.
                 </p>
               </div>
             </CardContent>

@@ -136,34 +136,54 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
 
             {/* Quick role tabs */}
             {!fixedRole && (
-              <div className="flex items-center gap-1.5 text-xs bg-slate-100 p-1 rounded-lg">
+              <div className="flex items-center gap-1 text-xs bg-slate-100/80 p-1 rounded-xl border border-slate-200/60 shadow-inner">
                 <button
                   onClick={() => { setSelectedRole(''); setPage(1); }}
-                  className={`px-2.5 py-1 rounded font-medium transition-colors ${!selectedRole ? 'bg-white shadow-sm text-blue-900' : 'text-slate-600'}`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    !selectedRole
+                      ? 'bg-white shadow-sm text-blue-950 font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
                 >
-                  All
+                  All Users
                 </button>
                 <button
                   onClick={() => { setSelectedRole('STUDENT'); setPage(1); }}
-                  className={`px-2.5 py-1 rounded font-medium transition-colors ${selectedRole === 'STUDENT' ? 'bg-white shadow-sm text-blue-900' : 'text-slate-600'}`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    selectedRole === 'STUDENT'
+                      ? 'bg-white shadow-sm text-blue-950 font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
                 >
                   Students
                 </button>
                 <button
                   onClick={() => { setSelectedRole('TEACHER'); setPage(1); }}
-                  className={`px-2.5 py-1 rounded font-medium transition-colors ${selectedRole === 'TEACHER' ? 'bg-white shadow-sm text-blue-900' : 'text-slate-600'}`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    selectedRole === 'TEACHER'
+                      ? 'bg-white shadow-sm text-blue-950 font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
                 >
                   Teachers
                 </button>
                 <button
                   onClick={() => { setSelectedRole('CENTER_MANAGER'); setPage(1); }}
-                  className={`px-2.5 py-1 rounded font-medium transition-colors ${selectedRole === 'CENTER_MANAGER' ? 'bg-white shadow-sm text-blue-900' : 'text-slate-600'}`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    selectedRole === 'CENTER_MANAGER'
+                      ? 'bg-white shadow-sm text-blue-950 font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
                 >
                   Managers
                 </button>
                 <button
                   onClick={() => { setSelectedRole('ADMIN'); setPage(1); }}
-                  className={`px-2.5 py-1 rounded font-medium transition-colors ${selectedRole === 'ADMIN' ? 'bg-white shadow-sm text-blue-900' : 'text-slate-600'}`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    selectedRole === 'ADMIN'
+                      ? 'bg-white shadow-sm text-blue-950 font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
                 >
                   Admins
                 </button>
@@ -174,13 +194,13 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
           {/* Search and Filters Bar */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 placeholder="Search by name, email, or mobile..."
-                className="flex h-10 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                className="flex h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs placeholder:text-slate-400 focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/15 transition-all shadow-sm"
               />
             </div>
 

@@ -68,9 +68,9 @@ export default function StudentCoursesPage() {
             </Card>
           ) : (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {courses.map((course) => (
+              {courses.map((course, idx) => (
                 <Card
-                  key={course.id}
+                  key={course.id || (course as any)._id || `s-crs-${idx}`}
                   className="flex flex-col justify-between border-slate-200 shadow-sm hover:border-blue-200 hover:shadow-md transition-all overflow-hidden"
                 >
                   <CardHeader className="bg-slate-50/60 pb-3 border-b border-slate-100">

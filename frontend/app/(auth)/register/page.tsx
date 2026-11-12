@@ -219,107 +219,126 @@ export default function StudentRegisterPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="border-b border-slate-100 pb-3">
         <h2 className="text-xl font-bold tracking-tight text-slate-900">Student Registration</h2>
         <p className="mt-1 text-xs text-slate-500">
-          Enroll with EnglishGate Hybrid Learning Institute (Sri Lanka).
+          Enroll with EnglishGate Hybrid Learning Institute (Sri Lanka). You will receive an official student ID (<span className="font-mono font-semibold text-blue-900">STU-26xxxx</span>) upon registration.
         </p>
       </div>
 
       {generalError && <ErrorMessage message={generalError} />}
 
-      <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
-        <div className="grid grid-cols-2 gap-3">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {/* Section 1 */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-blue-900 text-[10px]">1</span>
+            Personal & Academic Information
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="First Name"
+              name="firstName"
+              value={formData.firstName}
+              onChange={handleChange}
+              placeholder="e.g. Kasun"
+              error={fieldErrors.firstName}
+              required
+            />
+            <Input
+              label="Last Name"
+              name="lastName"
+              value={formData.lastName}
+              onChange={handleChange}
+              placeholder="e.g. Perera"
+              error={fieldErrors.lastName}
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="Date of Birth"
+              type="date"
+              name="birthday"
+              value={formData.birthday}
+              onChange={handleChange}
+              max={maxBirthday}
+              min={minBirthday}
+              helperText="Must be at least 5 years old"
+              error={fieldErrors.birthday}
+              required
+            />
+            <Select
+              label="Gender"
+              name="gender"
+              value={formData.gender}
+              onChange={handleChange}
+              options={[
+                { value: 'MALE', label: 'Male' },
+                { value: 'FEMALE', label: 'Female' },
+                { value: 'OTHER', label: 'Other' },
+              ]}
+            />
+          </div>
+
           <Input
-            label="First Name"
-            name="firstName"
-            value={formData.firstName}
+            label="ISID NO / School Reference"
+            name="isidNumber"
+            value={formData.isidNumber}
             onChange={handleChange}
-            placeholder="e.g. Kasun"
-            error={fieldErrors.firstName}
-            required
-          />
-          <Input
-            label="Last Name"
-            name="lastName"
-            value={formData.lastName}
-            onChange={handleChange}
-            placeholder="e.g. Perera"
-            error={fieldErrors.lastName}
+            placeholder="e.g. EG-ISID-2026 or NIC / School ID"
+            error={fieldErrors.isidNumber}
             required
           />
         </div>
 
-        <Input
-          label="Email Address"
-          type="email"
-          name="email"
-          value={formData.email}
-          onChange={handleChange}
-          placeholder="kasun.perera@example.lk"
-          error={fieldErrors.email}
-          required
-        />
+        {/* Section 2 */}
+        <div className="space-y-3 pt-2 border-t border-slate-100">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-blue-900 text-[10px]">2</span>
+            Contact & Location
+          </div>
+          <Input
+            label="Email Address"
+            type="email"
+            name="email"
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="kasun.perera@example.lk"
+            error={fieldErrors.email}
+            required
+          />
 
-        <div className="grid grid-cols-2 gap-3">
           <Input
             label="Mobile Number (SL)"
             name="phoneNumber"
             value={formData.phoneNumber}
             onChange={handleChange}
             placeholder="0771234567"
-            helperText="Sri Lankan mobile (e.g. 077 123 4567)"
+            helperText="Sri Lankan mobile (e.g. 077 123 4567 or +94771234567)"
             error={fieldErrors.phoneNumber}
             required
           />
-          <Select
-            label="Gender"
-            name="gender"
-            value={formData.gender}
-            onChange={handleChange}
-            options={[
-              { value: 'MALE', label: 'Male' },
-              { value: 'FEMALE', label: 'Female' },
-              { value: 'OTHER', label: 'Other' },
-            ]}
-          />
-        </div>
 
-        <div className="grid grid-cols-2 gap-3">
           <Input
-            label="Date of Birth"
-            type="date"
-            name="birthday"
-            value={formData.birthday}
+            label="Residential Address"
+            name="address"
+            value={formData.address}
             onChange={handleChange}
-            max={maxBirthday}
-            min={minBirthday}
-            helperText="Must be at least 5 years old"
-            error={fieldErrors.birthday}
-            required
-          />
-          <Input
-            label="ISID NO"
-            name="isidNumber"
-            value={formData.isidNumber}
-            onChange={handleChange}
-            placeholder="e.g. EG-ISID-2026"
-            error={fieldErrors.isidNumber}
+            placeholder="No. 12, Galle Road, Colombo 03"
+            error={fieldErrors.address}
             required
           />
         </div>
 
-        <Input
-          label="Residential Address"
-          name="address"
-          value={formData.address}
-          onChange={handleChange}
-          placeholder="No. 12, Galle Road, Colombo 03"
-          error={fieldErrors.address}
-          required
-        />
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* Section 3 */}
+        <div className="space-y-3 pt-2 border-t border-slate-100">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-blue-900 text-[10px]">3</span>
+            Security & Account Password
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input
             label="Password"
             type={showPassword ? 'text' : 'password'}
@@ -362,6 +381,7 @@ export default function StudentRegisterPage() {
               </button>
             }
           />
+          </div>
         </div>
 
         {/* Live Password Requirements Checklist */}

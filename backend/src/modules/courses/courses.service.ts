@@ -392,6 +392,45 @@ export class CourseService {
   public async getCourseStats(): Promise<CourseStats> {
     return this.courseRepo.getStats();
   }
+
+  /**
+   * Get public active courses without requiring authentication.
+   */
+  public async getPublicCourses(query: CourseQueryFilters): Promise<{
+    courses: ICourse[];
+    pagination: {
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+    };
+  }> {
+    const result = await this.courseRepo.findWithPagination(query, ['ACTIVE']);
+    const courses = result.courses.map((doc) => ((doc.toJSON ? doc.toJSON() : doc) as unknown as ICourse));
+    return {
+      courses,
+      pagination: {
+        total: result.total,
+        page: result.page,
+        limit: result.limit,
+        totalPages: result.totalPages,
+      },
+    };
+  }
+
+  /**
+   * Get public course statistics for landing page counter without requiring authentication.
+   */
+  public async getPublicStats(): Promise<{
+    activeCourses: number;
+    totalAssignments: number;
+  }> {
+    const stats = await this.courseRepo.getStats();
+    return {
+      activeCourses: stats.activeCourses,
+      totalAssignments: stats.totalAssignments,
+    };
+  }
 }
 
 export const courseService = new CourseService();

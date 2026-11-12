@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { courseController } from './courses.controller';
 import { contentController } from '../content/content.controller';
+import { zoomController } from '../zoom/zoom.controller';
 import { createModuleSchema } from '../content/content.validation';
 import { authenticate, authorize } from '../../middleware/auth';
 import { validateRequest } from '../../middleware/validate';
@@ -15,6 +16,10 @@ import {
 } from './courses.validation';
 
 const router = Router();
+
+// Public endpoints (no authentication required)
+router.get('/public', validateRequest({ query: courseQuerySchema }), courseController.getPublicCourses);
+router.get('/public/stats', courseController.getPublicStats);
 
 // 1. Statistics endpoint (Admin only)
 router.get('/stats', authenticate, authorize('ADMIN'), courseController.getStats);
@@ -99,5 +104,8 @@ router.post(
   validateRequest({ body: createModuleSchema }),
   contentController.createModule
 );
+
+// 10. Course online classes (Zoom meetings)
+router.get('/:courseId/meetings', authenticate, zoomController.getByCourse);
 
 export default router;

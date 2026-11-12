@@ -223,3 +223,96 @@ export interface ExternalResource {
   updatedAt: string;
 }
 
+// ==========================================
+// ZOOM & ONLINE CLASSES (WEEK 6)
+// ==========================================
+
+export type ZoomMeetingStatus = 'SCHEDULED' | 'LIVE' | 'COMPLETED' | 'CANCELLED';
+
+export type ZoomRecordingStatus = 'PROCESSING' | 'COMPLETED' | 'DELETED';
+
+export interface ZoomMeeting {
+  id: string;
+  _id?: string;
+  courseId: string | { _id: string; id: string; title: string; code: string };
+  lessonId?: string | { _id: string; id: string; title: string };
+  teacherId: string | { _id: string; id: string; firstName: string; lastName: string; email: string };
+  zoomMeetingId: string;
+  topic: string;
+  agenda?: string;
+  startTime: string;
+  durationMinutes: number;
+  timezone: string;
+  joinUrl: string;
+  startUrl?: string; // Host only
+  passcode?: string;
+  status: ZoomMeetingStatus;
+  createdBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ZoomRecording {
+  id: string;
+  _id?: string;
+  zoomMeetingId: string;
+  recordingId: string;
+  courseId: string | { _id: string; id: string; title: string; code: string };
+  lessonId?: string;
+  recordingType: string;
+  recordingStart: string;
+  recordingEnd: string;
+  durationMinutes: number;
+  recordingStatus: ZoomRecordingStatus;
+  playbackUrl: string;
+  downloadUrl?: string;
+  published: boolean;
+  fileSizeBytes?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateZoomMeetingInput {
+  courseId: string;
+  lessonId?: string;
+  topic: string;
+  agenda?: string;
+  startTime: string; // ISO string
+  durationMinutes: number;
+  passcode?: string;
+  timezone?: string;
+}
+
+export interface JoinMeetingResponse {
+  zoomMeetingId: string;
+  topic: string;
+  agenda?: string;
+  joinUrl: string;
+  passcode?: string;
+  startTime: string;
+  durationMinutes: number;
+  status: ZoomMeetingStatus;
+  courseId: string;
+}
+
+export interface RecordingAccessResponse {
+  recordingId: string;
+  topic: string;
+  courseId: string;
+  lessonId?: string;
+  playbackUrl: string;
+  durationMinutes: number;
+  recordingStart: string;
+}
+
+export interface ZoomIntegrationStatus {
+  configured: boolean;
+  hasAccountId: boolean;
+  hasClientId: boolean;
+  hasClientSecret: boolean;
+  hasWebhookSecret: boolean;
+  apiBaseUrl: string;
+  status: 'CONNECTED' | 'PARTIALLY_CONFIGURED' | 'NOT_CONFIGURED';
+}
+
+

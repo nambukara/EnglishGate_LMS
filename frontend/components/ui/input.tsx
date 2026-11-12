@@ -15,7 +15,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label htmlFor={inputId} className="block text-sm font-medium text-slate-700">
+          <label htmlFor={inputId} className="block text-xs font-semibold text-slate-700 tracking-tight">
             {label}
           </label>
         )}
@@ -24,9 +24,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             type={type}
             className={cn(
-              'flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 transition-colors',
+              'flex h-10 w-full rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-blue-900 focus:outline-none focus:ring-3 focus:ring-blue-900/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 transition-all duration-150',
               rightElement && 'pr-10',
-              error && 'border-red-500 focus:border-red-500 focus:ring-red-500/20',
+              error && 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20',
               className
             )}
             ref={ref}
@@ -39,9 +39,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {error ? (
-          <p className="text-xs text-red-600">{error}</p>
+          <p className="text-xs font-medium text-rose-600 mt-1 flex items-center gap-1">
+            <span>•</span> {error}
+          </p>
         ) : helperText ? (
-          <p className="text-xs text-slate-500">{helperText}</p>
+          <p className="text-[11px] text-slate-500 mt-0.5">{helperText}</p>
         ) : null}
       </div>
     );
@@ -49,4 +51,3 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 );
 
 Input.displayName = 'Input';
-

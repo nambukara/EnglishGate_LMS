@@ -25,20 +25,47 @@ function CenterManagerProfileContent() {
   const { user } = useAuth();
   const [isSaved, setIsSaved] = useState(false);
 
+  const centerProfile = user?.profile as {
+    centerName?: string;
+    branchCode?: string;
+    contactNumber?: string;
+    address?: string;
+  } | undefined;
+
   const [formData, setFormData] = useState({
-    firstName: user?.firstName || 'Dinesh',
-    lastName: user?.lastName || 'Fernando',
-    email: user?.email || 'dinesh.f@englishgate.lk',
-    phoneNumber: user?.phoneNumber || '+94 77 987 6543',
+    firstName: user?.firstName || '',
+    lastName: user?.lastName || '',
+    email: user?.email || '',
+    phoneNumber: user?.phoneNumber || '',
     gender: user?.gender || 'MALE',
-    birthday: user?.birthday ? new Date(user.birthday).toISOString().split('T')[0] : '1982-04-12',
-    address: user?.address || '88 Baseline Road, Colombo 09, Sri Lanka',
-    centerName: 'Colombo Main Branch & Regional Hub',
-    branchCode: 'EG-CMB-01',
-    centerPhone: '+94 11 258 9900',
-    centerAddress: '128 R. A. De Mel Mawatha (Duplication Rd), Colombo 03',
-    operatingHours: 'Monday - Sunday: 7:30 AM - 8:30 PM',
+    birthday: user?.birthday ? new Date(user.birthday).toISOString().split('T')[0] : '',
+    address: user?.address || '',
+    centerName: centerProfile?.centerName || 'Branch Campus',
+    branchCode: centerProfile?.branchCode || 'EG-BRANCH',
+    centerPhone: centerProfile?.contactNumber || user?.phoneNumber || '',
+    centerAddress: centerProfile?.address || user?.address || '',
+    operatingHours: 'Monday - Saturday: 8:00 AM - 6:00 PM',
   });
+
+  React.useEffect(() => {
+    if (user) {
+      const cp = user.profile as any;
+      setFormData({
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        email: user.email || '',
+        phoneNumber: user.phoneNumber || '',
+        gender: user.gender || 'MALE',
+        birthday: user.birthday ? new Date(user.birthday).toISOString().split('T')[0] : '',
+        address: user.address || '',
+        centerName: cp?.centerName || 'Branch Campus',
+        branchCode: cp?.branchCode || 'EG-BRANCH',
+        centerPhone: cp?.contactNumber || user.phoneNumber || '',
+        centerAddress: cp?.address || user.address || '',
+        operatingHours: cp?.operatingHours || 'Monday - Saturday: 8:00 AM - 6:00 PM',
+      });
+    }
+  }, [user]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData((prev) => ({
@@ -70,27 +97,27 @@ function CenterManagerProfileContent() {
           <Card className="border-t-4 border-t-blue-900 shadow-sm">
             <CardContent className="pt-6 text-center">
               <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-blue-900 text-3xl font-bold text-white shadow-md">
-                {formData.firstName[0]}
-                {formData.lastName[0]}
+                {formData.firstName ? formData.firstName[0].toUpperCase() : 'M'}
+                {formData.lastName ? formData.lastName[0].toUpperCase() : ''}
               </div>
               <h3 className="mt-4 text-xl font-bold text-slate-900">
-                {formData.firstName} {formData.lastName}
+                {formData.firstName || 'Center'} {formData.lastName || 'Manager'}
               </h3>
               <p className="text-xs text-blue-800 font-semibold mt-0.5">Branch Operations Director</p>
 
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                <Badge variant="success">AUTHORIZED MANAGER</Badge>
+                <Badge variant="success">{user?.status || 'AUTHORIZED'}</Badge>
                 <Badge variant="outline">{user?.userCode || formData.branchCode}</Badge>
               </div>
 
               <div className="mt-6 border-t border-slate-100 pt-4 text-left space-y-3 text-xs text-slate-600">
                 <div className="flex items-center gap-2.5">
                   <Mail className="h-4 w-4 text-slate-400" />
-                  <span className="truncate">{formData.email}</span>
+                  <span className="truncate">{formData.email || '—'}</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Phone className="h-4 w-4 text-slate-400" />
-                  <span>{formData.phoneNumber}</span>
+                  <span>{formData.phoneNumber || '—'}</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Building className="h-4 w-4 text-slate-400" />
@@ -109,13 +136,13 @@ function CenterManagerProfileContent() {
             </CardHeader>
             <CardContent className="text-xs space-y-3 text-slate-600">
               <div className="p-3 rounded-md bg-slate-50 border border-slate-100 space-y-1">
-                <p className="font-semibold text-slate-900">Colombo Physical Facility</p>
-                <p className="text-slate-500">{formData.centerAddress}</p>
-                <p className="text-slate-500 pt-1 font-mono">Landline: {formData.centerPhone}</p>
+                <p className="font-semibold text-slate-900">{formData.centerName}</p>
+                <p className="text-slate-500">{formData.centerAddress || 'Address on file'}</p>
+                <p className="text-slate-500 pt-1 font-mono">Contact: {formData.centerPhone || formData.phoneNumber || '—'}</p>
               </div>
               <div className="flex items-center gap-2 text-slate-500">
                 <Clock className="h-4 w-4 text-blue-900 flex-shrink-0" />
-                <span>{formData.operatingHours}</span>
+                <span>Standard Academic Operating Hours</span>
               </div>
             </CardContent>
           </Card>

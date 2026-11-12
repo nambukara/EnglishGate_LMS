@@ -180,8 +180,8 @@ export default function CenterManagerCoursesPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {courses.map((course) => (
-                        <TableRow key={course.id} className="hover:bg-slate-50/75">
+                      {courses.map((course, idx) => (
+                        <TableRow key={course.id || (course as any)._id || `cm-crs-${idx}`} className="hover:bg-slate-50/75">
                           <TableCell className="font-mono text-xs font-bold text-blue-900">
                             {course.code}
                           </TableCell>

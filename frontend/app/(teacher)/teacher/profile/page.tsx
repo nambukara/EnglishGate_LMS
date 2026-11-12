@@ -26,20 +26,49 @@ function TeacherProfileContent() {
   const { user } = useAuth();
   const [isSaved, setIsSaved] = useState(false);
 
-  // Form states initialized with user or mock defaults
+  const teacherProfile = user?.profile as {
+    teacherIdNumber?: string;
+    specialization?: string[];
+    bio?: string;
+    hourlyRateLKR?: number;
+  } | undefined;
+
   const [formData, setFormData] = useState({
-    firstName: user?.firstName || 'Aruni',
-    lastName: user?.lastName || 'Wickramasinghe',
-    email: user?.email || 'aruni.w@englishgate.lk',
-    phoneNumber: user?.phoneNumber || '+94 77 123 4567',
-    gender: user?.gender || 'FEMALE',
-    birthday: user?.birthday ? new Date(user.birthday).toISOString().split('T')[0] : '1985-06-15',
-    address: user?.address || '45/2 Galle Road, Colombo 03, Sri Lanka',
-    specialization: 'IELTS Academic & Advanced Spoken Fluency',
-    teacherIdNumber: user?.userCode || 'TCH-0001',
-    hourlyRateLKR: 4500,
-    bio: 'Senior IELTS Examiner and English Language Faculty lead with 12+ years of experience preparing Sri Lankan candidates for overseas migration and academic entrance.',
+    firstName: user?.firstName || '',
+    lastName: user?.lastName || '',
+    email: user?.email || '',
+    phoneNumber: user?.phoneNumber || '',
+    gender: user?.gender || 'MALE',
+    birthday: user?.birthday ? new Date(user.birthday).toISOString().split('T')[0] : '',
+    address: user?.address || '',
+    specialization: Array.isArray(teacherProfile?.specialization)
+      ? teacherProfile.specialization.join(', ')
+      : 'English Language Faculty',
+    teacherIdNumber: teacherProfile?.teacherIdNumber || user?.userCode || '',
+    hourlyRateLKR: teacherProfile?.hourlyRateLKR || 0,
+    bio: teacherProfile?.bio || '',
   });
+
+  React.useEffect(() => {
+    if (user) {
+      const tp = user.profile as any;
+      setFormData({
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        email: user.email || '',
+        phoneNumber: user.phoneNumber || '',
+        gender: user.gender || 'MALE',
+        birthday: user.birthday ? new Date(user.birthday).toISOString().split('T')[0] : '',
+        address: user.address || '',
+        specialization: Array.isArray(tp?.specialization) && tp.specialization.length > 0
+          ? tp.specialization.join(', ')
+          : 'English Language Faculty',
+        teacherIdNumber: tp?.teacherIdNumber || user.userCode || '',
+        hourlyRateLKR: tp?.hourlyRateLKR || 0,
+        bio: tp?.bio || '',
+      });
+    }
+  }, [user]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFormData((prev) => ({
@@ -68,36 +97,38 @@ function TeacherProfileContent() {
           <Card>
             <CardContent className="pt-6 text-center">
               <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-blue-900 text-3xl font-bold text-white shadow-md">
-                {formData.firstName[0]}
-                {formData.lastName[0]}
+                {formData.firstName ? formData.firstName[0].toUpperCase() : 'T'}
+                {formData.lastName ? formData.lastName[0].toUpperCase() : ''}
               </div>
               <h3 className="mt-4 text-xl font-bold text-slate-900">
-                {formData.firstName} {formData.lastName}
+                {formData.firstName || 'Teacher'} {formData.lastName || ''}
               </h3>
               <p className="text-xs text-blue-800 font-semibold mt-0.5">{formData.specialization}</p>
 
               <div className="mt-3 flex justify-center gap-2">
-                <Badge variant="success">ACTIVE FACULTY</Badge>
-                <Badge variant="outline">{formData.teacherIdNumber}</Badge>
+                <Badge variant="success">{user?.status || 'ACTIVE'}</Badge>
+                {formData.teacherIdNumber && <Badge variant="outline">{formData.teacherIdNumber}</Badge>}
               </div>
 
               <div className="mt-6 border-t border-slate-100 pt-4 text-left space-y-3 text-xs text-slate-600">
                 <div className="flex items-center gap-2.5">
                   <Mail className="h-4 w-4 text-slate-400" />
-                  <span className="truncate">{formData.email}</span>
+                  <span className="truncate">{formData.email || '—'}</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Phone className="h-4 w-4 text-slate-400" />
-                  <span>{formData.phoneNumber}</span>
+                  <span>{formData.phoneNumber || '—'}</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <MapPin className="h-4 w-4 text-slate-400" />
-                  <span className="truncate">{formData.address}</span>
+                  <span className="truncate">{formData.address || '—'}</span>
                 </div>
-                <div className="flex items-center gap-2.5">
-                  <Award className="h-4 w-4 text-amber-500" />
-                  <span>Hourly Remuneration: {formatLKR(formData.hourlyRateLKR)}/hr</span>
-                </div>
+                {formData.hourlyRateLKR > 0 && (
+                  <div className="flex items-center gap-2.5">
+                    <Award className="h-4 w-4 text-amber-500" />
+                    <span>Hourly Rate: {formatLKR(formData.hourlyRateLKR)}/hr</span>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -106,17 +137,13 @@ function TeacherProfileContent() {
             <CardHeader className="pb-3">
               <CardTitle className="text-base flex items-center gap-2">
                 <Briefcase className="h-4 w-4 text-blue-900" />
-                Assigned Centers
+                Teaching Appointments
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs space-y-2 text-slate-600">
               <div className="p-2.5 rounded-md bg-slate-50 border border-slate-100">
-                <p className="font-semibold text-slate-900">Colombo Center (Main Branch)</p>
-                <p className="text-slate-500">Weekend In-Person IELTS Hall A1</p>
-              </div>
-              <div className="p-2.5 rounded-md bg-slate-50 border border-slate-100">
-                <p className="font-semibold text-slate-900">EnglishGate Cloud (Zoom)</p>
-                <p className="text-slate-500">Weekday Evening Virtual Sessions</p>
+                <p className="font-semibold text-slate-900">Institute Academic Assignment</p>
+                <p className="text-slate-500">Authorized for live Zoom lectures and course modules in institute database.</p>
               </div>
             </CardContent>
           </Card>

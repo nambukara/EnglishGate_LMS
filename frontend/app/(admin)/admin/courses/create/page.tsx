@@ -20,13 +20,13 @@ export default function CreateCoursePage() {
     title: '',
     code: '',
     description: '',
-    category: 'Spoken English',
+    category: '',
     thumbnailUrl: '',
-    duration: '12 Weeks',
-    durationWeeks: 12,
+    duration: '',
+    durationWeeks: 0,
     level: 'BEGINNER',
     deliveryMode: 'HYBRID',
-    feeLKR: 15000,
+    feeLKR: 0,
     status: 'DRAFT',
   });
 
