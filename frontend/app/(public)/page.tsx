@@ -176,8 +176,8 @@ export default function ProfessionalPublicLandingPage() {
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           {/* Brand Logo & Name */}
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-900 via-blue-950 to-indigo-950 text-white shadow-md shadow-blue-900/25 group-hover:scale-105 transition-transform">
-              <GraduationCap className="h-6 w-6 text-blue-200" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white p-1 border border-slate-200 shadow-md shadow-blue-900/10 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+              <img src="/images/logo.png" alt="EnglishGate Logo" className="h-full w-full object-contain" />
             </div>
             <div>
               <span className="text-xl font-black tracking-tight text-slate-900 block leading-tight">
@@ -1269,8 +1269,8 @@ export default function ProfessionalPublicLandingPage() {
             {/* Column 1: Brand & Description */}
             <div className="lg:col-span-2 space-y-4">
               <div className="flex items-center gap-3 text-white">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white font-black text-base shadow-sm">
-                  EG
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1 border border-slate-700 shadow-sm overflow-hidden shrink-0">
+                  <img src="/images/logo.png" alt="EnglishGate Logo" className="h-full w-full object-contain" />
                 </div>
                 <div>
                   <span className="font-black text-lg tracking-tight block text-white">

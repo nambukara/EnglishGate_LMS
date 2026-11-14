@@ -42,6 +42,7 @@ export interface CourseFilterParams {
   limit?: number;
   search?: string;
   category?: string;
+  deliveryMode?: DeliveryMode;
   status?: CourseStatus;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
@@ -50,16 +51,17 @@ export interface CourseFilterParams {
 
 export interface CreateCoursePayload {
   title: string;
-  code: string;
+  code?: string;
   description: string;
-  category: string;
+  deliveryMode: DeliveryMode;
+  feeLKR: number;
   thumbnailUrl?: string;
-  duration: string;
+  status?: CourseStatus;
+  teacherId?: string;
+  category?: string;
+  duration?: string;
   durationWeeks?: number;
   level?: CourseLevel;
-  deliveryMode?: DeliveryMode;
-  feeLKR?: number;
-  status?: CourseStatus;
 }
 
 export interface UpdateCoursePayload extends Partial<CreateCoursePayload> {}
@@ -74,6 +76,7 @@ export const coursesApi = {
     if (params.limit) query.append('limit', params.limit.toString());
     if (params.search) query.append('search', params.search);
     if (params.category) query.append('category', params.category);
+    if (params.deliveryMode) query.append('deliveryMode', params.deliveryMode);
     if (params.status) query.append('status', params.status);
     if (params.sortBy) query.append('sortBy', params.sortBy);
     if (params.sortOrder) query.append('sortOrder', params.sortOrder);
@@ -92,6 +95,7 @@ export const coursesApi = {
     if (params.limit) query.append('limit', params.limit.toString());
     if (params.search) query.append('search', params.search);
     if (params.category) query.append('category', params.category);
+    if (params.deliveryMode) query.append('deliveryMode', params.deliveryMode);
     const qs = query.toString() ? `?${query.toString()}` : '';
     return fetchWithCredentials<Course[]>(`/courses/public${qs}`);
   },

@@ -28,7 +28,7 @@ export default function CenterManagerCoursesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
+  const [deliveryMode, setDeliveryMode] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -41,7 +41,7 @@ export default function CenterManagerCoursesPage() {
         page,
         limit: 10,
         search: search.trim() || undefined,
-        category: category || undefined,
+        deliveryMode: (deliveryMode as any) || undefined,
       });
 
       setCourses(res.data || []);
@@ -54,7 +54,7 @@ export default function CenterManagerCoursesPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, category]);
+  }, [page, search, deliveryMode]);
 
   useEffect(() => {
     fetchCourses();
@@ -108,27 +108,23 @@ export default function CenterManagerCoursesPage() {
                 </div>
 
                 <Select
-                  value={category}
+                  value={deliveryMode}
                   onChange={(e) => {
-                    setCategory(e.target.value);
+                    setDeliveryMode(e.target.value);
                     setPage(1);
                   }}
                   className="text-xs"
                 >
-                  <option value="">All Categories</option>
-                  <option value="Spoken English">Spoken English</option>
-                  <option value="General English">General English</option>
-                  <option value="IELTS">IELTS Preparation</option>
-                  <option value="English Grammar">English Grammar</option>
-                  <option value="Kids English">Kids English</option>
-                  <option value="Business English">Business English</option>
+                  <option value="">All Delivery Modes</option>
+                  <option value="PHYSICAL">Physical Classroom</option>
+                  <option value="ONLINE">Online Virtual</option>
                 </Select>
 
                 <Button
                   variant="outline"
                   onClick={() => {
                     setSearch('');
-                    setCategory('');
+                    setDeliveryMode('');
                     setPage(1);
                   }}
                   className="flex items-center justify-center gap-1.5 text-xs border-slate-200"
@@ -161,7 +157,7 @@ export default function CenterManagerCoursesPage() {
                   <BookOpen className="mx-auto h-12 w-12 text-slate-300" />
                   <h3 className="mt-2 text-sm font-semibold text-slate-900">No courses available</h3>
                   <p className="mt-1 text-xs text-slate-500">
-                    No courses match the current category or search filter.
+                    No courses match the current delivery mode or search filter.
                   </p>
                 </div>
               ) : (
@@ -169,24 +165,36 @@ export default function CenterManagerCoursesPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
+                        <TableHead className="w-16">Cover</TableHead>
                         <TableHead className="w-28">Code</TableHead>
-                        <TableHead>Course Name & Curriculum</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead>Duration & Level</TableHead>
+                        <TableHead>Course Title & Description</TableHead>
                         <TableHead>Delivery Mode</TableHead>
                         <TableHead>Tuition Fee</TableHead>
-                        <TableHead>Faculty</TableHead>
+                        <TableHead>Assigned Faculty</TableHead>
                         <TableHead>Status</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {courses.map((course, idx) => (
                         <TableRow key={course.id || (course as any)._id || `cm-crs-${idx}`} className="hover:bg-slate-50/75">
+                          <TableCell>
+                            <div className="h-10 w-16 rounded-md bg-slate-100 overflow-hidden flex items-center justify-center shrink-0 border border-slate-200">
+                              {course.thumbnailUrl ? (
+                                <img
+                                  src={course.thumbnailUrl}
+                                  alt={course.title}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <BookOpen className="h-4 w-4 text-slate-400" />
+                              )}
+                            </div>
+                          </TableCell>
                           <TableCell className="font-mono text-xs font-bold text-blue-900">
                             {course.code}
                           </TableCell>
                           <TableCell>
-                            <div>
+                            <div className="max-w-md">
                               <p className="font-semibold text-xs text-slate-900">{course.title}</p>
                               <p className="line-clamp-1 text-[11px] text-slate-500 mt-0.5">
                                 {course.description}
@@ -194,33 +202,30 @@ export default function CenterManagerCoursesPage() {
                             </div>
                           </TableCell>
                           <TableCell>
-                            <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-                              {course.category}
+                            <span
+                              className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold border ${
+                                course.deliveryMode === 'ONLINE'
+                                  ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              }`}
+                            >
+                              {course.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical'}
                             </span>
                           </TableCell>
-                          <TableCell>
-                            <div className="space-y-0.5">
-                              <span className="text-xs font-medium text-slate-900 block">
-                                {course.duration}
-                              </span>
-                              <span className="text-[10px] text-slate-500 font-semibold uppercase">
-                                {course.level}
-                              </span>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <span className="text-xs font-medium text-slate-700">
-                              {course.deliveryMode}
-                            </span>
-                          </TableCell>
-                          <TableCell className="text-xs font-semibold text-slate-900">
+                          <TableCell className="text-xs font-semibold text-slate-900 font-mono">
                             {course.feeLKR ? formatLKR(course.feeLKR) : 'Free / Included'}
                           </TableCell>
                           <TableCell>
-                            <span className="inline-flex items-center gap-1 text-xs text-indigo-700 font-medium">
-                              <Users className="h-3.5 w-3.5" />
-                              {course.assignedTeachersCount ?? 0} Teacher(s)
-                            </span>
+                            {course.assignedTeacher ? (
+                              <span className="text-xs text-slate-800 font-medium block">
+                                {course.assignedTeacher.firstName} {course.assignedTeacher.lastName}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-xs text-indigo-700 font-medium">
+                                <Users className="h-3.5 w-3.5" />
+                                {course.assignedTeachersCount ?? 0} Teacher(s)
+                              </span>
+                            )}
                           </TableCell>
                           <TableCell>
                             <Badge

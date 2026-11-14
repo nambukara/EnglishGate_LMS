@@ -21,6 +21,7 @@ export const createUserSchema = z.object({
     }),
   role: z.enum(['ADMIN', 'TEACHER', 'STUDENT', 'CENTER_MANAGER']),
   gender: z.enum(['MALE', 'FEMALE', 'OTHER']).optional(),
+  profileImage: z.string().optional(),
   studentProfile: z
     .object({
       isidNumber: z.string().optional(),
@@ -48,6 +49,7 @@ export const updateUserSchema = z.object({
   role: z.enum(['ADMIN', 'TEACHER', 'STUDENT', 'CENTER_MANAGER']).optional(),
   status: z.enum(['ACTIVE', 'INACTIVE', 'SUSPENDED', 'PENDING_VERIFICATION']).optional(),
   gender: z.enum(['MALE', 'FEMALE', 'OTHER']).optional(),
+  profileImage: z.string().optional(),
   studentProfile: z
     .object({
       isidNumber: z.string().optional(),

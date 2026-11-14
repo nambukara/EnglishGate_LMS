@@ -29,9 +29,12 @@ import {
   CheckCircle2,
   Edit,
   Eye,
+  CreditCard,
 } from 'lucide-react';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
 import { ProtectedRoute } from '@/components/common/protected-route';
+import { ProfilePictureUploader } from '@/components/common/profile-picture-uploader';
+import { IDCard } from '@/components/common/id-card';
 
 export default function AdminUserDetailPage() {
   const params = useParams();
@@ -41,7 +44,7 @@ export default function AdminUserDetailPage() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'view' | 'edit'>('view');
+  const [activeTab, setActiveTab] = useState<'view' | 'edit' | 'idcard'>('view');
 
   // Edit form state
   const [formData, setFormData] = useState<UpdateUserPayload>({});
@@ -68,6 +71,7 @@ export default function AdminUserDetailPage() {
           role: userData.role || 'STUDENT',
           status: userData.status || 'ACTIVE',
           gender: userData.gender,
+          profileImage: userData.profileImage || '',
           studentProfile: {
             isidNumber: prof.isidNumber || '',
           },
@@ -118,6 +122,7 @@ export default function AdminUserDetailPage() {
         role: formData.role,
         status: formData.status,
         gender: formData.gender,
+        profileImage: formData.profileImage,
       };
 
       if (formData.role === 'STUDENT') {
@@ -218,9 +223,19 @@ export default function AdminUserDetailPage() {
             <CardContent className="p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-900 via-blue-950 to-indigo-950 text-white font-black text-xl shadow-md">
-                    {user.firstName?.[0]}
-                    {user.lastName?.[0]}
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-900 via-blue-950 to-indigo-950 text-white font-black text-xl shadow-md overflow-hidden shrink-0 border border-slate-200">
+                    {user.profileImage ? (
+                      <img
+                        src={user.profileImage}
+                        alt={`${user.firstName} ${user.lastName}`}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span>
+                        {user.firstName?.[0]}
+                        {user.lastName?.[0]}
+                      </span>
+                    )}
                   </div>
 
                   <div className="space-y-1">
@@ -302,25 +317,39 @@ export default function AdminUserDetailPage() {
                 </div>
               </div>
 
-              {/* View / Edit Tabs Bar */}
+              {/* View / ID Card / Edit Tabs Bar */}
               <div className="mt-6 pt-4 border-t border-slate-100 flex items-center gap-2">
                 <button
                   onClick={() => setActiveTab('view')}
-                  className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeTab === 'view'
-                    ? 'bg-blue-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100'
-                    }`}
+                  className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
+                    activeTab === 'view'
+                      ? 'bg-blue-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
                 >
                   <Eye className="h-3.5 w-3.5" />
                   <span>View All User Data</span>
                 </button>
 
                 <button
+                  onClick={() => setActiveTab('idcard')}
+                  className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
+                    activeTab === 'idcard'
+                      ? 'bg-blue-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <CreditCard className="h-3.5 w-3.5" />
+                  <span>Digital ID Card</span>
+                </button>
+
+                <button
                   onClick={() => setActiveTab('edit')}
-                  className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeTab === 'edit'
-                    ? 'bg-blue-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100'
-                    }`}
+                  className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
+                    activeTab === 'edit'
+                      ? 'bg-blue-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
                 >
                   <Edit className="h-3.5 w-3.5" />
                   <span>Update User Data</span>
@@ -460,7 +489,22 @@ export default function AdminUserDetailPage() {
             </div>
           )}
 
-          {/* TAB 2: UPDATE USER DATA FORM */}
+          {/* TAB 2: DIGITAL ID CARD */}
+          {activeTab === 'idcard' && (
+            <Card className="border-slate-200 bg-white">
+              <CardHeader className="text-center pb-2">
+                <CardTitle className="text-base font-bold">Official Digital ID Card & QR Code</CardTitle>
+                <CardDescription className="text-xs">
+                  Institute credentials with verified scannable QR code. You can download or print this card.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-4 pb-8 flex justify-center">
+                <IDCard user={user} showActions={true} />
+              </CardContent>
+            </Card>
+          )}
+
+          {/* TAB 3: UPDATE USER DATA FORM */}
           {activeTab === 'edit' && (
             <Card className="border-slate-200 bg-white">
               <CardHeader>
@@ -477,6 +521,15 @@ export default function AdminUserDetailPage() {
                       <span>{formError}</span>
                     </div>
                   )}
+
+                  {/* Profile Picture Upload (PNG) */}
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-700">Profile Picture (PNG only)</label>
+                    <ProfilePictureUploader
+                      currentImage={formData.profileImage}
+                      onImageChange={(img) => setFormData((prev) => ({ ...prev, profileImage: img }))}
+                    />
+                  </div>
 
                   {/* Section 1: Basic Information */}
                   <div className="space-y-4">

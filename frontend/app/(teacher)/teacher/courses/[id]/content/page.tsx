@@ -361,15 +361,15 @@ export default function TeacherCourseContentPage() {
                     <span className="font-mono text-xs font-bold bg-white/20 px-2 py-0.5 rounded text-white">
                       {course.code}
                     </span>
-                    <span className="text-xs font-medium bg-blue-800/60 px-2 py-0.5 rounded text-blue-100">
-                      {course.category}
+                    <span className="text-xs font-medium bg-blue-800/60 px-2 py-0.5 rounded text-blue-100 uppercase">
+                      {course.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical Classroom'}
                     </span>
                     <span className="text-xs font-medium bg-white/10 px-2 py-0.5 rounded text-white">
-                      {course.level} Level
+                      {course.status}
                     </span>
                   </div>
                   <h2 className="text-xl font-bold">{course.title}</h2>
-                  <p className="text-xs text-blue-200 mt-1">{course.duration} | {course.deliveryMode}</p>
+                  <p className="text-xs text-blue-200 mt-1 line-clamp-1">{course.description}</p>
                 </div>
                 <div className="text-right">
                   <span className="text-xs text-blue-200 block">Total Modules</span>

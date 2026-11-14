@@ -7,8 +7,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="flex min-h-screen flex-col justify-center bg-gradient-to-b from-slate-50 via-blue-50/20 to-slate-100 py-12 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-xl text-center space-y-2">
         <Link href="/" className="inline-flex items-center gap-2.5 group">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-900 via-blue-950 to-indigo-950 text-white shadow-md shadow-blue-900/30 group-hover:scale-105 transition-transform">
-            <GraduationCap className="h-6 w-6 text-blue-200" />
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white p-1 border border-slate-200 shadow-md shadow-blue-900/10 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+            <img src="/images/logo.png" alt="EnglishGate Logo" className="h-full w-full object-contain" />
           </div>
           <div className="text-left">
             <span className="text-2xl font-black tracking-tight text-slate-900 block leading-tight">

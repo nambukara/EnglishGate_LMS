@@ -143,8 +143,8 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
         </button>
 
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-900 to-indigo-950 text-white shadow-sm shadow-blue-900/30 group-hover:scale-105 transition-transform">
-            <GraduationCap className="h-5 w-5 text-blue-200" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 border border-slate-200 shadow-sm shadow-blue-900/10 group-hover:scale-105 transition-transform overflow-hidden">
+            <img src="/images/logo.png" alt="EnglishGate Logo" className="h-full w-full object-contain" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
@@ -258,8 +258,12 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
             onClick={() => setProfileOpen(!profileOpen)}
             className="flex items-center gap-2 rounded-xl p-1.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-900 to-indigo-700 text-white font-bold text-xs shadow-2xs">
-              {initials}
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-900 to-indigo-700 text-white font-bold text-xs shadow-2xs overflow-hidden">
+              {user?.profileImage ? (
+                <img src={user.profileImage} alt={displayName} className="h-full w-full object-cover" />
+              ) : (
+                initials
+              )}
             </div>
             <div className="hidden md:block text-left">
               <p className="text-xs font-bold text-slate-900 leading-tight">{displayName}</p>

@@ -77,15 +77,24 @@ export interface Course {
   title: string;
   code: string;
   description: string;
-  category: string;
-  thumbnailUrl?: string;
-  duration: string;
-  durationWeeks?: number;
-  level: CourseLevel;
   deliveryMode: DeliveryMode;
   feeLKR: number;
+  thumbnailUrl?: string;
   status: CourseStatus;
   isActive: boolean;
+  teacherId?: string;
+  assignedTeacher?: {
+    id: string;
+    userCode?: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    profileImage?: string;
+  };
+  category?: string;
+  duration?: string;
+  durationWeeks?: number;
+  level?: CourseLevel;
   createdBy?: {
     id: string;
     firstName: string;

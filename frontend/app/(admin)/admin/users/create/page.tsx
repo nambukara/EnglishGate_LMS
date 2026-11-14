@@ -13,6 +13,7 @@ import { usersApi } from '@/services/users';
 import { UserRole } from '@/types';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { ProfilePictureUploader } from '@/components/common/profile-picture-uploader';
 
 function CreateUserContent() {
   const router = useRouter();
@@ -25,6 +26,7 @@ function CreateUserContent() {
     phoneNumber: '',
     password: '',
     gender: 'MALE' as 'MALE' | 'FEMALE' | 'OTHER',
+    profileImage: '',
     // Teacher specific
     specialization: '',
     bio: '',
@@ -58,6 +60,7 @@ function CreateUserContent() {
         password: formData.password,
         role,
         gender: formData.gender,
+        profileImage: formData.profileImage || undefined,
       };
 
       if (role === 'TEACHER') {
@@ -144,6 +147,11 @@ function CreateUserContent() {
                     { value: 'STUDENT', label: 'Student Learner' },
                     { value: 'ADMIN', label: 'System Administrator' },
                   ]}
+                />
+
+                <ProfilePictureUploader
+                  currentImage={formData.profileImage}
+                  onImageChange={(img) => setFormData((prev) => ({ ...prev, profileImage: img }))}
                 />
 
                 <div className="grid grid-cols-2 gap-3">

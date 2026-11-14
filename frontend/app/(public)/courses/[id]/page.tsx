@@ -3,21 +3,18 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   GraduationCap,
-  Clock,
   Video,
-  Award,
   CheckCircle2,
   ArrowRight,
   ArrowLeft,
-  Calendar,
-  Layers,
-  ShieldCheck,
   Building,
-  CreditCard,
   BookOpen,
   Lock,
+  User,
+  Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -107,16 +104,23 @@ export default function PublicCourseDetailsPage() {
             <span className="font-mono text-blue-200">{course.code}</span>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs font-bold text-blue-950 bg-blue-100 px-2.5 py-0.5 rounded">
                 {course.code}
               </span>
-              <Badge variant="success" className="text-xs">
-                {course.level || 'ALL LEVELS'}
+              <Badge
+                variant="outline"
+                className={`text-xs uppercase font-semibold ${
+                  course.deliveryMode === 'ONLINE'
+                    ? 'border-emerald-400 text-emerald-300 bg-emerald-950/40'
+                    : 'border-blue-400 text-blue-200 bg-blue-950/40'
+                }`}
+              >
+                {course.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical Classroom'}
               </Badge>
-              <Badge variant="outline" className="text-xs text-blue-200 border-blue-400/40">
-                {course.deliveryMode || 'HYBRID'} MODE
+              <Badge variant={course.status === 'ACTIVE' ? 'success' : 'secondary'} className="text-xs">
+                {course.status}
               </Badge>
             </div>
 
@@ -124,7 +128,7 @@ export default function PublicCourseDetailsPage() {
               {course.title}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
-              Category: {course.category} • Official EnglishGate Institute Curriculum
+              Official EnglishGate Institute Curriculum
             </p>
           </div>
         </div>
@@ -135,7 +139,19 @@ export default function PublicCourseDetailsPage() {
           {/* Main Content Area */}
           <div className="lg:col-span-8 space-y-8">
             {/* Overview Card */}
-            <Card className="border-slate-200 bg-white shadow-xs">
+            <Card className="border-slate-200 bg-white shadow-xs overflow-hidden">
+              {course.thumbnailUrl && (
+                <div className="relative w-full aspect-video sm:aspect-[21/9] bg-slate-900 border-b border-slate-100">
+                  <Image
+                    src={course.thumbnailUrl}
+                    alt={course.title}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 1024px) 100vw, 800px"
+                    priority
+                  />
+                </div>
+              )}
               <CardHeader className="space-y-2">
                 <CardTitle className="text-xl font-bold">Course Overview</CardTitle>
               </CardHeader>
@@ -144,28 +160,30 @@ export default function PublicCourseDetailsPage() {
                   {course.description}
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-100 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100 text-xs">
                   <div className="p-4 rounded-xl bg-slate-50 space-y-1">
-                    <span className="text-slate-400 block font-medium">Standard Duration</span>
+                    <span className="text-slate-400 block font-medium">Delivery Mode</span>
                     <span className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                      <Clock className="h-4 w-4 text-blue-900" />
-                      {course.duration || `${course.durationWeeks || 12} Weeks`}
+                      {course.deliveryMode === 'ONLINE' ? (
+                        <Video className="h-4 w-4 text-emerald-600" />
+                      ) : (
+                        <Building className="h-4 w-4 text-blue-900" />
+                      )}
+                      {course.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical Classroom'}
                     </span>
                   </div>
 
                   <div className="p-4 rounded-xl bg-slate-50 space-y-1">
-                    <span className="text-slate-400 block font-medium">Instruction Mode</span>
+                    <span className="text-slate-400 block font-medium">Assigned Teacher</span>
                     <span className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                      <Video className="h-4 w-4 text-blue-900" />
-                      {course.deliveryMode || 'HYBRID'}
-                    </span>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-slate-50 space-y-1">
-                    <span className="text-slate-400 block font-medium">Academic Level</span>
-                    <span className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                      <Award className="h-4 w-4 text-blue-900" />
-                      {course.level || 'BEGINNER'}
+                      <User className="h-4 w-4 text-blue-900" />
+                      {course.assignedTeacher ? (
+                        <span>
+                          {course.assignedTeacher.firstName} {course.assignedTeacher.lastName}
+                        </span>
+                      ) : (
+                        <span className="text-slate-500 font-normal">To be assigned</span>
+                      )}
                     </span>
                   </div>
                 </div>

@@ -8,6 +8,7 @@ export interface IUser {
   email: string;
   phoneNumber: string;
   role: UserRole;
+  profileImage?: string;
   gender?: Gender;
   status: AccountStatus;
   lastLoginAt?: Date;
@@ -23,6 +24,7 @@ export interface CreateUserDto {
   password: string;
   role: UserRole;
   gender?: Gender;
+  profileImage?: string;
   status?: AccountStatus;
   // Role-specific fields strictly permitted
   studentProfile?: {
@@ -42,6 +44,7 @@ export interface UpdateUserDto {
   role?: UserRole;
   status?: AccountStatus;
   gender?: Gender;
+  profileImage?: string;
   studentProfile?: {
     isidNumber?: string;
   };

@@ -1,11 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { ChangePasswordCard } from '@/components/common/change-password-card';
+import { UpdateProfilePictureModal } from '@/components/common/update-profile-picture-modal';
 import { useAuth } from '@/hooks/use-auth';
 import {
   User,
@@ -14,10 +16,12 @@ import {
   Building,
   GraduationCap,
   ShieldAlert,
+  Camera,
 } from 'lucide-react';
 
 function CenterManagerProfileContent() {
   const { user } = useAuth();
+  const [photoModalOpen, setPhotoModalOpen] = useState(false);
 
   const firstName = user?.firstName || '';
   const lastName = user?.lastName || '';
@@ -41,10 +45,32 @@ function CenterManagerProfileContent() {
         <div className="space-y-6">
           <Card className="border-t-4 border-t-amber-600 shadow-sm">
             <CardContent className="pt-6 text-center">
-              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-amber-700 text-3xl font-bold text-white shadow-md">
-                {firstName ? firstName[0].toUpperCase() : 'M'}
-                {lastName ? lastName[0].toUpperCase() : ''}
+              <div className="relative mx-auto h-24 w-24 group">
+                <div className="flex h-24 w-24 items-center justify-center rounded-full bg-amber-700 text-3xl font-bold text-white shadow-md overflow-hidden border-2 border-slate-200">
+                  {user?.profileImage ? (
+                    <img
+                      src={user.profileImage}
+                      alt={`${firstName} ${lastName}`}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span>
+                      {firstName ? firstName[0].toUpperCase() : 'M'}
+                      {lastName ? lastName[0].toUpperCase() : ''}
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPhotoModalOpen(true)}
+                  className="absolute bottom-0 right-0 h-8 w-8 rounded-full bg-amber-950 text-white border-2 border-white flex items-center justify-center shadow-md hover:bg-amber-800 transition-all hover:scale-105"
+                  title="Update profile picture"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                </button>
               </div>
+
               <h3 className="mt-4 text-xl font-bold text-slate-900">
                 {firstName || 'Manager'} {lastName || ''}
               </h3>
@@ -56,6 +82,17 @@ function CenterManagerProfileContent() {
                 <Badge variant="success">{user?.status || 'ACTIVE'}</Badge>
                 {userCode !== '—' && <Badge variant="outline">{userCode}</Badge>}
               </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setPhotoModalOpen(true)}
+                className="mt-4 text-xs font-semibold gap-1.5 w-full border-slate-200 hover:bg-slate-50 text-slate-700"
+              >
+                <Camera className="h-3.5 w-3.5 text-amber-700" />
+                <span>Update Profile Picture</span>
+              </Button>
 
               <div className="mt-6 border-t border-slate-100 pt-4 text-left space-y-3 text-xs text-slate-600">
                 <div className="flex items-center gap-2.5">
@@ -141,6 +178,13 @@ function CenterManagerProfileContent() {
           <ChangePasswordCard />
         </div>
       </div>
+
+      <UpdateProfilePictureModal
+        isOpen={photoModalOpen}
+        onClose={() => setPhotoModalOpen(false)}
+        currentImage={user?.profileImage || ''}
+        userName={`${firstName} ${lastName}`}
+      />
     </DashboardLayout>
   );
 }

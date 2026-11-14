@@ -37,6 +37,8 @@ import {
 } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
+import { CourseThumbnailUploader } from '@/components/common/course-thumbnail-uploader';
+import { usersApi } from '@/services/users';
 
 export default function AdminCourseDetailPage() {
   const params = useParams();
@@ -82,18 +84,24 @@ export default function AdminCourseDetailPage() {
       setActiveTeachers(teachersRes.data || []);
       setHistoryTeachers(historyRes.data || []);
 
+      const firstActiveTeacherId =
+        courseRes.data.teacherId ||
+        courseRes.data.assignedTeacher?.id ||
+        (teachersRes.data?.[0]?.teacherId
+          ? typeof teachersRes.data[0].teacherId === 'object'
+            ? teachersRes.data[0].teacherId.id
+            : teachersRes.data[0].teacherId
+          : '');
+
       setEditForm({
         title: courseRes.data.title,
         code: courseRes.data.code,
         description: courseRes.data.description,
-        category: courseRes.data.category,
         thumbnailUrl: courseRes.data.thumbnailUrl,
-        duration: courseRes.data.duration,
-        durationWeeks: courseRes.data.durationWeeks,
-        level: courseRes.data.level,
         deliveryMode: courseRes.data.deliveryMode,
         feeLKR: courseRes.data.feeLKR,
         status: courseRes.data.status,
+        teacherId: firstActiveTeacherId || '',
       });
     } catch (err: any) {
       setError(err.message || 'Failed to load course details');
@@ -105,6 +113,21 @@ export default function AdminCourseDetailPage() {
   useEffect(() => {
     fetchCourseData();
   }, [fetchCourseData]);
+
+  useEffect(() => {
+    async function loadTeachers() {
+      try {
+        const res = await coursesApi.getAvailableTeachers().catch(async () => {
+          const userRes = await usersApi.getUsers({ role: 'TEACHER', limit: 100 });
+          return { data: userRes.data as unknown as TeacherUser[] };
+        });
+        setAllRegisteredTeachers(res.data || []);
+      } catch {
+        // fallback
+      }
+    }
+    loadTeachers();
+  }, []);
 
   // Load available teachers when opening assign modal
   const openAssignModal = async () => {
@@ -336,6 +359,15 @@ export default function AdminCourseDetailPage() {
 
           {/* Main Course Hero Card */}
           <Card className="border-slate-200 shadow-sm overflow-hidden">
+            {course.thumbnailUrl && (
+              <div className="border-b border-slate-100 max-h-72 w-full overflow-hidden bg-slate-950 flex items-center justify-center">
+                <img
+                  src={course.thumbnailUrl}
+                  alt={course.title}
+                  className="w-full h-full object-cover max-h-72"
+                />
+              </div>
+            )}
             <div className="border-b border-slate-100 bg-gradient-to-r from-blue-900 to-indigo-900 px-6 py-6 text-white">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -344,10 +376,7 @@ export default function AdminCourseDetailPage() {
                       {course.code}
                     </span>
                     <span className="rounded-full bg-blue-700/60 px-2.5 py-0.5 text-xs font-medium text-blue-100">
-                      {course.category}
-                    </span>
-                    <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-white">
-                      {course.level} Level
+                      {course.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical Classroom'}
                     </span>
                   </div>
                   <h1 className="text-2xl font-bold tracking-tight text-white">{course.title}</h1>
@@ -358,8 +387,8 @@ export default function AdminCourseDetailPage() {
                 <div className="flex sm:flex-col items-end justify-between sm:justify-center">
                   <div className="text-right">
                     <p className="text-xs text-blue-200 uppercase tracking-wider">Tuition Fee</p>
-                    <p className="text-2xl font-bold text-white">
-                      {course.feeLKR ? formatLKR(course.feeLKR) : 'Free'}
+                    <p className="text-2xl font-bold text-white font-mono">
+                      {course.feeLKR ? formatLKR(course.feeLKR) : 'Free / Included'}
                     </p>
                   </div>
                   <div className="mt-2">{getStatusBadge(course.status)}</div>
@@ -386,23 +415,27 @@ export default function AdminCourseDetailPage() {
                   </h3>
                   <div className="space-y-2.5">
                     <div className="flex justify-between border-b border-slate-200 pb-2">
-                      <span className="text-slate-500">Duration</span>
-                      <span className="font-medium text-slate-900">{course.duration}</span>
-                    </div>
-                    <div className="flex justify-between border-b border-slate-200 pb-2">
-                      <span className="text-slate-500">Curriculum Weeks</span>
-                      <span className="font-medium text-slate-900">
-                        {course.durationWeeks ? `${course.durationWeeks} Weeks` : 'N/A'}
+                      <span className="text-slate-500">Delivery Mode</span>
+                      <span className="font-semibold text-slate-900">
+                        {course.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical Classroom'}
                       </span>
                     </div>
                     <div className="flex justify-between border-b border-slate-200 pb-2">
-                      <span className="text-slate-500">Delivery Mode</span>
-                      <span className="font-medium text-slate-900">{course.deliveryMode}</span>
+                      <span className="text-slate-500">Tuition Fee</span>
+                      <span className="font-bold text-blue-900 font-mono">
+                        {course.feeLKR ? formatLKR(course.feeLKR) : 'Free / Included'}
+                      </span>
                     </div>
                     <div className="flex justify-between border-b border-slate-200 pb-2">
-                      <span className="text-slate-500">Active Faculty</span>
+                      <span className="text-slate-500">Assigned Faculty</span>
                       <span className="font-semibold text-indigo-700">
-                        {activeTeachers.length} Assigned
+                        {course.assignedTeacher
+                          ? `${course.assignedTeacher.firstName} ${course.assignedTeacher.lastName}`
+                          : activeTeachers.length > 0
+                          ? typeof activeTeachers[0].teacherId === 'object'
+                            ? `${activeTeachers[0].teacherId.firstName} ${activeTeachers[0].teacherId.lastName}`
+                            : 'Assigned'
+                          : 'None'}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -806,86 +839,76 @@ export default function AdminCourseDetailPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-700">Category</label>
-                      <Select
-                        value={editForm.category || ''}
-                        onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
-                        className="text-xs"
-                      >
-                        <option value="Spoken English">Spoken English</option>
-                        <option value="General English">General English</option>
-                        <option value="IELTS">IELTS Preparation</option>
-                        <option value="English Grammar">English Grammar</option>
-                        <option value="Kids English">Kids English</option>
-                        <option value="Business English">Business English</option>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-700">Level</label>
-                      <Select
-                        value={editForm.level || 'BEGINNER'}
-                        onChange={(e) =>
-                          setEditForm({ ...editForm, level: e.target.value as CourseLevel })
-                        }
-                        className="text-xs"
-                      >
-                        <option value="BEGINNER">Beginner</option>
-                        <option value="INTERMEDIATE">Intermediate</option>
-                        <option value="ADVANCED">Advanced</option>
-                      </Select>
-                    </div>
-
+                  {/* Delivery Mode & Tuition Fee (LKR) */}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="space-y-1">
                       <label className="text-xs font-semibold text-slate-700">Delivery Mode</label>
                       <Select
-                        value={editForm.deliveryMode || 'HYBRID'}
+                        value={editForm.deliveryMode || 'PHYSICAL'}
                         onChange={(e) =>
                           setEditForm({ ...editForm, deliveryMode: e.target.value as DeliveryMode })
                         }
                         className="text-xs"
                       >
-                        <option value="HYBRID">Hybrid</option>
-                        <option value="PHYSICAL">Physical</option>
-                        <option value="ONLINE">Online</option>
+                        <option value="PHYSICAL">Physical Classroom</option>
+                        <option value="ONLINE">Online Virtual</option>
                       </Select>
                     </div>
-                  </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-700">Duration (Text)</label>
-                      <Input
-                        type="text"
-                        value={editForm.duration || ''}
-                        onChange={(e) => setEditForm({ ...editForm, duration: e.target.value })}
-                        className="text-xs"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-700">Duration Weeks</label>
-                      <Input
-                        type="number"
-                        min="1"
-                        value={editForm.durationWeeks || ''}
-                        onChange={(e) =>
-                          setEditForm({ ...editForm, durationWeeks: Number(e.target.value) })
-                        }
-                        className="text-xs"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-700">Fee (LKR)</label>
+                      <label className="text-xs font-semibold text-slate-700">Tuition Fee (LKR)</label>
                       <Input
                         type="number"
                         min="0"
                         value={editForm.feeLKR ?? ''}
                         onChange={(e) => setEditForm({ ...editForm, feeLKR: Number(e.target.value) })}
-                        className="text-xs"
+                        className="text-xs font-mono"
                       />
                     </div>
+                  </div>
+
+                  {/* Status & Assign Teacher */}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700">Status</label>
+                      <Select
+                        value={editForm.status || 'DRAFT'}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, status: e.target.value as CourseStatus })
+                        }
+                        className="text-xs"
+                      >
+                        <option value="DRAFT">Draft</option>
+                        <option value="ACTIVE">Active</option>
+                        <option value="INACTIVE">Inactive</option>
+                        <option value="ARCHIVED">Archived</option>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700">Assign Teacher</label>
+                      <Select
+                        value={editForm.teacherId || ''}
+                        onChange={(e) => setEditForm({ ...editForm, teacherId: e.target.value })}
+                        className="text-xs"
+                      >
+                        <option value="">-- No Teacher Assigned --</option>
+                        {allRegisteredTeachers.map((t) => (
+                          <option key={t.id || (t as any)._id} value={t.id || (t as any)._id}>
+                            {t.firstName} {t.lastName} {t.userCode ? `(${t.userCode})` : ''}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Course Thumbnail / Cover Image png (Optional) */}
+                  <div className="pt-2">
+                    <CourseThumbnailUploader
+                      currentImage={editForm.thumbnailUrl}
+                      onImageChange={(img) => setEditForm((prev) => ({ ...prev, thumbnailUrl: img }))}
+                      disabled={editLoading}
+                    />
                   </div>
 
                   <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">

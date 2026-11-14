@@ -20,3 +20,18 @@ export const uploadPdf = multer({
   },
 });
 
+export const uploadPng = multer({
+  storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5 MB limit
+    files: 1,
+  },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype === 'image/png' || file.originalname.toLowerCase().endsWith('.png')) {
+      cb(null, true);
+    } else {
+      cb(new ApiError(400, 'Invalid file type: Only PNG images (.png) are permitted for profile picture'));
+    }
+  },
+});
+

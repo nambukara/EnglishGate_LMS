@@ -8,10 +8,11 @@ import {
   ICourse,
   ICourseAssignment,
 } from './courses.types';
-import { CourseStatus } from './courses.model';
+import { CourseStatus, CourseAssignmentModel } from './courses.model';
 import { UserModel } from '../users/users.model';
 import { ApiError } from '../../utils/apiError';
 import { AuthenticatedUser } from '../../types';
+import { generateUniqueCourseCode } from '../../utils/courseCode';
 
 export class CourseService {
   private courseRepo = courseRepository;
@@ -21,33 +22,84 @@ export class CourseService {
    * Create a new course (Admin only).
    */
   public async createCourse(dto: CreateCourseDto, adminUserId: string): Promise<ICourse> {
-    const cleanCode = dto.code.toUpperCase().trim();
+    const cleanCode = dto.code && dto.code.trim()
+      ? dto.code.toUpperCase().trim()
+      : await generateUniqueCourseCode();
+
     const existing = await this.courseRepo.findByCode(cleanCode);
     if (existing) {
       throw ApiError.conflict(`A course with code '${cleanCode}' already exists`);
     }
 
-    const level = (dto.level || 'BEGINNER').toUpperCase() as any;
-    const deliveryMode = (dto.deliveryMode || 'HYBRID').toUpperCase() as any;
+    if (dto.thumbnailUrl && dto.thumbnailUrl.startsWith('data:image/')) {
+      if (!dto.thumbnailUrl.startsWith('data:image/png;base64,')) {
+        throw ApiError.badRequest('Course thumbnail must be a valid PNG image (.png)');
+      }
+    }
+
+    let deliveryMode = (dto.deliveryMode || 'PHYSICAL').toUpperCase() as any;
+    if (deliveryMode !== 'ONLINE' && deliveryMode !== 'PHYSICAL') {
+      deliveryMode = 'PHYSICAL';
+    }
+
     const status = (dto.status || 'DRAFT') as CourseStatus;
+
+    // Validate assigned teacher if provided
+    let assignedTeacherDoc: any = null;
+    let teacherObjectId: Types.ObjectId | undefined = undefined;
+    if (dto.teacherId && dto.teacherId.trim()) {
+      const cleanTeacherId = dto.teacherId.trim();
+      if (/^[0-9a-fA-F]{24}$/.test(cleanTeacherId)) {
+        assignedTeacherDoc = await UserModel.findById(cleanTeacherId).exec();
+      } else {
+        assignedTeacherDoc = await UserModel.findOne({ userCode: cleanTeacherId.toUpperCase() }).exec();
+      }
+
+      if (!assignedTeacherDoc || assignedTeacherDoc.role !== 'TEACHER') {
+        throw ApiError.badRequest('Selected user is not a valid registered teacher.');
+      }
+      teacherObjectId = new Types.ObjectId(assignedTeacherDoc.id);
+    }
 
     const courseDoc = await this.courseRepo.create({
       title: dto.title.trim(),
       code: cleanCode,
       description: dto.description.trim(),
-      category: dto.category.trim(),
-      thumbnailUrl: dto.thumbnailUrl?.trim() || undefined,
-      duration: dto.duration.trim(),
-      durationWeeks: dto.durationWeeks,
-      level,
       deliveryMode,
       feeLKR: dto.feeLKR ?? 0,
+      thumbnailUrl: dto.thumbnailUrl?.trim() || undefined,
       status,
       isActive: status === 'ACTIVE',
+      teacherId: teacherObjectId,
       createdBy: new Types.ObjectId(adminUserId),
     } as any);
 
-    return (courseDoc.toJSON ? courseDoc.toJSON() : courseDoc) as unknown as ICourse;
+    // If teacher was assigned during course creation, record assignment
+    if (teacherObjectId && assignedTeacherDoc) {
+      await this.assignmentRepo.create({
+        courseId: new Types.ObjectId(courseDoc.id),
+        teacherId: teacherObjectId,
+        assignedBy: new Types.ObjectId(adminUserId),
+        assignedAt: new Date(),
+        status: 'ACTIVE',
+        notes: 'Assigned during course setup',
+      });
+    }
+
+    const courseObj = (courseDoc.toJSON ? courseDoc.toJSON() : courseDoc) as unknown as ICourse;
+    if (assignedTeacherDoc) {
+      courseObj.assignedTeacher = {
+        id: assignedTeacherDoc.id,
+        userCode: assignedTeacherDoc.userCode,
+        firstName: assignedTeacherDoc.firstName,
+        lastName: assignedTeacherDoc.lastName,
+        email: assignedTeacherDoc.email,
+        profileImage: assignedTeacherDoc.profileImage,
+      };
+      courseObj.assignedTeachersCount = 1;
+    }
+
+    return courseObj;
   }
 
   /**
@@ -104,13 +156,49 @@ export class CourseService {
 
     const result = await this.courseRepo.findWithPagination(query, allowedStatuses);
 
-    // Attach active teacher count for admin and center manager visibility
+    // Attach active teacher count and assignedTeacher details
     const coursesWithTeachers = await Promise.all(
       result.courses.map(async (doc) => {
         const item = (doc.toJSON ? doc.toJSON() : doc) as unknown as ICourse;
-        if (user.role === 'ADMIN' || user.role === 'CENTER_MANAGER') {
-          item.assignedTeachersCount = await this.assignmentRepo.countActiveByCourseId(item.id);
+        if (doc.teacherId && typeof doc.teacherId === 'object' && (doc.teacherId as any).firstName) {
+          const t = doc.teacherId as any;
+          item.assignedTeacher = {
+            id: t.id || t._id?.toString(),
+            userCode: t.userCode,
+            firstName: t.firstName,
+            lastName: t.lastName,
+            email: t.email,
+            profileImage: t.profileImage,
+          };
+        } else if (doc.teacherId && typeof doc.teacherId === 'string' && UserModel.db?.readyState === 1) {
+          const teacher = await UserModel.findById(doc.teacherId).select('id userCode firstName lastName email profileImage');
+          if (teacher) {
+            item.assignedTeacher = {
+              id: teacher.id,
+              userCode: teacher.userCode,
+              firstName: teacher.firstName,
+              lastName: teacher.lastName,
+              email: teacher.email,
+              profileImage: teacher.profileImage,
+            };
+          }
+        } else if (CourseAssignmentModel.db?.readyState === 1) {
+          const firstAssign = await CourseAssignmentModel.findOne({ courseId: doc._id, status: 'ACTIVE' })
+            .populate('teacherId', 'userCode firstName lastName email profileImage')
+            .exec();
+          if (firstAssign && firstAssign.teacherId) {
+            const t = firstAssign.teacherId as any;
+            item.assignedTeacher = {
+              id: t.id || t._id,
+              userCode: t.userCode,
+              firstName: t.firstName,
+              lastName: t.lastName,
+              email: t.email,
+              profileImage: t.profileImage,
+            };
+          }
         }
+        item.assignedTeachersCount = await this.assignmentRepo.countActiveByCourseId(item.id);
         return item;
       })
     );
@@ -153,6 +241,46 @@ export class CourseService {
     }
 
     const courseObj = (course.toJSON ? course.toJSON() : course) as unknown as ICourse;
+
+    if (course.teacherId && typeof course.teacherId === 'object' && (course.teacherId as any).firstName) {
+      const t = course.teacherId as any;
+      courseObj.assignedTeacher = {
+        id: t.id || t._id?.toString(),
+        userCode: t.userCode,
+        firstName: t.firstName,
+        lastName: t.lastName,
+        email: t.email,
+        profileImage: t.profileImage,
+      };
+    } else if (course.teacherId && typeof course.teacherId === 'string' && UserModel.db?.readyState === 1) {
+      const teacher = await UserModel.findById(course.teacherId).select('id userCode firstName lastName email profileImage');
+      if (teacher) {
+        courseObj.assignedTeacher = {
+          id: teacher.id,
+          userCode: teacher.userCode,
+          firstName: teacher.firstName,
+          lastName: teacher.lastName,
+          email: teacher.email,
+          profileImage: teacher.profileImage,
+        };
+      }
+    } else if (CourseAssignmentModel.db?.readyState === 1) {
+      const firstAssign = await CourseAssignmentModel.findOne({ courseId: course._id, status: 'ACTIVE' })
+        .populate('teacherId', 'userCode firstName lastName email profileImage')
+        .exec();
+      if (firstAssign && firstAssign.teacherId) {
+        const t = firstAssign.teacherId as any;
+        courseObj.assignedTeacher = {
+          id: t.id || t._id,
+          userCode: t.userCode,
+          firstName: t.firstName,
+          lastName: t.lastName,
+          email: t.email,
+          profileImage: t.profileImage,
+        };
+      }
+    }
+
     courseObj.assignedTeachersCount = await this.assignmentRepo.countActiveByCourseId(id);
 
     return courseObj;
@@ -164,7 +292,7 @@ export class CourseService {
   public async updateCourse(
     id: string,
     dto: UpdateCourseDto,
-    _adminUserId: string
+    adminUserId: string
   ): Promise<ICourse> {
     const course = await this.courseRepo.findById(id);
     if (!course) {
@@ -182,22 +310,77 @@ export class CourseService {
       }
     }
 
+    if (dto.thumbnailUrl && dto.thumbnailUrl.startsWith('data:image/')) {
+      if (!dto.thumbnailUrl.startsWith('data:image/png;base64,')) {
+        throw ApiError.badRequest('Course thumbnail must be a valid PNG image (.png)');
+      }
+    }
+
     if (dto.title !== undefined) course.title = dto.title.trim();
     if (dto.description !== undefined) course.description = dto.description.trim();
-    if (dto.category !== undefined) course.category = dto.category.trim();
     if (dto.thumbnailUrl !== undefined) course.thumbnailUrl = dto.thumbnailUrl.trim() || undefined;
-    if (dto.duration !== undefined) course.duration = dto.duration.trim();
-    if (dto.durationWeeks !== undefined) course.durationWeeks = dto.durationWeeks;
-    if (dto.level !== undefined) course.level = dto.level.toUpperCase() as any;
-    if (dto.deliveryMode !== undefined) course.deliveryMode = dto.deliveryMode.toUpperCase() as any;
+    if (dto.deliveryMode !== undefined) {
+      const mode = dto.deliveryMode.toUpperCase();
+      course.deliveryMode = mode === 'ONLINE' ? 'ONLINE' : 'PHYSICAL';
+    }
     if (dto.feeLKR !== undefined) course.feeLKR = dto.feeLKR;
     if (dto.status !== undefined) {
       course.status = dto.status;
       course.isActive = dto.status === 'ACTIVE';
     }
 
+    // Assign Teacher Update
+    if (dto.teacherId !== undefined) {
+      if (dto.teacherId && dto.teacherId.trim()) {
+        const cleanTeacherId = dto.teacherId.trim();
+        let teacherUser: any = null;
+        if (/^[0-9a-fA-F]{24}$/.test(cleanTeacherId)) {
+          teacherUser = await UserModel.findById(cleanTeacherId).exec();
+        } else {
+          teacherUser = await UserModel.findOne({ userCode: cleanTeacherId.toUpperCase() }).exec();
+        }
+
+        if (!teacherUser || teacherUser.role !== 'TEACHER') {
+          throw ApiError.badRequest('Selected user is not a valid registered teacher.');
+        }
+
+        course.teacherId = new Types.ObjectId(teacherUser.id);
+
+        const existing = await this.assignmentRepo.findActiveAssignment(id, teacherUser.id);
+        if (!existing) {
+          await this.assignmentRepo.create({
+            courseId: new Types.ObjectId(id),
+            teacherId: new Types.ObjectId(teacherUser.id),
+            assignedBy: new Types.ObjectId(adminUserId),
+            assignedAt: new Date(),
+            status: 'ACTIVE',
+            notes: 'Updated through course management',
+          });
+        }
+      } else {
+        course.teacherId = undefined;
+      }
+    }
+
     const updated = await course.save();
-    return (updated.toJSON ? updated.toJSON() : updated) as unknown as ICourse;
+    const courseObj = (updated.toJSON ? updated.toJSON() : updated) as unknown as ICourse;
+
+    if (course.teacherId) {
+      const teacher = await UserModel.findById(course.teacherId).select('id userCode firstName lastName email profileImage');
+      if (teacher) {
+        courseObj.assignedTeacher = {
+          id: teacher.id,
+          userCode: teacher.userCode,
+          firstName: teacher.firstName,
+          lastName: teacher.lastName,
+          email: teacher.email,
+          profileImage: teacher.profileImage,
+        };
+      }
+    }
+
+    courseObj.assignedTeachersCount = await this.assignmentRepo.countActiveByCourseId(id);
+    return courseObj;
   }
 
   /**

@@ -29,8 +29,6 @@ export default function PublicCoursesDirectoryPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('ALL');
-  const [level, setLevel] = useState('ALL');
   const [deliveryMode, setDeliveryMode] = useState('ALL');
 
   useEffect(() => {
@@ -41,8 +39,6 @@ export default function PublicCoursesDirectoryPage() {
         const res = await publicApi.getCourses({
           limit: 30,
           search: search || undefined,
-          category: category !== 'ALL' ? category : undefined,
-          level: level !== 'ALL' ? level : undefined,
           deliveryMode: deliveryMode !== 'ALL' ? deliveryMode : undefined,
         });
         setCourses(res.data || []);
@@ -58,7 +54,7 @@ export default function PublicCoursesDirectoryPage() {
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [search, category, level, deliveryMode]);
+  }, [search, deliveryMode]);
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900 pb-20">
@@ -86,7 +82,7 @@ export default function PublicCoursesDirectoryPage() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 -mt-6">
         {/* Search & Filter Bar */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-md space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="relative md:col-span-2">
               <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
               <Input
@@ -98,23 +94,11 @@ export default function PublicCoursesDirectoryPage() {
             </div>
 
             <select
-              value={level}
-              onChange={(e) => setLevel(e.target.value)}
-              className="h-11 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 focus:outline-none"
-            >
-              <option value="ALL">All Levels</option>
-              <option value="BEGINNER">Beginner</option>
-              <option value="INTERMEDIATE">Intermediate</option>
-              <option value="ADVANCED">Advanced</option>
-            </select>
-
-            <select
               value={deliveryMode}
               onChange={(e) => setDeliveryMode(e.target.value)}
               className="h-11 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 focus:outline-none"
             >
               <option value="ALL">All Delivery Modes</option>
-              <option value="HYBRID">Hybrid (Physical + Zoom)</option>
               <option value="PHYSICAL">Physical Classroom</option>
               <option value="ONLINE">Online Virtual</option>
             </select>
@@ -137,14 +121,13 @@ export default function PublicCoursesDirectoryPage() {
               <BookOpen className="h-10 w-10 mx-auto text-slate-300" />
               <h3 className="text-base font-bold text-slate-900">No Courses Match Filters</h3>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                Try resetting your search query or level filters to view all available active courses.
+                Try resetting your search query or delivery mode filter to view all available courses.
               </p>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => {
                   setSearch('');
-                  setLevel('ALL');
                   setDeliveryMode('ALL');
                 }}
                 className="text-xs"
@@ -157,15 +140,27 @@ export default function PublicCoursesDirectoryPage() {
               {courses.map((c, idx) => (
                 <Card
                   key={c.id || (c as any)._id || `cat-${idx}`}
-                  className="flex flex-col justify-between border-slate-200 bg-white hover:border-blue-300 hover:shadow-lg transition-all"
+                  className="flex flex-col justify-between border-slate-200 bg-white hover:border-blue-300 hover:shadow-lg transition-all overflow-hidden"
                 >
+                  {c.thumbnailUrl && (
+                    <div className="aspect-[16/9] w-full bg-slate-100 overflow-hidden border-b border-slate-100">
+                      <img
+                        src={c.thumbnailUrl}
+                        alt={c.title}
+                        className="h-full w-full object-cover hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+                  )}
                   <CardHeader className="space-y-2.5">
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-[11px] font-bold text-blue-900 bg-blue-50 px-2.5 py-0.5 rounded border border-blue-200/60">
                         {c.code}
                       </span>
-                      <Badge variant="success" className="text-[10px]">
-                        {c.level || 'ALL LEVELS'}
+                      <Badge
+                        variant={c.deliveryMode === 'ONLINE' ? 'secondary' : 'default'}
+                        className="text-[10px]"
+                      >
+                        {c.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical Classroom'}
                       </Badge>
                     </div>
 
@@ -176,25 +171,13 @@ export default function PublicCoursesDirectoryPage() {
                     <CardDescription className="text-xs text-slate-500 line-clamp-3 leading-relaxed">
                       {c.description}
                     </CardDescription>
-
-                    <div className="flex items-center gap-3 pt-2 text-xs text-slate-600 font-medium">
-                      <span className="flex items-center gap-1">
-                        <Video className="h-3.5 w-3.5 text-blue-700" />
-                        {c.deliveryMode || 'HYBRID'}
-                      </span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5 text-slate-400" />
-                        {c.duration || `${c.durationWeeks || 12} Weeks`}
-                      </span>
-                    </div>
                   </CardHeader>
 
                   <CardContent className="space-y-3 pt-0 border-t border-slate-100 bg-slate-50/50 p-5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500 font-medium">Monthly Tuition:</span>
-                      <span className="text-lg font-black text-blue-950">
-                        {formatLKR(c.feeLKR || 0)}
+                      <span className="text-slate-500 font-medium">Tuition Fee:</span>
+                      <span className="text-lg font-black text-blue-950 font-mono">
+                        {c.feeLKR ? formatLKR(c.feeLKR) : 'Free / Included'}
                       </span>
                     </div>
 

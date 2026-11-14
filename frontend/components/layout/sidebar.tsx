@@ -92,8 +92,8 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
         {/* Brand header */}
         <div className="flex h-16 items-center justify-between border-b border-slate-200/80 px-6 bg-slate-50/50">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-900 to-indigo-950 text-white font-bold text-sm shadow-sm shadow-blue-900/30">
-              EG
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 border border-slate-200 shadow-sm shadow-blue-900/10 overflow-hidden shrink-0">
+              <img src="/images/logo.png" alt="EnglishGate Logo" className="h-full w-full object-contain" />
             </div>
             <div>
               <h2 className="text-sm font-extrabold text-slate-900 tracking-tight">EnglishGate</h2>

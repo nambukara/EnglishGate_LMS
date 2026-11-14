@@ -42,9 +42,16 @@ import {
   AlertCircle,
   Save,
   CheckCircle2,
+  CreditCard,
+  Printer,
+  Camera,
 } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
+import { IDCard } from '@/components/common/id-card';
+import { UserIDCardModal } from '@/components/common/user-id-card-modal';
+import { BulkStudentIDCardsModal } from '@/components/admin/bulk-student-id-cards-modal';
+import { ProfilePictureUploader } from '@/components/common/profile-picture-uploader';
 
 interface UserListViewProps {
   fixedRole?: UserRole;
@@ -74,6 +81,12 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
   const [editFormData, setEditFormData] = useState<UpdateUserPayload>({});
   const [editSubmitting, setEditSubmitting] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+
+  // User ID Card Modal State
+  const [cardModalUser, setCardModalUser] = useState<User | null>(null);
+
+  // Bulk Student ID Cards Modal State
+  const [bulkCardsModalOpen, setBulkCardsModalOpen] = useState(false);
 
   const activeLayoutRole = layoutRole || 'ADMIN';
 
@@ -165,6 +178,7 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
       role: fullUser.role || 'STUDENT',
       status: fullUser.status || 'ACTIVE',
       gender: fullUser.gender,
+      profileImage: fullUser.profileImage || '',
       studentProfile: {
         isidNumber: prof.isidNumber || '',
       },
@@ -192,6 +206,7 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
         role: editFormData.role,
         status: editFormData.status,
         gender: editFormData.gender,
+        profileImage: editFormData.profileImage,
       };
 
       if (editFormData.role === 'STUDENT') {
@@ -232,12 +247,28 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
       title={title}
       subtitle={subtitle}
       action={
-        <Link href="/admin/users/create">
-          <Button size="sm">
-            <UserPlus className="h-4 w-4 mr-1.5" />
-            Create Account
-          </Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {(fixedRole === 'STUDENT' || selectedRole === 'STUDENT' || activeLayoutRole === 'CENTER_MANAGER' || activeLayoutRole === 'ADMIN') && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setBulkCardsModalOpen(true)}
+              className="text-xs text-blue-900 border-blue-200 hover:bg-blue-50"
+            >
+              <CreditCard className="h-4 w-4 mr-1.5" />
+              Download All Student ID Cards
+            </Button>
+          )}
+
+          {activeLayoutRole === 'ADMIN' && (
+            <Link href="/admin/users/create">
+              <Button size="sm">
+                <UserPlus className="h-4 w-4 mr-1.5" />
+                Create Account
+              </Button>
+            </Link>
+          )}
+        </div>
       }
     >
       {actionSuccess && (
@@ -394,13 +425,24 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                         </button>
                       </TableCell>
                       <TableCell>
-                        <button
-                          onClick={() => handleOpenViewModal(u)}
-                          className="text-left font-semibold text-slate-900 hover:text-blue-900 hover:underline block"
-                        >
-                          {u.firstName} {u.lastName}
-                        </button>
-                        <p className="text-[11px] text-slate-400 font-mono">{u.email}</p>
+                        <div className="flex items-center gap-2.5">
+                          <div className="h-8 w-8 rounded-full bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center font-bold text-xs text-slate-700">
+                            {u.profileImage ? (
+                              <img src={u.profileImage} alt={u.firstName} className="h-full w-full object-cover" />
+                            ) : (
+                              <span>{(u.firstName?.[0] || '') + (u.lastName?.[0] || '')}</span>
+                            )}
+                          </div>
+                          <div>
+                            <button
+                              onClick={() => handleOpenViewModal(u)}
+                              className="text-left font-semibold text-slate-900 hover:text-blue-900 hover:underline block text-xs"
+                            >
+                              {u.firstName} {u.lastName}
+                            </button>
+                            <p className="text-[11px] text-slate-400 font-mono">{u.email}</p>
+                          </div>
+                        </div>
                       </TableCell>
                       <TableCell className="text-xs font-mono">{u.phoneNumber}</TableCell>
                       <TableCell>
@@ -433,6 +475,18 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {/* ID Card with QR Option */}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-xs text-indigo-700 border-indigo-200 hover:bg-indigo-50 px-2"
+                            onClick={() => setCardModalUser(u)}
+                            title="View and download unique ID card with QR code"
+                          >
+                            <CreditCard className="h-3.5 w-3.5 mr-1" />
+                            ID Card
+                          </Button>
+
                           {/* View All User Data Option */}
                           <Button
                             variant="outline"
@@ -538,9 +592,12 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
             {/* Header */}
             <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 p-5">
               <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-900 to-indigo-900 text-white font-bold text-base shadow-sm">
-                  {viewingUser.firstName?.[0]}
-                  {viewingUser.lastName?.[0]}
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-900 to-indigo-900 text-white font-bold text-base shadow-sm overflow-hidden shrink-0">
+                  {viewingUser.profileImage ? (
+                    <img src={viewingUser.profileImage} alt={viewingUser.firstName} className="h-full w-full object-cover" />
+                  ) : (
+                    <span>{(viewingUser.firstName?.[0] || '') + (viewingUser.lastName?.[0] || '')}</span>
+                  )}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
@@ -596,6 +653,15 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                   <span>Loading full user profile details...</span>
                 </div>
               )}
+
+              {/* Official Credential ID Card Preview */}
+              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 flex flex-col items-center">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
+                  <CreditCard className="h-3.5 w-3.5 text-blue-900" />
+                  Official Credential ID Card & QR Code
+                </span>
+                <IDCard user={viewingUser} compact showActions={true} />
+              </div>
 
               {/* Personal Information */}
               <div className="space-y-3">
@@ -790,6 +856,13 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Basic Identity & Authentication
                   </h4>
+
+                  {/* Profile Picture Upload (PNG) */}
+                  <ProfilePictureUploader
+                    currentImage={editFormData.profileImage}
+                    onImageChange={(img) => setEditFormData({ ...editFormData, profileImage: img })}
+                  />
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-700">First Name *</label>
@@ -999,6 +1072,20 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
           </div>
         </div>
       )}
+
+      {/* Individual User ID Card Modal */}
+      <UserIDCardModal
+        isOpen={!!cardModalUser}
+        onClose={() => setCardModalUser(null)}
+        user={cardModalUser}
+      />
+
+      {/* Bulk Student ID Cards Modal */}
+      <BulkStudentIDCardsModal
+        isOpen={bulkCardsModalOpen}
+        onClose={() => setBulkCardsModalOpen(false)}
+        initialStudents={fixedRole === 'STUDENT' ? users : undefined}
+      />
     </DashboardLayout>
   );
 }

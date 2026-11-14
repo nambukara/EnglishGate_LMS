@@ -122,6 +122,21 @@ export class AuthController {
       accessToken: tokens.accessToken,
     });
   });
+
+  public updateProfilePicture = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const meta = {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    };
+
+    const updatedUser = await authService.updateProfilePicture(
+      req.user!.id,
+      req.body.profileImage,
+      meta
+    );
+
+    ApiResponse.success(res, 'Profile picture updated successfully', updatedUser);
+  });
 }
 
 export const authController = new AuthController();

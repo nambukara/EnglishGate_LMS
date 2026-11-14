@@ -67,6 +67,7 @@ export class UserService {
       passwordHash,
       role: data.role,
       gender: data.gender,
+      profileImage: data.profileImage?.trim() || '',
       status: data.status || 'ACTIVE',
     });
 

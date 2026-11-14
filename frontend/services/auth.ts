@@ -78,5 +78,11 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  updateProfilePicture: (profileImage: string) =>
+    fetchWithCredentials<User>('/auth/profile-picture', {
+      method: 'PATCH',
+      body: JSON.stringify({ profileImage }),
+    }),
 };
 

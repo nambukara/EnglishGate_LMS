@@ -24,6 +24,15 @@ export class CourseRepository extends BaseRepository<ICourseDocument> {
     return this.find({ status: 'ACTIVE' });
   }
 
+  public override async findById(id: string): Promise<ICourseDocument | null> {
+    if (this.model.db.readyState !== 1) return null;
+    return this.model
+      .findById(id)
+      .populate('teacherId', 'firstName lastName email userCode profileImage')
+      .populate('createdBy', 'firstName lastName email userCode')
+      .exec();
+  }
+
   public async findWithPagination(
     filters: CourseQueryFilters,
     allowedStatuses?: CourseStatus[]
@@ -55,7 +64,12 @@ export class CourseRepository extends BaseRepository<ICourseDocument> {
       mongoFilter.status = filters.status;
     }
 
-    // Category filter
+    // Delivery mode filter
+    if (filters.deliveryMode) {
+      mongoFilter.deliveryMode = filters.deliveryMode.toUpperCase();
+    }
+
+    // Category filter (legacy support)
     if (filters.category) {
       mongoFilter.category = { $regex: new RegExp(`^${filters.category.trim()}$`, 'i') };
     }
@@ -66,7 +80,6 @@ export class CourseRepository extends BaseRepository<ICourseDocument> {
       mongoFilter.$or = [
         { title: searchRegex },
         { code: searchRegex },
-        { category: searchRegex },
         { description: searchRegex },
       ];
     }
@@ -78,6 +91,7 @@ export class CourseRepository extends BaseRepository<ICourseDocument> {
     const [courses, total] = await Promise.all([
       this.model
         .find(mongoFilter)
+        .populate('teacherId', 'firstName lastName email userCode profileImage')
         .populate('createdBy', 'firstName lastName email userCode')
         .sort(sortOptions)
         .skip(skip)

@@ -432,6 +432,39 @@ export class AuthService {
       refreshToken: newRefreshToken,
     };
   }
+
+  public async updateProfilePicture(
+    userId: string,
+    profileImage: string,
+    meta?: { ip?: string; userAgent?: string }
+  ): Promise<UserAuthProfile> {
+    const user = await this.userRepo.findById(userId);
+    if (!user) {
+      throw ApiError.notFound('User not found');
+    }
+
+    if (profileImage) {
+      // Validate PNG format: if data URI, it must be image/png
+      if (profileImage.startsWith('data:image/') && !profileImage.startsWith('data:image/png;base64,')) {
+        throw ApiError.badRequest('Only PNG images are supported for profile pictures.');
+      }
+    }
+
+    await this.userRepo.update(user.id, {
+      profileImage: profileImage || '',
+    });
+
+    await auditLogService.log({
+      actorId: userId,
+      action: 'USER_UPDATED',
+      targetUserId: userId,
+      metadata: { field: 'profileImage' },
+      ipAddress: meta?.ip,
+      userAgent: meta?.userAgent,
+    });
+
+    return this.getCurrentUser(userId);
+  }
 }
 
 export const authService = new AuthService();

@@ -43,6 +43,7 @@ export interface CreateUserPayload {
   password: string;
   role: UserRole;
   gender?: 'MALE' | 'FEMALE' | 'OTHER';
+  profileImage?: string;
   studentProfile?: {
     isidNumber?: string;
   };
@@ -60,6 +61,7 @@ export interface UpdateUserPayload {
   role?: UserRole;
   status?: string;
   gender?: 'MALE' | 'FEMALE' | 'OTHER';
+  profileImage?: string;
   studentProfile?: {
     isidNumber?: string;
   };
@@ -103,5 +105,21 @@ export const usersApi = {
       method: 'PATCH',
       body: JSON.stringify({ status, reason }),
     }),
+
+  uploadProfileImage: async (file: File) => {
+    const formData = new FormData();
+    formData.append('profileImage', file);
+    const url = `${API_BASE_URL}/users/upload-profile-image`;
+    const response = await fetch(url, {
+      method: 'POST',
+      credentials: 'include',
+      body: formData,
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || 'Failed to upload profile picture');
+    }
+    return data as ApiResponse<{ imageUrl: string }>;
+  },
 };
 

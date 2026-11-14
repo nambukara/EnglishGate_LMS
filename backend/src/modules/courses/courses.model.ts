@@ -9,15 +9,16 @@ export interface ICourseDocument extends Document {
   title: string;
   code: string;
   description: string;
-  category: string;
+  category?: string;
   thumbnailUrl?: string;
-  duration: string;
+  duration?: string;
   durationWeeks?: number;
-  level: CourseLevel;
+  level?: CourseLevel;
   deliveryMode: DeliveryMode;
   feeLKR: number;
   status: CourseStatus;
   isActive: boolean;
+  teacherId?: mongoose.Types.ObjectId;
   createdBy?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -60,9 +61,8 @@ const courseSchema = new Schema<ICourseDocument>(
     },
     category: {
       type: String,
-      required: [true, 'Course category is required'],
       trim: true,
-      index: true,
+      default: '',
     },
     thumbnailUrl: {
       type: String,
@@ -70,12 +70,11 @@ const courseSchema = new Schema<ICourseDocument>(
     },
     duration: {
       type: String,
-      required: [true, 'Course duration is required'],
       trim: true,
+      default: '',
     },
     durationWeeks: {
       type: Number,
-      min: 1,
     },
     level: {
       type: String,
@@ -86,7 +85,7 @@ const courseSchema = new Schema<ICourseDocument>(
     deliveryMode: {
       type: String,
       enum: ['PHYSICAL', 'ONLINE', 'HYBRID', 'physical', 'online', 'hybrid'],
-      default: 'HYBRID',
+      default: 'PHYSICAL',
       uppercase: true,
     },
     feeLKR: {
@@ -103,6 +102,11 @@ const courseSchema = new Schema<ICourseDocument>(
     isActive: {
       type: Boolean,
       default: false,
+      index: true,
+    },
+    teacherId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
       index: true,
     },
     createdBy: {

@@ -12,6 +12,7 @@ describe('Public Module - Service & Endpoints', () => {
     it('should query only ACTIVE courses', async () => {
       const mockFind = {
         select: jest.fn().mockReturnThis(),
+        populate: jest.fn().mockReturnThis(),
         sort: jest.fn().mockReturnThis(),
         skip: jest.fn().mockReturnThis(),
         limit: jest.fn().mockReturnThis(),
@@ -42,6 +43,7 @@ describe('Public Module - Service & Endpoints', () => {
     it('should throw not found when course is not ACTIVE or does not exist', async () => {
       const mockFindOne = {
         select: jest.fn().mockReturnThis(),
+        populate: jest.fn().mockReturnThis(),
         lean: jest.fn().mockResolvedValue(null),
       };
 
@@ -55,6 +57,7 @@ describe('Public Module - Service & Endpoints', () => {
     it('should return safe public fields when active course exists', async () => {
       const mockFindOne = {
         select: jest.fn().mockReturnThis(),
+        populate: jest.fn().mockReturnThis(),
         lean: jest.fn().mockResolvedValue({
           _id: '65f1a2222222222222222222',
           title: 'IELTS Academic Preparation',

@@ -73,3 +73,8 @@ export const changePasswordSchema = z
     message: 'New passwords do not match',
     path: ['confirmPassword'],
   });
+
+export const updateProfilePictureSchema = z.object({
+  profileImage: z.string(),
+});
+

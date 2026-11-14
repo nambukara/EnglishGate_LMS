@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { ApiResponse } from '../../utils/apiResponse';
+import { ApiError } from '../../utils/apiError';
 import { userService } from './users.service';
 import { AuthenticatedRequest, UserRole, AccountStatus } from '../../types';
 
@@ -51,6 +52,23 @@ export class UserController {
       reason
     );
     ApiResponse.success(res, `User status updated to ${status}`, user);
+  });
+
+  public uploadProfileImage = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.file) {
+      throw ApiError.badRequest('No file uploaded. Please select a PNG image.');
+    }
+
+    const buf = req.file.buffer;
+    // Verify PNG magic bytes: 0x89 0x50 0x4E 0x47
+    if (buf.length < 4 || buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4e || buf[3] !== 0x47) {
+      throw ApiError.badRequest('Invalid file format: The uploaded file is not a valid PNG image.');
+    }
+
+    const base64Url = `data:image/png;base64,${buf.toString('base64')}`;
+    ApiResponse.success(res, 'Profile picture uploaded successfully', {
+      imageUrl: base64Url,
+    });
   });
 }
 

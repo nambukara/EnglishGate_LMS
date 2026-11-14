@@ -42,7 +42,8 @@ export class PublicService {
 
     const [coursesDocs, total] = await Promise.all([
       CourseModel.find(query)
-        .select('title code description category thumbnailUrl duration durationWeeks level deliveryMode feeLKR status createdAt')
+        .select('title code description thumbnailUrl deliveryMode feeLKR status teacherId createdAt')
+        .populate('teacherId', 'firstName lastName profileImage userCode')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
@@ -53,6 +54,13 @@ export class PublicService {
     const courses = coursesDocs.map((c: any) => ({
       ...c,
       id: c._id ? c._id.toString() : undefined,
+      assignedTeacher: c.teacherId && typeof c.teacherId === 'object' ? {
+        id: c.teacherId._id ? c.teacherId._id.toString() : undefined,
+        firstName: c.teacherId.firstName,
+        lastName: c.teacherId.lastName,
+        profileImage: c.teacherId.profileImage,
+        userCode: c.teacherId.userCode,
+      } : undefined,
     }));
 
     return {
@@ -70,8 +78,9 @@ export class PublicService {
    * Fetch a single active course by ID with public fields only
    */
   public async getPublicCourseById(courseId: string) {
-    const course = await CourseModel.findOne({ _id: courseId, status: 'ACTIVE' })
-      .select('title code description category thumbnailUrl duration durationWeeks level deliveryMode feeLKR status createdAt')
+    const course: any = await CourseModel.findOne({ _id: courseId, status: 'ACTIVE' })
+      .select('title code description thumbnailUrl deliveryMode feeLKR status teacherId createdAt')
+      .populate('teacherId', 'firstName lastName profileImage userCode')
       .lean();
 
     if (!course) {
@@ -80,7 +89,14 @@ export class PublicService {
 
     return {
       ...course,
-      id: (course as any)._id ? (course as any)._id.toString() : undefined,
+      id: course._id ? course._id.toString() : undefined,
+      assignedTeacher: course.teacherId && typeof course.teacherId === 'object' ? {
+        id: course.teacherId._id ? course.teacherId._id.toString() : undefined,
+        firstName: course.teacherId.firstName,
+        lastName: course.teacherId.lastName,
+        profileImage: course.teacherId.profileImage,
+        userCode: course.teacherId.userCode,
+      } : undefined,
     };
   }
 
