@@ -6,8 +6,6 @@ export interface StudentRegisterPayload {
   email: string;
   phoneNumber: string;
   gender: Gender;
-  address: string;
-  birthday: string;
   isidNumber: string;
   password: string;
   confirmPassword?: string;
@@ -26,6 +24,11 @@ export interface ResetPasswordPayload {
   token: string;
   password: string;
   confirmPassword?: string;
+}
+
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
 }
 
 export interface UserAuthProfile {

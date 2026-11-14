@@ -25,18 +25,11 @@ function CreateUserContent() {
     phoneNumber: '',
     password: '',
     gender: 'MALE' as 'MALE' | 'FEMALE' | 'OTHER',
-    address: '',
-    birthday: '',
     // Teacher specific
     specialization: '',
     bio: '',
-    hourlyRateLKR: '',
-    // Center manager specific
-    branchCode: '',
-    centerName: '',
     // Student specific
     isidNumber: '',
-    learningMode: 'hybrid' as 'physical' | 'online' | 'hybrid',
   });
 
   const [loading, setLoading] = useState(false);
@@ -44,7 +37,7 @@ function CreateUserContent() {
   const [success, setSuccess] = useState(false);
   const [createdCode, setCreatedCode] = useState<string | null>(null);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setFormData((prev) => ({
       ...prev,
       [e.target.name]: e.target.value,
@@ -58,32 +51,25 @@ function CreateUserContent() {
 
     try {
       const payload: Parameters<typeof usersApi.createUser>[0] = {
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        email: formData.email,
-        phoneNumber: formData.phoneNumber,
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        email: formData.email.trim(),
+        phoneNumber: formData.phoneNumber.trim(),
         password: formData.password,
         role,
         gender: formData.gender,
-        address: formData.address || undefined,
-        birthday: formData.birthday || undefined,
       };
 
       if (role === 'TEACHER') {
         payload.teacherProfile = {
-          specialization: formData.specialization.split(',').map((s) => s.trim()),
-          bio: formData.bio || undefined,
-          hourlyRateLKR: parseFloat(formData.hourlyRateLKR) || 0,
-        };
-      } else if (role === 'CENTER_MANAGER') {
-        payload.centerManagerProfile = {
-          branchCode: formData.branchCode,
-          centerName: formData.centerName,
+          specialization: formData.specialization
+            ? formData.specialization.split(',').map((s) => s.trim()).filter(Boolean)
+            : [],
+          bio: formData.bio.trim() || undefined,
         };
       } else if (role === 'STUDENT') {
         payload.studentProfile = {
-          isidNumber: formData.isidNumber || undefined,
-          learningMode: formData.learningMode,
+          isidNumber: formData.isidNumber.trim() || undefined,
         };
       }
 
@@ -231,46 +217,17 @@ function CreateUserContent() {
                       name="specialization"
                       value={formData.specialization}
                       onChange={handleChange}
-                      placeholder="IELTS, Spoken English, Grammar"
+                      placeholder="e.g. IELTS, Spoken English, Grammar"
                     />
-                    <div className="grid grid-cols-2 gap-3">
-                      <Input
-                        label="Hourly Rate (LKR)"
-                        name="hourlyRateLKR"
-                        type="number"
-                        value={formData.hourlyRateLKR}
-                        onChange={handleChange}
-                      />
-                      <Input
-                        label="Academic Bio"
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-slate-700">Academic Bio</label>
+                      <textarea
+                        rows={3}
                         name="bio"
                         value={formData.bio}
                         onChange={handleChange}
-                        placeholder="M.A. in English Linguistics"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {role === 'CENTER_MANAGER' && (
-                  <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-4 space-y-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Center Branch Info</h4>
-                    <div className="grid grid-cols-2 gap-3">
-                      <Input
-                        label="Branch Code"
-                        name="branchCode"
-                        value={formData.branchCode}
-                        onChange={handleChange}
-                        placeholder="EG-CMB-01"
-                        required
-                      />
-                      <Input
-                        label="Center Facility Name"
-                        name="centerName"
-                        value={formData.centerName}
-                        onChange={handleChange}
-                        placeholder="Colombo City Center"
-                        required
+                        placeholder="Enter teacher qualifications and academic background..."
+                        className="flex w-full rounded-md border border-slate-300 bg-white p-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900"
                       />
                     </div>
                   </div>
@@ -278,27 +235,15 @@ function CreateUserContent() {
 
                 {role === 'STUDENT' && (
                   <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-4 space-y-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Student Enrollment Info</h4>
-                    <div className="grid grid-cols-2 gap-3">
-                      <Input
-                        label="ISID Number"
-                        name="isidNumber"
-                        value={formData.isidNumber}
-                        onChange={handleChange}
-                        placeholder="EG-ISID-2026"
-                      />
-                      <Select
-                        label="Learning Mode"
-                        name="learningMode"
-                        value={formData.learningMode}
-                        onChange={handleChange}
-                        options={[
-                          { value: 'hybrid', label: 'Hybrid (Physical + Online)' },
-                          { value: 'online', label: 'Online Only (Zoom)' },
-                          { value: 'physical', label: 'Physical Center Only' },
-                        ]}
-                      />
-                    </div>
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Student Profile Info</h4>
+                    <Input
+                      label="ISID Number"
+                      name="isidNumber"
+                      value={formData.isidNumber}
+                      onChange={handleChange}
+                      placeholder="e.g. ISID-2026-001"
+                      required
+                    />
                   </div>
                 )}
 

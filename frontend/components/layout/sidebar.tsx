@@ -47,6 +47,7 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
       { label: 'Teachers Faculty', href: '/admin/users/teachers', icon: Briefcase },
       { label: 'Center Managers', href: '/admin/users/center-managers', icon: Building },
       { label: 'Create New User', href: '/admin/users/create', icon: UserPlus },
+      { label: 'Admin Profile', href: '/admin/profile', icon: UserCheck },
     ],
     TEACHER: [
       { label: 'Teacher Dashboard', href: '/teacher/dashboard', icon: LayoutDashboard },

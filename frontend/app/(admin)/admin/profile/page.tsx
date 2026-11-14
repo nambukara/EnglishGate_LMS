@@ -1,0 +1,155 @@
+'use client';
+
+import React from 'react';
+import { DashboardLayout } from '@/components/layout/dashboard-layout';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { ProtectedRoute } from '@/components/common/protected-route';
+import { ChangePasswordCard } from '@/components/common/change-password-card';
+import { useAuth } from '@/hooks/use-auth';
+import {
+  User,
+  Mail,
+  Phone,
+  Shield,
+  GraduationCap,
+  ShieldAlert,
+} from 'lucide-react';
+
+function AdminProfileContent() {
+  const { user } = useAuth();
+
+  const firstName = user?.firstName || '';
+  const lastName = user?.lastName || '';
+  const email = user?.email || '—';
+  const phoneNumber = user?.phoneNumber || '—';
+  const gender = user?.gender || '—';
+  const userCode = user?.userCode || '—';
+
+  return (
+    <DashboardLayout
+      currentRole="ADMIN"
+      breadcrumbs={[
+        { label: 'Admin Dashboard', href: '/admin/dashboard' },
+        { label: 'My Administrator Profile' },
+      ]}
+      title="Administrator Profile & Security"
+      subtitle="View your administrator credentials and manage your account password."
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Column: Admin Identity Badge */}
+        <div className="space-y-6">
+          <Card className="border-t-4 border-t-indigo-700 shadow-sm">
+            <CardContent className="pt-6 text-center">
+              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-indigo-900 text-3xl font-bold text-white shadow-md">
+                {firstName ? firstName[0].toUpperCase() : 'A'}
+                {lastName ? lastName[0].toUpperCase() : ''}
+              </div>
+              <h3 className="mt-4 text-xl font-bold text-slate-900">
+                {firstName || 'Administrator'} {lastName || ''}
+              </h3>
+              <p className="text-xs text-indigo-800 font-semibold mt-0.5">
+                {userCode !== '—' ? `Admin ID: ${userCode}` : 'System Administrator'}
+              </p>
+
+              <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+                <Badge variant="success">{user?.status || 'ACTIVE'}</Badge>
+                {userCode !== '—' && <Badge variant="outline">{userCode}</Badge>}
+              </div>
+
+              <div className="mt-6 border-t border-slate-100 pt-4 text-left space-y-3 text-xs text-slate-600">
+                <div className="flex items-center gap-2.5">
+                  <Mail className="h-4 w-4 text-slate-400 flex-shrink-0" />
+                  <span className="truncate">{email}</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Phone className="h-4 w-4 text-slate-400 flex-shrink-0" />
+                  <span>{phoneNumber}</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <GraduationCap className="h-4 w-4 text-slate-400 flex-shrink-0" />
+                  <span>Gender: {gender}</span>
+                </div>
+              </div>
+
+              {/* Notice */}
+              <div className="mt-6 rounded-xl bg-slate-50 border border-slate-200/70 p-3 text-left">
+                <div className="flex items-start gap-2">
+                  <ShieldAlert className="h-4 w-4 text-indigo-700 flex-shrink-0 mt-0.5" />
+                  <p className="text-[11px] text-slate-600 leading-relaxed">
+                    User attributes for all institute accounts are managed under User Management. Use the security form to update your administrator credentials.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Right Column: Read-Only Record & Password Change */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Official Admin Record (Read-Only) */}
+          <Card className="border border-slate-200/90 shadow-sm">
+            <CardHeader className="pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
+                  <Shield className="h-4 w-4 text-indigo-900" />
+                </div>
+                <div>
+                  <CardTitle className="text-base font-bold text-slate-900">System Administrator Record</CardTitle>
+                  <CardDescription className="text-xs text-slate-500">
+                    Official database attributes assigned to your administrator account (Read-only).
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">First Name</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">{firstName || '—'}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Last Name</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">{lastName || '—'}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Official Email</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900 truncate">{email}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Mobile Number</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">{phoneNumber}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Gender</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">{gender}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Unique Admin ID</span>
+                  <p className="mt-1 text-sm font-semibold text-indigo-900 font-mono">{userCode}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Password Change Form */}
+          <ChangePasswordCard />
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}
+
+export default function AdminProfilePage() {
+  return (
+    <ProtectedRoute allowedRoles={['ADMIN']}>
+      <AdminProfileContent />
+    </ProtectedRoute>
+  );
+}
+

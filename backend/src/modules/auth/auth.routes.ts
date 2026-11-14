@@ -6,6 +6,7 @@ import {
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  changePasswordSchema,
 } from './auth.validation';
 import { authenticate } from '../../middleware/auth';
 import { loginRateLimiter, passwordResetRateLimiter } from '../../middleware/rateLimiter';
@@ -32,6 +33,14 @@ router.post('/logout', authController.logout);
 
 // Get current user profile (requires valid session)
 router.get('/me', authenticate, authController.getMe);
+
+// Change password (authenticated users)
+router.post(
+  '/change-password',
+  authenticate,
+  validateRequest({ body: changePasswordSchema }),
+  authController.changePassword
+);
 
 // Forgot password request with rate limiting
 router.post(

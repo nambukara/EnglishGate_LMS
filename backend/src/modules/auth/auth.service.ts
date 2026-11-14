@@ -7,6 +7,7 @@ import {
   StudentRegisterPayload,
   LoginPayload,
   ResetPasswordPayload,
+  ChangePasswordPayload,
   AuthResult,
   UserAuthProfile,
 } from './auth.types';
@@ -62,8 +63,6 @@ export class AuthService {
       passwordHash,
       role: 'STUDENT',
       gender: payload.gender,
-      address: payload.address.trim(),
-      birthday: new Date(payload.birthday),
       status: 'ACTIVE',
     });
 
@@ -74,7 +73,6 @@ export class AuthService {
       userId: user._id,
       studentIdNumber,
       isidNumber: payload.isidNumber.trim(),
-      learningMode: 'hybrid',
     });
 
     // 6. Generate Tokens
@@ -351,6 +349,42 @@ export class AuthService {
       targetUserId: user.id,
       ipAddress: meta?.ip,
       userAgent: meta?.userAgent,
+    });
+  }
+
+  public async changePassword(
+    userId: string,
+    payload: ChangePasswordPayload,
+    meta?: { ip?: string; userAgent?: string }
+  ): Promise<void> {
+    const user = await this.userRepo.findByIdWithPassword(userId);
+    if (!user) {
+      throw ApiError.notFound('User account not found');
+    }
+
+    const isMatch = await comparePassword(payload.currentPassword, user.passwordHash);
+    if (!isMatch) {
+      throw ApiError.badRequest('The current password entered is incorrect');
+    }
+
+    if (payload.currentPassword === payload.newPassword) {
+      throw ApiError.badRequest('New password cannot be the same as your current password');
+    }
+
+    const newPasswordHash = await hashPassword(payload.newPassword);
+
+    await this.userRepo.update(user.id, {
+      passwordHash: newPasswordHash,
+    });
+
+    // Record audit event
+    await auditLogService.log({
+      actorId: user.id,
+      action: 'PASSWORD_RESET_COMPLETED',
+      targetUserId: user.id,
+      ipAddress: meta?.ip,
+      userAgent: meta?.userAgent,
+      metadata: { reason: 'User initiated password change in profile' },
     });
   }
 

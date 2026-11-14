@@ -9,6 +9,7 @@ describe('Auth Module - Service Tests', () => {
     expect(typeof authService.getCurrentUser).toBe('function');
     expect(typeof authService.forgotPassword).toBe('function');
     expect(typeof authService.resetPassword).toBe('function');
+    expect(typeof authService.changePassword).toBe('function');
     expect(typeof authService.refreshTokens).toBe('function');
   });
 });

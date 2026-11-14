@@ -20,8 +20,6 @@ export default function StudentRegisterPage() {
     email: '',
     phoneNumber: '',
     gender: 'MALE' as 'MALE' | 'FEMALE' | 'OTHER',
-    address: '',
-    birthday: '',
     isidNumber: '',
     password: '',
     confirmPassword: '',
@@ -34,13 +32,6 @@ export default function StudentRegisterPage() {
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
   const [assignedUserCode, setAssignedUserCode] = useState<string | null>(null);
-
-  // Calculate birthday limits (min 5 years old, max 100 years old)
-  const now = new Date();
-  const maxBirthdayDate = new Date(now.getFullYear() - 5, now.getMonth(), now.getDate());
-  const minBirthdayDate = new Date(now.getFullYear() - 100, now.getMonth(), now.getDate());
-  const maxBirthday = maxBirthdayDate.toISOString().split('T')[0];
-  const minBirthday = minBirthdayDate.toISOString().split('T')[0];
 
   // Password requirements checks
   const passwordChecks = {
@@ -66,26 +57,6 @@ export default function StudentRegisterPage() {
         return updated;
       });
     }
-
-    // Live validation for birthday
-    if (name === 'birthday' && value) {
-      const selected = new Date(value);
-      if (isNaN(selected.getTime())) {
-        setFieldErrors((prev) => ({ ...prev, birthday: 'Please select a valid date' }));
-      } else if (selected > now) {
-        setFieldErrors((prev) => ({ ...prev, birthday: 'Date of birth cannot be a future date' }));
-      } else if (selected > maxBirthdayDate) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          birthday: 'Student must be at least 5 years old to register',
-        }));
-      } else if (selected < minBirthdayDate) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          birthday: 'Please enter a realistic birth year (maximum age 100)',
-        }));
-      }
-    }
   };
 
   const validateForm = (): boolean => {
@@ -109,25 +80,8 @@ export default function StudentRegisterPage() {
       errors.phoneNumber = 'Enter a valid Sri Lankan mobile number (e.g. 077 123 4567 or +94771234567)';
     }
 
-    if (!formData.birthday) {
-      errors.birthday = 'Date of birth is required';
-    } else {
-      const selected = new Date(formData.birthday);
-      if (selected > now) {
-        errors.birthday = 'Date of birth cannot be a future date';
-      } else if (selected > maxBirthdayDate) {
-        errors.birthday = 'Student must be at least 5 years old to register';
-      } else if (selected < minBirthdayDate) {
-        errors.birthday = 'Please enter a realistic birth year';
-      }
-    }
-
     if (!formData.isidNumber.trim()) {
       errors.isidNumber = 'ISID number is required (e.g. ISID-2026-001)';
-    }
-
-    if (!formData.address.trim() || formData.address.trim().length < 3) {
-      errors.address = 'Permanent address is required (at least 3 characters)';
     }
 
     if (!formData.password) {
@@ -257,18 +211,6 @@ export default function StudentRegisterPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Date of Birth"
-              type="date"
-              name="birthday"
-              value={formData.birthday}
-              onChange={handleChange}
-              max={maxBirthday}
-              min={minBirthday}
-              helperText="Must be at least 5 years old"
-              error={fieldErrors.birthday}
-              required
-            />
             <Select
               label="Gender"
               name="gender"
@@ -280,24 +222,23 @@ export default function StudentRegisterPage() {
                 { value: 'OTHER', label: 'Other' },
               ]}
             />
+            <Input
+              label="ISID Number"
+              name="isidNumber"
+              value={formData.isidNumber}
+              onChange={handleChange}
+              placeholder="e.g. ISID-2026-001"
+              error={fieldErrors.isidNumber}
+              required
+            />
           </div>
-
-          <Input
-            label="ISID NO / School Reference"
-            name="isidNumber"
-            value={formData.isidNumber}
-            onChange={handleChange}
-            placeholder="e.g. EG-ISID-2026 or NIC / School ID"
-            error={fieldErrors.isidNumber}
-            required
-          />
         </div>
 
         {/* Section 2 */}
         <div className="space-y-3 pt-2 border-t border-slate-100">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-blue-900 text-[10px]">2</span>
-            Contact & Location
+            Contact & Communication
           </div>
           <Input
             label="Email Address"
@@ -318,16 +259,6 @@ export default function StudentRegisterPage() {
             placeholder="0771234567"
             helperText="Sri Lankan mobile (e.g. 077 123 4567 or +94771234567)"
             error={fieldErrors.phoneNumber}
-            required
-          />
-
-          <Input
-            label="Residential Address"
-            name="address"
-            value={formData.address}
-            onChange={handleChange}
-            placeholder="No. 12, Galle Road, Colombo 03"
-            error={fieldErrors.address}
             required
           />
         </div>

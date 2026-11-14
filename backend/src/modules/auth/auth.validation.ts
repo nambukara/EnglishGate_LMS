@@ -16,44 +16,6 @@ export const studentRegisterSchema = z
     gender: z.enum(['MALE', 'FEMALE', 'OTHER'], {
       errorMap: () => ({ message: 'Please select a gender (MALE, FEMALE, or OTHER)' }),
     }),
-    address: z.string().min(3, 'Permanent address is required (at least 3 characters)'),
-    birthday: z
-      .string()
-      .refine((val) => !isNaN(Date.parse(val)), {
-        message: 'Please provide a valid date of birth',
-      })
-      .refine(
-        (val) => {
-          const d = new Date(val);
-          const now = new Date();
-          return d < now;
-        },
-        {
-          message: 'Date of birth cannot be today or a future date',
-        }
-      )
-      .refine(
-        (val) => {
-          const d = new Date(val);
-          const minAgeDate = new Date();
-          minAgeDate.setFullYear(minAgeDate.getFullYear() - 5);
-          return d <= minAgeDate;
-        },
-        {
-          message: 'Student must be at least 5 years old to register',
-        }
-      )
-      .refine(
-        (val) => {
-          const d = new Date(val);
-          const maxAgeDate = new Date();
-          maxAgeDate.setFullYear(maxAgeDate.getFullYear() - 100);
-          return d >= maxAgeDate;
-        },
-        {
-          message: 'Please provide a realistic birth year (maximum age 100)',
-        }
-      ),
     isidNumber: z.string().min(2, 'ISID number is required (e.g. ISID-2026)'),
     password: z
       .string()
@@ -92,5 +54,22 @@ export const resetPasswordSchema = z
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Current password is required'),
+    newPassword: z
+      .string()
+      .min(8, 'New password must be at least 8 characters long')
+      .refine(isStrongPassword, {
+        message:
+          'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
+      }),
+    confirmPassword: z.string().min(1, 'Please confirm your new password'),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: 'New passwords do not match',
     path: ['confirmPassword'],
   });

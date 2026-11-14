@@ -33,11 +33,11 @@ router.get(
   userController.getById
 );
 
-// Update user profile (Admin or user editing their own profile)
+// Update user profile (Only Admin can update user profile attributes; users cannot change their own profile data)
 router.patch(
   '/:id',
+  authorize('ADMIN'),
   validateRequest({ params: userIdParamSchema, body: updateUserSchema }),
-  checkResourceOwnership(),
   userController.update
 );
 

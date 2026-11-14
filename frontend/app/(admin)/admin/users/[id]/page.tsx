@@ -1,0 +1,698 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { DashboardLayout } from '@/components/layout/dashboard-layout';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { usersApi, UpdateUserPayload } from '@/services/users';
+import { User, UserRole, AccountStatus, Gender } from '@/types';
+import {
+  ArrowLeft,
+  Mail,
+  Phone,
+  MapPin,
+  Calendar,
+  Clock,
+  Shield,
+  BookOpen,
+  Briefcase,
+  Building,
+  CheckCircle,
+  AlertCircle,
+  Save,
+  Ban,
+  PauseCircle,
+  CheckCircle2,
+  Edit,
+  Eye,
+} from 'lucide-react';
+import { LoadingIndicator } from '@/components/common/loading-indicator';
+import { ProtectedRoute } from '@/components/common/protected-route';
+
+export default function AdminUserDetailPage() {
+  const params = useParams();
+  const router = useRouter();
+  const id = params?.id as string;
+
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'view' | 'edit'>('view');
+
+  // Edit form state
+  const [formData, setFormData] = useState<UpdateUserPayload>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadUser() {
+      if (!id) return;
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await usersApi.getUserById(id);
+        const userData = res.data;
+        setUser(userData);
+
+        const prof = (userData.profile as any) || {};
+        setFormData({
+          firstName: userData.firstName || '',
+          lastName: userData.lastName || '',
+          email: userData.email || '',
+          phoneNumber: userData.phoneNumber || '',
+          role: userData.role || 'STUDENT',
+          status: userData.status || 'ACTIVE',
+          gender: userData.gender,
+          studentProfile: {
+            isidNumber: prof.isidNumber || '',
+          },
+          teacherProfile: {
+            specialization: prof.specialization || [],
+            bio: prof.bio || '',
+          },
+        });
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Failed to retrieve user details.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadUser();
+  }, [id]);
+
+  const handleStatusChange = async (newStatus: AccountStatus) => {
+    if (!user) return;
+    if (!window.confirm(`Are you sure you want to change this user's account to ${newStatus}?`)) return;
+
+    try {
+      await usersApi.updateUserStatus(user.id, newStatus);
+      setUser({ ...user, status: newStatus });
+      setFormData({ ...formData, status: newStatus });
+      setSuccessMsg(`Account status changed to ${newStatus}`);
+      setTimeout(() => setSuccessMsg(null), 3000);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Failed to update status.');
+    }
+  };
+
+  const handleUpdateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+
+    setSubmitting(true);
+    setFormError(null);
+    setSuccessMsg(null);
+
+    try {
+      const payload: UpdateUserPayload = {
+        firstName: formData.firstName?.trim(),
+        lastName: formData.lastName?.trim(),
+        email: formData.email?.trim(),
+        phoneNumber: formData.phoneNumber?.trim(),
+        role: formData.role,
+        status: formData.status,
+        gender: formData.gender,
+      };
+
+      if (formData.role === 'STUDENT') {
+        payload.studentProfile = {
+          isidNumber: formData.studentProfile?.isidNumber?.trim() || '',
+        };
+      } else if (formData.role === 'TEACHER') {
+        payload.teacherProfile = {
+          specialization: Array.isArray(formData.teacherProfile?.specialization)
+            ? formData.teacherProfile?.specialization
+            : [],
+          bio: formData.teacherProfile?.bio?.trim() || '',
+        };
+      }
+
+      const res = await usersApi.updateUser(user.id, payload);
+      if (res.data) {
+        setUser(res.data);
+      }
+      setSuccessMsg('User profile data successfully updated.');
+      setActiveTab('view');
+      setTimeout(() => setSuccessMsg(null), 3500);
+    } catch (err: unknown) {
+      setFormError(err instanceof Error ? err.message : 'Failed to update user profile.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <ProtectedRoute allowedRoles={['ADMIN']}>
+        <DashboardLayout
+          currentRole="ADMIN"
+          title="User Account Details"
+          subtitle="Loading user profile information..."
+        >
+          <LoadingIndicator label="Loading user data..." />
+        </DashboardLayout>
+      </ProtectedRoute>
+    );
+  }
+
+  if (error || !user) {
+    return (
+      <ProtectedRoute allowedRoles={['ADMIN']}>
+        <DashboardLayout
+          currentRole="ADMIN"
+          title="User Account Details"
+          subtitle="User not found"
+        >
+          <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center space-y-3">
+            <AlertCircle className="h-8 w-8 text-red-600 mx-auto" />
+            <p className="text-sm font-bold text-red-900">{error || 'User not found'}</p>
+            <Link href="/admin/users">
+              <Button size="sm" variant="outline" className="text-xs">
+                Back to User Directory
+              </Button>
+            </Link>
+          </div>
+        </DashboardLayout>
+      </ProtectedRoute>
+    );
+  }
+
+  return (
+    <ProtectedRoute allowedRoles={['ADMIN']}>
+      <DashboardLayout
+        currentRole="ADMIN"
+        breadcrumbs={[
+          { label: 'Admin Dashboard', href: '/admin/dashboard' },
+          { label: 'User Directory', href: '/admin/users' },
+          { label: user.userCode || `${user.firstName} ${user.lastName}` },
+        ]}
+        title={`${user.firstName} ${user.lastName}`}
+        subtitle={`System User ID: ${user.userCode || 'Pending'} • Account: ${user.status}`}
+        action={
+          <div className="flex items-center gap-2">
+            <Link href="/admin/users">
+              <Button variant="outline" size="sm" className="text-xs gap-1">
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>User Directory</span>
+              </Button>
+            </Link>
+          </div>
+        }
+      >
+        <div className="space-y-6">
+          {successMsg && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-800 font-medium flex items-center gap-2">
+              <CheckCircle className="h-4 w-4 text-emerald-600 shrink-0" />
+              <span>{successMsg}</span>
+            </div>
+          )}
+
+          {/* User Header Profile Card */}
+          <Card className="border-slate-200 bg-white shadow-xs">
+            <CardContent className="p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-900 via-blue-950 to-indigo-950 text-white font-black text-xl shadow-md">
+                    {user.firstName?.[0]}
+                    {user.lastName?.[0]}
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-xl font-bold text-slate-900">
+                        {user.firstName} {user.lastName}
+                      </h2>
+                      <Badge
+                        variant={
+                          user.role === 'ADMIN'
+                            ? 'default'
+                            : user.role === 'TEACHER'
+                              ? 'secondary'
+                              : user.role === 'STUDENT'
+                                ? 'success'
+                                : 'warning'
+                        }
+                      >
+                        {user.role}
+                      </Badge>
+                      <Badge
+                        variant={
+                          user.status === 'ACTIVE'
+                            ? 'success'
+                            : user.status === 'SUSPENDED'
+                              ? 'destructive'
+                              : 'secondary'
+                        }
+                      >
+                        {user.status}
+                      </Badge>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 font-mono">
+                      <span>User Code: <strong className="text-blue-900">{user.userCode || '-'}</strong></span>
+                      <span>•</span>
+                      <span>Email: <strong className="text-slate-800">{user.email}</strong></span>
+                      <span>•</span>
+                      <span>Phone: <strong className="text-slate-800">{user.phoneNumber}</strong></span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quick Status Control Buttons */}
+                <div className="flex items-center gap-2">
+                  {user.status !== 'ACTIVE' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs text-emerald-700 hover:bg-emerald-50 border-emerald-200"
+                      onClick={() => handleStatusChange('ACTIVE')}
+                    >
+                      <CheckCircle className="h-3.5 w-3.5 mr-1" />
+                      Activate
+                    </Button>
+                  )}
+                  {user.status === 'ACTIVE' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs text-slate-600 hover:bg-slate-100"
+                      onClick={() => handleStatusChange('INACTIVE')}
+                    >
+                      <PauseCircle className="h-3.5 w-3.5 mr-1" />
+                      Deactivate
+                    </Button>
+                  )}
+                  {user.status !== 'SUSPENDED' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs text-red-600 hover:bg-red-50 border-red-200"
+                      onClick={() => handleStatusChange('SUSPENDED')}
+                    >
+                      <Ban className="h-3.5 w-3.5 mr-1" />
+                      Suspend
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {/* View / Edit Tabs Bar */}
+              <div className="mt-6 pt-4 border-t border-slate-100 flex items-center gap-2">
+                <button
+                  onClick={() => setActiveTab('view')}
+                  className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeTab === 'view'
+                    ? 'bg-blue-900 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>View All User Data</span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('edit')}
+                  className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeTab === 'edit'
+                    ? 'bg-blue-900 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                >
+                  <Edit className="h-3.5 w-3.5" />
+                  <span>Update User Data</span>
+                </button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* TAB 1: VIEW ALL USER DATA */}
+          {activeTab === 'view' && (
+            <div className="space-y-6">
+              {/* Personal Details & Demographics */}
+              <Card className="border-slate-200 bg-white">
+                <CardHeader>
+                  <CardTitle className="text-base font-bold">Personal & Contact Information</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                      <span className="text-slate-400 font-medium flex items-center gap-1.5">
+                        <Mail className="h-3.5 w-3.5" /> Email Address
+                      </span>
+                      <span className="font-semibold text-slate-900 font-mono block">{user.email}</span>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                      <span className="text-slate-400 font-medium flex items-center gap-1.5">
+                        <Phone className="h-3.5 w-3.5" /> Mobile Phone
+                      </span>
+                      <span className="font-semibold text-slate-900 font-mono block">{user.phoneNumber}</span>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                      <span className="text-slate-400 font-medium flex items-center gap-1.5">
+                        <Shield className="h-3.5 w-3.5" /> Gender
+                      </span>
+                      <span className="font-semibold text-slate-900 block capitalize">
+                        {user.gender?.toLowerCase() || 'Not specified'}
+                      </span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Role-Specific Linked Profile */}
+              {user.role === 'STUDENT' && (
+                <Card className="border-slate-200 bg-white">
+                  <CardHeader>
+                    <CardTitle className="text-base font-bold text-blue-900 flex items-center gap-2">
+                      <BookOpen className="h-4 w-4" />
+                      Student Profile
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                      <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-100 space-y-1">
+                        <span className="text-slate-500 font-medium">ISID Number</span>
+                        <span className="font-bold text-slate-900 block font-mono">
+                          {(user.profile as any)?.isidNumber || 'Not registered'}
+                        </span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {user.role === 'TEACHER' && (
+                <Card className="border-slate-200 bg-white">
+                  <CardHeader>
+                    <CardTitle className="text-base font-bold text-emerald-800 flex items-center gap-2">
+                      <Briefcase className="h-4 w-4" />
+                      Teacher Faculty Profile
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                      <div className="sm:col-span-2 p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-1">
+                        <span className="text-slate-500 font-medium">Specialization Areas</span>
+                        <div className="flex flex-wrap gap-1.5 mt-1">
+                          {Array.isArray((user.profile as any)?.specialization) &&
+                          (user.profile as any).specialization.length > 0 ? (
+                            (user.profile as any).specialization.map(
+                              (s: string, sIdx: number) => (
+                                <span
+                                  key={sIdx}
+                                  className="bg-white text-emerald-800 px-2.5 py-0.5 rounded border border-emerald-200 text-xs font-bold"
+                                >
+                                  {s}
+                                </span>
+                              )
+                            )
+                          ) : (
+                            <span className="text-slate-500 italic">None specified</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="sm:col-span-2 p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-1">
+                        <span className="text-slate-500 font-medium">Academic Bio</span>
+                        <p className="text-slate-700 italic">
+                          {(user.profile as any)?.bio || 'No biography entered'}
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Account Audit Timestamps */}
+              <Card className="border-slate-200 bg-white">
+                <CardHeader>
+                  <CardTitle className="text-base font-bold">System Activity & Timestamps</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono text-slate-500">
+                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
+                      <span className="text-slate-400 block text-[10px]">Created Date</span>
+                      <span className="font-bold text-slate-800">
+                        {user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-GB') : 'Initial'}
+                      </span>
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
+                      <span className="text-slate-400 block text-[10px]">Last Login</span>
+                      <span className="font-bold text-slate-800">
+                        {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('en-GB') : 'Never'}
+                      </span>
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
+                      <span className="text-slate-400 block text-[10px]">Database ID</span>
+                      <span className="font-bold text-slate-800 truncate block">{user.id}</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* TAB 2: UPDATE USER DATA FORM */}
+          {activeTab === 'edit' && (
+            <Card className="border-slate-200 bg-white">
+              <CardHeader>
+                <CardTitle className="text-base font-bold">Edit User Information</CardTitle>
+                <CardDescription className="text-xs">
+                  Modify personal information, authentication credentials, system roles, and linked profiles.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleUpdateSubmit} className="space-y-6">
+                  {formError && (
+                    <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800 font-medium flex items-center gap-2">
+                      <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
+                      <span>{formError}</span>
+                    </div>
+                  )}
+
+                  {/* Section 1: Basic Information */}
+                  <div className="space-y-4">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                      Identity & Contact Information
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">First Name *</label>
+                        <Input
+                          value={formData.firstName || ''}
+                          onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                          required
+                          className="text-xs h-10"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">Last Name *</label>
+                        <Input
+                          value={formData.lastName || ''}
+                          onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                          required
+                          className="text-xs h-10"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">Email Address *</label>
+                        <Input
+                          type="email"
+                          value={formData.email || ''}
+                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                          required
+                          className="text-xs h-10 font-mono"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">Mobile Phone (Sri Lanka) *</label>
+                        <Input
+                          value={formData.phoneNumber || ''}
+                          onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
+                          required
+                          className="text-xs h-10 font-mono"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section 2: Role, Status, and Demographics */}
+                  <div className="space-y-4 pt-4 border-t border-slate-100">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                      Role, Status & Demographics
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">System Role *</label>
+                        <select
+                          value={formData.role || 'STUDENT'}
+                          onChange={(e) =>
+                            setFormData({ ...formData, role: e.target.value as UserRole })
+                          }
+                          className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900"
+                        >
+                          <option value="STUDENT">STUDENT</option>
+                          <option value="TEACHER">TEACHER</option>
+                          <option value="CENTER_MANAGER">CENTER_MANAGER</option>
+                          <option value="ADMIN">ADMIN</option>
+                        </select>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">Account Status *</label>
+                        <select
+                          value={formData.status || 'ACTIVE'}
+                          onChange={(e) =>
+                            setFormData({ ...formData, status: e.target.value as AccountStatus })
+                          }
+                          className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900"
+                        >
+                          <option value="ACTIVE">ACTIVE</option>
+                          <option value="INACTIVE">INACTIVE</option>
+                          <option value="SUSPENDED">SUSPENDED</option>
+                          <option value="PENDING_VERIFICATION">PENDING_VERIFICATION</option>
+                        </select>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">Gender</label>
+                        <select
+                          value={formData.gender || ''}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              gender: (e.target.value as Gender) || undefined,
+                            })
+                          }
+                          className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900"
+                        >
+                          <option value="">-- Select --</option>
+                          <option value="MALE">Male</option>
+                          <option value="FEMALE">Female</option>
+                          <option value="OTHER">Other</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section 3: Dynamic Profile Details based on Role */}
+                  {formData.role === 'STUDENT' && (
+                    <div className="space-y-4 pt-4 border-t border-slate-100">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-blue-900">
+                        Student Profile Details
+                      </h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-bold text-slate-700">ISID Number</label>
+                          <Input
+                            value={formData.studentProfile?.isidNumber || ''}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                studentProfile: {
+                                  ...formData.studentProfile,
+                                  isidNumber: e.target.value,
+                                },
+                              })
+                            }
+                            placeholder="e.g. ISID-2026-001"
+                            className="text-xs h-10 font-mono"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {formData.role === 'TEACHER' && (
+                    <div className="space-y-4 pt-4 border-t border-slate-100">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                        Teacher Faculty Profile Details
+                      </h4>
+                      <div className="grid grid-cols-1 gap-4">
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-bold text-slate-700">Specializations (comma-separated)</label>
+                          <Input
+                            value={
+                              Array.isArray(formData.teacherProfile?.specialization)
+                                ? formData.teacherProfile?.specialization.join(', ')
+                                : ''
+                            }
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                teacherProfile: {
+                                  ...formData.teacherProfile,
+                                  specialization: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                                },
+                              })
+                            }
+                            placeholder="Spoken English, IELTS, Grammar"
+                            className="text-xs h-10"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-bold text-slate-700">Academic Bio</label>
+                          <textarea
+                            rows={3}
+                            value={formData.teacherProfile?.bio || ''}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                teacherProfile: {
+                                  ...formData.teacherProfile,
+                                  bio: e.target.value,
+                                },
+                              })
+                            }
+                            placeholder="Enter teacher qualifications and academic background..."
+                            className="flex w-full rounded-md border border-slate-300 bg-white p-3 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Actions */}
+                  <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setActiveTab('view')}
+                      className="text-xs"
+                    >
+                      Cancel
+                    </Button>
+
+                    <Button
+                      type="submit"
+                      disabled={submitting}
+                      size="sm"
+                      className="bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold gap-1.5 h-10 px-5"
+                    >
+                      <Save className="h-4 w-4" />
+                      <span>{submitting ? 'Saving User...' : 'Save All Changes'}</span>
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </DashboardLayout>
+    </ProtectedRoute>
+  );
+}
+

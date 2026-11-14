@@ -43,24 +43,29 @@ export interface CreateUserPayload {
   password: string;
   role: UserRole;
   gender?: 'MALE' | 'FEMALE' | 'OTHER';
-  address?: string;
-  birthday?: string;
   studentProfile?: {
     isidNumber?: string;
-    gradeLevel?: string;
-    learningMode?: 'physical' | 'online' | 'hybrid';
-    centerLocation?: string;
   };
   teacherProfile?: {
     specialization?: string[];
     bio?: string;
-    hourlyRateLKR?: number;
   };
-  centerManagerProfile?: {
-    branchCode?: string;
-    centerName?: string;
-    contactNumber?: string;
-    address?: string;
+}
+
+export interface UpdateUserPayload {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phoneNumber?: string;
+  role?: UserRole;
+  status?: string;
+  gender?: 'MALE' | 'FEMALE' | 'OTHER';
+  studentProfile?: {
+    isidNumber?: string;
+  };
+  teacherProfile?: {
+    specialization?: string[];
+    bio?: string;
   };
 }
 
@@ -87,7 +92,7 @@ export const usersApi = {
       body: JSON.stringify(data),
     }),
 
-  updateUser: (id: string, data: Partial<CreateUserPayload>) =>
+  updateUser: (id: string, data: UpdateUserPayload) =>
     fetchWithCredentials<User>(`/users/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),

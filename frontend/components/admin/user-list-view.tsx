@@ -16,8 +16,8 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table';
-import { usersApi } from '@/services/users';
-import { User, UserRole, AccountStatus } from '@/types';
+import { usersApi, UpdateUserPayload } from '@/services/users';
+import { User, UserRole, AccountStatus, Gender } from '@/types';
 import {
   Search,
   UserPlus,
@@ -27,6 +27,21 @@ import {
   PauseCircle,
   ChevronLeft,
   ChevronRight,
+  Eye,
+  Edit,
+  X,
+  Mail,
+  Phone,
+  MapPin,
+  Calendar,
+  Clock,
+  Shield,
+  BookOpen,
+  Building,
+  Briefcase,
+  AlertCircle,
+  Save,
+  CheckCircle2,
 } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
@@ -49,6 +64,16 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+
+  // View User Modal State
+  const [viewingUser, setViewingUser] = useState<User | null>(null);
+  const [loadingViewUser, setLoadingViewUser] = useState(false);
+
+  // Edit User Modal State
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [editFormData, setEditFormData] = useState<UpdateUserPayload>({});
+  const [editSubmitting, setEditSubmitting] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const activeLayoutRole = layoutRole || 'ADMIN';
 
@@ -89,8 +114,108 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
       setActionSuccess(`Account status updated to ${newStatus}`);
       setTimeout(() => setActionSuccess(null), 3000);
       fetchUsers();
+      if (viewingUser && viewingUser.id === userId) {
+        setViewingUser({ ...viewingUser, status: newStatus });
+      }
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Failed to update user status');
+    }
+  };
+
+  // Open View User Details Modal
+  const handleOpenViewModal = async (u: User) => {
+    setViewingUser(u);
+    setLoadingViewUser(true);
+    try {
+      const res = await usersApi.getUserById(u.id);
+      if (res.data) {
+        setViewingUser(res.data);
+      }
+    } catch {
+      // Use existing user data if fetch fails
+    } finally {
+      setLoadingViewUser(false);
+    }
+  };
+
+  // Open Edit User Modal
+  const handleOpenEditModal = async (u: User) => {
+    setEditError(null);
+    setEditingUser(u);
+
+    // Initial prefill
+    let fullUser = u;
+    try {
+      const res = await usersApi.getUserById(u.id);
+      if (res.data) {
+        fullUser = res.data;
+        setEditingUser(fullUser);
+      }
+    } catch {
+      // Fallback to table data
+    }
+
+    const prof = (fullUser.profile as any) || {};
+
+    setEditFormData({
+      firstName: fullUser.firstName || '',
+      lastName: fullUser.lastName || '',
+      email: fullUser.email || '',
+      phoneNumber: fullUser.phoneNumber || '',
+      role: fullUser.role || 'STUDENT',
+      status: fullUser.status || 'ACTIVE',
+      gender: fullUser.gender,
+      studentProfile: {
+        isidNumber: prof.isidNumber || '',
+      },
+      teacherProfile: {
+        specialization: prof.specialization || [],
+        bio: prof.bio || '',
+      },
+    });
+  };
+
+  // Handle Edit User Form Submission
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+
+    setEditSubmitting(true);
+    setEditError(null);
+
+    try {
+      const payload: UpdateUserPayload = {
+        firstName: editFormData.firstName?.trim(),
+        lastName: editFormData.lastName?.trim(),
+        email: editFormData.email?.trim(),
+        phoneNumber: editFormData.phoneNumber?.trim(),
+        role: editFormData.role,
+        status: editFormData.status,
+        gender: editFormData.gender,
+      };
+
+      if (editFormData.role === 'STUDENT') {
+        payload.studentProfile = {
+          isidNumber: editFormData.studentProfile?.isidNumber?.trim() || '',
+        };
+      } else if (editFormData.role === 'TEACHER') {
+        payload.teacherProfile = {
+          specialization: Array.isArray(editFormData.teacherProfile?.specialization)
+            ? editFormData.teacherProfile?.specialization
+            : [],
+          bio: editFormData.teacherProfile?.bio?.trim() || '',
+        };
+      }
+
+      await usersApi.updateUser(editingUser.id, payload);
+      setActionSuccess(`User ${editFormData.firstName} ${editFormData.lastName} updated successfully.`);
+      setTimeout(() => setActionSuccess(null), 3500);
+      setEditingUser(null);
+      fetchUsers();
+    } catch (err: unknown) {
+      setEditError(err instanceof Error ? err.message : 'Failed to update user. Please verify input data.');
+    } finally {
+      setEditSubmitting(false);
     }
   };
 
@@ -117,8 +242,8 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
     >
       {actionSuccess && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 font-medium flex items-center gap-2">
-          <CheckCircle className="h-4 w-4 text-emerald-600" />
-          {actionSuccess}
+          <CheckCircle className="h-4 w-4 text-emerald-600 shrink-0" />
+          <span>{actionSuccess}</span>
         </div>
       )}
 
@@ -130,7 +255,7 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
             <div>
               <CardTitle>User Directory</CardTitle>
               <CardDescription>
-                Showing {users.length} of {totalCount} registered accounts
+                Showing {users.length} of {totalCount} registered accounts across the institute
               </CardDescription>
             </div>
 
@@ -199,7 +324,7 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                 type="text"
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-                placeholder="Search by name, email, or mobile..."
+                placeholder="Search by User Code, Name, Email, or Mobile..."
                 className="flex h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs placeholder:text-slate-400 focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/15 transition-all shadow-sm"
               />
             </div>
@@ -257,13 +382,24 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {users.map((u) => (
-                    <TableRow key={u.id}>
+                  {users.map((u, idx) => (
+                    <TableRow key={u.id || (u as any)._id || `user-row-${idx}`}>
                       <TableCell className="font-mono text-xs font-bold text-blue-900">
-                        {u.userCode || '-'}
+                        <button
+                          onClick={() => handleOpenViewModal(u)}
+                          className="hover:underline text-blue-900 font-bold"
+                          title="Click to view full user details"
+                        >
+                          {u.userCode || '-'}
+                        </button>
                       </TableCell>
                       <TableCell>
-                        <p className="font-semibold text-slate-900">{u.firstName} {u.lastName}</p>
+                        <button
+                          onClick={() => handleOpenViewModal(u)}
+                          className="text-left font-semibold text-slate-900 hover:text-blue-900 hover:underline block"
+                        >
+                          {u.firstName} {u.lastName}
+                        </button>
                         <p className="text-[11px] text-slate-400 font-mono">{u.email}</p>
                       </TableCell>
                       <TableCell className="text-xs font-mono">{u.phoneNumber}</TableCell>
@@ -297,37 +433,62 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {/* View All User Data Option */}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-xs text-blue-900 border-blue-200 hover:bg-blue-50 px-2"
+                            onClick={() => handleOpenViewModal(u)}
+                            title="View all user data"
+                          >
+                            <Eye className="h-3.5 w-3.5 mr-1" />
+                            View
+                          </Button>
+
+                          {/* Update User Data Option */}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-xs text-slate-700 hover:bg-slate-100 px-2"
+                            onClick={() => handleOpenEditModal(u)}
+                            title="Edit user profile data"
+                          >
+                            <Edit className="h-3.5 w-3.5 mr-1" />
+                            Edit
+                          </Button>
+
+                          {/* Status Actions */}
                           {u.status !== 'ACTIVE' && (
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-7 text-xs text-emerald-700 hover:bg-emerald-50"
+                              className="h-7 text-xs text-emerald-700 hover:bg-emerald-50 px-2"
                               onClick={() => handleStatusChange(u.id, 'ACTIVE')}
+                              title="Activate account"
                             >
-                              <CheckCircle className="h-3 w-3 mr-1" />
-                              Activate
+                              <CheckCircle className="h-3 w-3" />
                             </Button>
                           )}
                           {u.status === 'ACTIVE' && (
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-7 text-xs text-slate-600 hover:bg-slate-100"
+                              className="h-7 text-xs text-slate-600 hover:bg-slate-100 px-2"
                               onClick={() => handleStatusChange(u.id, 'INACTIVE')}
+                              title="Deactivate account"
                             >
-                              <PauseCircle className="h-3 w-3 mr-1" />
-                              Deactivate
+                              <PauseCircle className="h-3 w-3" />
                             </Button>
                           )}
                           {u.status !== 'SUSPENDED' && (
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-7 text-xs text-red-600 hover:bg-red-50"
+                              className="h-7 text-xs text-red-600 hover:bg-red-50 px-2"
                               onClick={() => handleStatusChange(u.id, 'SUSPENDED')}
+                              title="Suspend account"
                             >
-                              <Ban className="h-3 w-3 mr-1" />
-                              Suspend
+                              <Ban className="h-3 w-3" />
                             </Button>
                           )}
                         </div>
@@ -367,6 +528,477 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
           )}
         </CardContent>
       </Card>
+
+      {/* ========================================================
+          MODAL 1: VIEW ALL USER DATA MODAL
+      ======================================================== */}
+      {viewingUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-150">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 p-5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-900 to-indigo-900 text-white font-bold text-base shadow-sm">
+                  {viewingUser.firstName?.[0]}
+                  {viewingUser.lastName?.[0]}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-bold text-slate-900">
+                      {viewingUser.firstName} {viewingUser.lastName}
+                    </h3>
+                    <Badge
+                      variant={
+                        viewingUser.role === 'ADMIN'
+                          ? 'default'
+                          : viewingUser.role === 'TEACHER'
+                          ? 'secondary'
+                          : viewingUser.role === 'STUDENT'
+                          ? 'success'
+                          : 'warning'
+                      }
+                      className="text-[10px]"
+                    >
+                      {viewingUser.role}
+                    </Badge>
+                    <Badge
+                      variant={
+                        viewingUser.status === 'ACTIVE'
+                          ? 'success'
+                          : viewingUser.status === 'SUSPENDED'
+                          ? 'destructive'
+                          : 'secondary'
+                      }
+                      className="text-[10px]"
+                    >
+                      {viewingUser.status}
+                    </Badge>
+                  </div>
+                  <span className="font-mono text-xs font-bold text-blue-900">
+                    ID: {viewingUser.userCode || 'Pending Assignment'}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setViewingUser(null)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+              {loadingViewUser && (
+                <div className="py-4 text-center text-xs text-slate-500 font-medium flex items-center justify-center gap-2">
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-900 border-t-transparent" />
+                  <span>Loading full user profile details...</span>
+                </div>
+              )}
+
+              {/* Personal Information */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Personal & Contact Information
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                    <span className="text-slate-400 font-medium flex items-center gap-1.5">
+                      <Mail className="h-3.5 w-3.5" /> Email Address
+                    </span>
+                    <span className="font-semibold text-slate-900 font-mono block">
+                      {viewingUser.email}
+                    </span>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                    <span className="text-slate-400 font-medium flex items-center gap-1.5">
+                      <Phone className="h-3.5 w-3.5" /> Mobile Phone
+                    </span>
+                    <span className="font-semibold text-slate-900 font-mono block">
+                      {viewingUser.phoneNumber}
+                    </span>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                    <span className="text-slate-400 font-medium flex items-center gap-1.5">
+                      <Shield className="h-3.5 w-3.5" /> Gender
+                    </span>
+                    <span className="font-semibold text-slate-900 block capitalize">
+                      {viewingUser.gender?.toLowerCase() || 'Not specified'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Role-Specific Profile Information */}
+              {viewingUser.role === 'STUDENT' && (
+                <div className="space-y-3 pt-3 border-t border-slate-100">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-blue-900 flex items-center gap-1.5">
+                    <BookOpen className="h-3.5 w-3.5" /> Student Profile
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-100 space-y-0.5">
+                      <span className="text-slate-500 font-medium">ISID Number</span>
+                      <span className="font-bold text-slate-900 block font-mono">
+                        {(viewingUser.profile as any)?.isidNumber || 'Not registered'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {viewingUser.role === 'TEACHER' && (
+                <div className="space-y-3 pt-3 border-t border-slate-100">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                    <Briefcase className="h-3.5 w-3.5" /> Faculty Teacher Profile
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div className="sm:col-span-2 p-3 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-1">
+                      <span className="text-slate-500 font-medium">Specializations</span>
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {Array.isArray((viewingUser.profile as any)?.specialization) &&
+                        (viewingUser.profile as any).specialization.length > 0 ? (
+                          (viewingUser.profile as any).specialization.map(
+                            (s: string, sIdx: number) => (
+                              <span
+                                key={sIdx}
+                                className="bg-white text-emerald-800 px-2 py-0.5 rounded border border-emerald-200 text-[10px] font-bold"
+                              >
+                                {s}
+                              </span>
+                            )
+                          )
+                        ) : (
+                          <span className="text-slate-500 italic">None specified</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="sm:col-span-2 p-3 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-0.5">
+                      <span className="text-slate-500 font-medium">Academic Bio</span>
+                      <p className="text-slate-700 italic">
+                        {(viewingUser.profile as any)?.bio || 'No biography entered'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Account Audit Details */}
+              <div className="space-y-3 pt-3 border-t border-slate-100">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Account Activity & Timestamps
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-500 font-mono">
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                    <span className="text-slate-400 block text-[10px]">Created Date</span>
+                    <span className="font-bold text-slate-800">
+                      {viewingUser.createdAt
+                        ? new Date(viewingUser.createdAt).toLocaleDateString('en-GB')
+                        : 'Initial'}
+                    </span>
+                  </div>
+
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                    <span className="text-slate-400 block text-[10px]">Last Login</span>
+                    <span className="font-bold text-slate-800">
+                      {viewingUser.lastLoginAt
+                        ? new Date(viewingUser.lastLoginAt).toLocaleString('en-GB')
+                        : 'Never'}
+                    </span>
+                  </div>
+
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                    <span className="text-slate-400 block text-[10px]">Internal ID</span>
+                    <span className="text-[11px] text-slate-600 truncate block">
+                      {viewingUser.id}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer Actions */}
+            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/80 p-4">
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-xs"
+                onClick={() => setViewingUser(null)}
+              >
+                Close View
+              </Button>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  className="bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold gap-1.5"
+                  onClick={() => {
+                    const u = viewingUser;
+                    setViewingUser(null);
+                    handleOpenEditModal(u);
+                  }}
+                >
+                  <Edit className="h-3.5 w-3.5" />
+                  <span>Edit This User</span>
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================
+          MODAL 2: UPDATE USER DATA MODAL
+      ======================================================== */}
+      {editingUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-150">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 p-5">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Update User: {editingUser.firstName} {editingUser.lastName}
+                </h3>
+                <span className="font-mono text-xs font-bold text-blue-900">
+                  User ID: {editingUser.userCode || editingUser.id}
+                </span>
+              </div>
+
+              <button
+                onClick={() => setEditingUser(null)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Form Body */}
+            <form onSubmit={handleSaveEdit}>
+              <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+                {editError && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800 font-medium flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
+                    <span>{editError}</span>
+                  </div>
+                )}
+
+                {/* Section 1: Basic Information */}
+                <div className="space-y-4">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Basic Identity & Authentication
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-700">First Name *</label>
+                      <Input
+                        value={editFormData.firstName || ''}
+                        onChange={(e) => setEditFormData({ ...editFormData, firstName: e.target.value })}
+                        required
+                        className="text-xs h-10"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-700">Last Name *</label>
+                      <Input
+                        value={editFormData.lastName || ''}
+                        onChange={(e) => setEditFormData({ ...editFormData, lastName: e.target.value })}
+                        required
+                        className="text-xs h-10"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-700">Email Address *</label>
+                      <Input
+                        type="email"
+                        value={editFormData.email || ''}
+                        onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                        required
+                        className="text-xs h-10 font-mono"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-700">Mobile Phone (Sri Lanka) *</label>
+                      <Input
+                        value={editFormData.phoneNumber || ''}
+                        onChange={(e) => setEditFormData({ ...editFormData, phoneNumber: e.target.value })}
+                        required
+                        placeholder="0771234567"
+                        className="text-xs h-10 font-mono"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 2: Role, Status, and Demographics */}
+                <div className="space-y-4 pt-3 border-t border-slate-100">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Role, Status & Demographics
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-700">System Role *</label>
+                      <select
+                        value={editFormData.role || 'STUDENT'}
+                        onChange={(e) =>
+                          setEditFormData({ ...editFormData, role: e.target.value as UserRole })
+                        }
+                        className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900"
+                      >
+                        <option value="STUDENT">STUDENT</option>
+                        <option value="TEACHER">TEACHER</option>
+                        <option value="CENTER_MANAGER">CENTER_MANAGER</option>
+                        <option value="ADMIN">ADMIN</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-700">Account Status *</label>
+                      <select
+                        value={editFormData.status || 'ACTIVE'}
+                        onChange={(e) =>
+                          setEditFormData({ ...editFormData, status: e.target.value as AccountStatus })
+                        }
+                        className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900"
+                      >
+                        <option value="ACTIVE">ACTIVE</option>
+                        <option value="INACTIVE">INACTIVE</option>
+                        <option value="SUSPENDED">SUSPENDED</option>
+                        <option value="PENDING_VERIFICATION">PENDING_VERIFICATION</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-700">Gender</label>
+                      <select
+                        value={editFormData.gender || ''}
+                        onChange={(e) =>
+                          setEditFormData({
+                            ...editFormData,
+                            gender: (e.target.value as Gender) || undefined,
+                          })
+                        }
+                        className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900"
+                      >
+                        <option value="">-- Select --</option>
+                        <option value="MALE">Male</option>
+                        <option value="FEMALE">Female</option>
+                        <option value="OTHER">Other</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 3: Dynamic Role Profile Fields */}
+                {editFormData.role === 'STUDENT' && (
+                  <div className="space-y-4 pt-3 border-t border-slate-100">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-blue-900">
+                      Student Profile Details
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">ISID Number</label>
+                        <Input
+                          value={editFormData.studentProfile?.isidNumber || ''}
+                          onChange={(e) =>
+                            setEditFormData({
+                              ...editFormData,
+                              studentProfile: {
+                                ...editFormData.studentProfile,
+                                isidNumber: e.target.value,
+                              },
+                            })
+                          }
+                          placeholder="e.g. ISID-2026-001"
+                          className="text-xs h-10 font-mono"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {editFormData.role === 'TEACHER' && (
+                  <div className="space-y-4 pt-3 border-t border-slate-100">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                      Teacher Faculty Profile Details
+                    </h4>
+                    <div className="grid grid-cols-1 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">Specializations (comma-separated)</label>
+                        <Input
+                          value={
+                            Array.isArray(editFormData.teacherProfile?.specialization)
+                              ? editFormData.teacherProfile?.specialization.join(', ')
+                              : ''
+                          }
+                          onChange={(e) =>
+                            setEditFormData({
+                              ...editFormData,
+                              teacherProfile: {
+                                ...editFormData.teacherProfile,
+                                specialization: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                              },
+                            })
+                          }
+                          placeholder="Spoken English, IELTS, Grammar"
+                          className="text-xs h-10"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">Academic Bio</label>
+                        <textarea
+                          rows={3}
+                          value={editFormData.teacherProfile?.bio || ''}
+                          onChange={(e) =>
+                            setEditFormData({
+                              ...editFormData,
+                              teacherProfile: {
+                                ...editFormData.teacherProfile,
+                                bio: e.target.value,
+                              },
+                            })
+                          }
+                          placeholder="Enter teacher qualifications and academic background..."
+                          className="flex w-full rounded-md border border-slate-300 bg-white p-3 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Modal Actions */}
+              <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/80 p-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEditingUser(null)}
+                  className="text-xs"
+                >
+                  Cancel
+                </Button>
+
+                <Button
+                  type="submit"
+                  disabled={editSubmitting}
+                  size="sm"
+                  className="bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold gap-1.5 h-9 px-4"
+                >
+                  <Save className="h-4 w-4" />
+                  <span>{editSubmitting ? 'Saving Changes...' : 'Save User Data'}</span>
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </DashboardLayout>
   );
 }

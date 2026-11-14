@@ -18,7 +18,9 @@ export interface User {
   address?: string;
   birthday?: string;
   lastLoginAt?: string;
-  profile?: unknown;
+  createdAt?: string;
+  updatedAt?: string;
+  profile?: any;
 }
 
 export interface BreadcrumbItem {

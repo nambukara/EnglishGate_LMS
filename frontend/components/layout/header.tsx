@@ -112,7 +112,7 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
   const getProfileLink = (role: UserRole) => {
     switch (role) {
       case 'ADMIN':
-        return '/admin/dashboard';
+        return '/admin/profile';
       case 'TEACHER':
         return '/teacher/profile';
       case 'STUDENT':

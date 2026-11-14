@@ -21,39 +21,23 @@ export const createUserSchema = z.object({
     }),
   role: z.enum(['ADMIN', 'TEACHER', 'STUDENT', 'CENTER_MANAGER']),
   gender: z.enum(['MALE', 'FEMALE', 'OTHER']).optional(),
-  address: z.string().optional(),
-  birthday: z.string().optional(),
-  profileImage: z.string().optional(),
   studentProfile: z
     .object({
       isidNumber: z.string().optional(),
-      gradeLevel: z.string().optional(),
-      learningMode: z.enum(['physical', 'online', 'hybrid']).optional(),
-      centerLocation: z.string().optional(),
-      guardianName: z.string().optional(),
-      guardianPhone: z.string().optional(),
     })
     .optional(),
   teacherProfile: z
     .object({
       specialization: z.array(z.string()).optional(),
       bio: z.string().optional(),
-      hourlyRateLKR: z.number().optional(),
-    })
-    .optional(),
-  centerManagerProfile: z
-    .object({
-      branchCode: z.string().optional(),
-      centerName: z.string().optional(),
-      contactNumber: z.string().optional(),
-      address: z.string().optional(),
     })
     .optional(),
 });
 
 export const updateUserSchema = z.object({
-  firstName: z.string().min(2).optional(),
-  lastName: z.string().min(2).optional(),
+  firstName: z.string().min(2, 'First name must be at least 2 characters').optional(),
+  lastName: z.string().min(2, 'Last name must be at least 2 characters').optional(),
+  email: z.string().email('Please provide a valid email address').optional(),
   phoneNumber: z
     .string()
     .refine(isValidSriLankanPhone, {
@@ -61,10 +45,20 @@ export const updateUserSchema = z.object({
     })
     .transform(normalizeSriLankanPhone)
     .optional(),
+  role: z.enum(['ADMIN', 'TEACHER', 'STUDENT', 'CENTER_MANAGER']).optional(),
+  status: z.enum(['ACTIVE', 'INACTIVE', 'SUSPENDED', 'PENDING_VERIFICATION']).optional(),
   gender: z.enum(['MALE', 'FEMALE', 'OTHER']).optional(),
-  address: z.string().optional(),
-  birthday: z.string().optional(),
-  profileImage: z.string().optional(),
+  studentProfile: z
+    .object({
+      isidNumber: z.string().optional(),
+    })
+    .optional(),
+  teacherProfile: z
+    .object({
+      specialization: z.array(z.string()).optional(),
+      bio: z.string().optional(),
+    })
+    .optional(),
 });
 
 export const updateStatusSchema = z.object({

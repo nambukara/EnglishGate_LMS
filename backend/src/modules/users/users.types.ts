@@ -8,10 +8,7 @@ export interface IUser {
   email: string;
   phoneNumber: string;
   role: UserRole;
-  profileImage?: string;
   gender?: Gender;
-  address?: string;
-  birthday?: Date;
   status: AccountStatus;
   lastLoginAt?: Date;
   createdAt: Date;
@@ -25,41 +22,33 @@ export interface CreateUserDto {
   phoneNumber: string;
   password: string;
   role: UserRole;
-  profileImage?: string;
   gender?: Gender;
-  address?: string;
-  birthday?: string | Date;
   status?: AccountStatus;
-  // Role-specific fields if creating with profile
+  // Role-specific fields strictly permitted
   studentProfile?: {
     isidNumber?: string;
-    gradeLevel?: string;
-    learningMode?: 'physical' | 'online' | 'hybrid';
-    centerLocation?: string;
-    guardianName?: string;
-    guardianPhone?: string;
   };
   teacherProfile?: {
     specialization?: string[];
     bio?: string;
-    hourlyRateLKR?: number;
-  };
-  centerManagerProfile?: {
-    branchCode?: string;
-    centerName?: string;
-    contactNumber?: string;
-    address?: string;
   };
 }
 
 export interface UpdateUserDto {
   firstName?: string;
   lastName?: string;
+  email?: string;
   phoneNumber?: string;
-  profileImage?: string;
+  role?: UserRole;
+  status?: AccountStatus;
   gender?: Gender;
-  address?: string;
-  birthday?: string | Date;
+  studentProfile?: {
+    isidNumber?: string;
+  };
+  teacherProfile?: {
+    specialization?: string[];
+    bio?: string;
+  };
 }
 
 export interface UpdateUserStatusDto {

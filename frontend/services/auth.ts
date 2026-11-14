@@ -31,8 +31,6 @@ export interface StudentRegistrationData {
   email: string;
   phoneNumber: string;
   gender: 'MALE' | 'FEMALE' | 'OTHER';
-  address: string;
-  birthday: string;
   isidNumber: string;
   password: string;
   confirmPassword: string;
@@ -73,6 +71,12 @@ export const authApi = {
     fetchWithCredentials<null>('/auth/reset-password', {
       method: 'POST',
       body: JSON.stringify({ token, password, confirmPassword }),
+    }),
+
+  changePassword: (payload: { currentPassword: string; newPassword: string; confirmPassword: string }) =>
+    fetchWithCredentials<null>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
 };
 

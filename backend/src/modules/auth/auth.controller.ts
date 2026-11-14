@@ -90,6 +90,17 @@ export class AuthController {
     );
   });
 
+  public changePassword = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const meta = {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    };
+
+    await authService.changePassword(req.user!.id, req.body, meta);
+
+    ApiResponse.success(res, 'Password changed successfully', null);
+  });
+
   public refresh = asyncHandler(async (req: Request, res: Response) => {
     const refreshToken = req.cookies?.[REFRESH_TOKEN_COOKIE] || req.body?.refreshToken;
 
