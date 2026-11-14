@@ -39,13 +39,23 @@ export default function CreateCoursePage() {
     async function loadTeachers() {
       setLoadingTeachers(true);
       try {
-        const res = await coursesApi.getAvailableTeachers().catch(async () => {
+        let teacherList: TeacherUser[] = [];
+        try {
+          const res = await coursesApi.getAvailableTeachers();
+          if (Array.isArray(res.data) && res.data.length > 0) {
+            teacherList = res.data;
+          }
+        } catch {
+          // Fallback to user directory
+        }
+
+        if (teacherList.length === 0) {
           const userRes = await usersApi.getUsers({ role: 'TEACHER', limit: 100 });
-          return { data: userRes.data as unknown as TeacherUser[] };
-        });
-        setTeachers(res.data || []);
+          teacherList = (userRes.data || []) as unknown as TeacherUser[];
+        }
+
+        setTeachers(teacherList);
       } catch {
-        // Fallback gracefully
         setTeachers([]);
       } finally {
         setLoadingTeachers(false);
@@ -69,13 +79,21 @@ export default function CreateCoursePage() {
     setError(null);
     setSuccess(null);
 
-    // Validation
-    if (!formData.title.trim()) {
-      setError('Course title is required');
+    // Client-side Validation
+    if (!formData.title.trim() || formData.title.trim().length < 3) {
+      setError('Course title must be at least 3 characters long.');
       return;
     }
-    if (!formData.description.trim()) {
-      setError('Course description is required');
+    if (!formData.description.trim() || formData.description.trim().length < 5) {
+      setError('Course description must be at least 5 characters long.');
+      return;
+    }
+    if (formData.feeLKR < 0) {
+      setError('Tuition fee cannot be negative.');
+      return;
+    }
+    if (formData.thumbnailUrl && formData.thumbnailUrl.startsWith('data:image/') && !formData.thumbnailUrl.startsWith('data:image/png;base64,')) {
+      setError('Course thumbnail must be a PNG image (.png).');
       return;
     }
 
@@ -264,11 +282,17 @@ export default function CreateCoursePage() {
                       disabled={loadingTeachers}
                     >
                       <option value="">-- No Teacher Assigned --</option>
-                      {teachers.map((t) => (
-                        <option key={t.id || (t as any)._id} value={t.id || (t as any)._id}>
-                          {t.firstName} {t.lastName} {t.userCode ? `(${t.userCode})` : ''}
-                        </option>
-                      ))}
+                      {teachers
+                        .filter((t) => !t.status || t.status === 'ACTIVE')
+                        .map((t) => {
+                          const id = (t.id || (t as any)._id || '').toString();
+                          return (
+                            <option key={id} value={id}>
+                              {t.userCode ? `[${t.userCode}] ` : ''}
+                              {t.firstName} {t.lastName} ({t.email})
+                            </option>
+                          );
+                        })}
                     </Select>
                   </div>
                 </div>

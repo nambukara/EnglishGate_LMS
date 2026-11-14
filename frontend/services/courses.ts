@@ -28,7 +28,19 @@ async function fetchWithCredentials<T>(
   const data: ApiResponse<T> = await response.json();
 
   if (!response.ok) {
-    const errorMsg = data.message || `Request failed with status ${response.status}`;
+    let errorMsg = data.message || `Request failed with status ${response.status}`;
+    if (data.errors) {
+      if (Array.isArray(data.errors) && data.errors.length > 0) {
+        const details = data.errors
+          .map((e: any) => (typeof e === 'string' ? e : e.message || (e.field ? `${e.field}: ${e.message}` : '')))
+          .filter(Boolean);
+        if (details.length > 0) {
+          errorMsg = details.join('. ');
+        }
+      } else if (typeof data.errors === 'string') {
+        errorMsg = data.errors;
+      }
+    }
     const error = new Error(errorMsg);
     (error as unknown as { errors?: unknown }).errors = data.errors;
     throw error;

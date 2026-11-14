@@ -8,7 +8,7 @@ import {
   ICourse,
   ICourseAssignment,
 } from './courses.types';
-import { CourseStatus, CourseAssignmentModel } from './courses.model';
+import { CourseStatus, CourseModel, CourseAssignmentModel } from './courses.model';
 import { UserModel } from '../users/users.model';
 import { ApiError } from '../../utils/apiError';
 import { AuthenticatedUser } from '../../types';
@@ -58,7 +58,12 @@ export class CourseService {
       if (!assignedTeacherDoc || assignedTeacherDoc.role !== 'TEACHER') {
         throw ApiError.badRequest('Selected user is not a valid registered teacher.');
       }
-      teacherObjectId = new Types.ObjectId(assignedTeacherDoc.id);
+      if (assignedTeacherDoc.status !== 'ACTIVE') {
+        throw ApiError.badRequest(
+          `Cannot assign teacher ${assignedTeacherDoc.firstName} ${assignedTeacherDoc.lastName}: Account status is '${assignedTeacherDoc.status}'. Only ACTIVE teachers can be assigned.`
+        );
+      }
+      teacherObjectId = new Types.ObjectId(assignedTeacherDoc._id || assignedTeacherDoc.id);
     }
 
     const courseDoc = await this.courseRepo.create({
@@ -344,13 +349,35 @@ export class CourseService {
           throw ApiError.badRequest('Selected user is not a valid registered teacher.');
         }
 
-        course.teacherId = new Types.ObjectId(teacherUser.id);
+        if (teacherUser.status !== 'ACTIVE') {
+          throw ApiError.badRequest(
+            `Cannot assign teacher ${teacherUser.firstName} ${teacherUser.lastName}: Account status is '${teacherUser.status}'. Only ACTIVE teachers can be assigned.`
+          );
+        }
 
-        const existing = await this.assignmentRepo.findActiveAssignment(id, teacherUser.id);
+        const newTeacherId = new Types.ObjectId(teacherUser._id || teacherUser.id);
+        course.teacherId = newTeacherId;
+
+        // Archive any previous active teacher assignments for this course if different
+        await CourseAssignmentModel.updateMany(
+          {
+            courseId: new Types.ObjectId(id),
+            teacherId: { $ne: newTeacherId },
+            status: 'ACTIVE',
+          },
+          {
+            status: 'REMOVED',
+            removedAt: new Date(),
+            removedBy: new Types.ObjectId(adminUserId),
+            notes: 'Replaced during course teacher update',
+          }
+        );
+
+        const existing = await this.assignmentRepo.findActiveAssignment(id, teacherUser._id || teacherUser.id);
         if (!existing) {
           await this.assignmentRepo.create({
             courseId: new Types.ObjectId(id),
-            teacherId: new Types.ObjectId(teacherUser.id),
+            teacherId: newTeacherId,
             assignedBy: new Types.ObjectId(adminUserId),
             assignedAt: new Date(),
             status: 'ACTIVE',
@@ -358,7 +385,21 @@ export class CourseService {
           });
         }
       } else {
+        // Teacher unassigned
         course.teacherId = undefined;
+        // Archive all active assignments for this course
+        await CourseAssignmentModel.updateMany(
+          {
+            courseId: new Types.ObjectId(id),
+            status: 'ACTIVE',
+          },
+          {
+            status: 'REMOVED',
+            removedAt: new Date(),
+            removedBy: new Types.ObjectId(adminUserId),
+            notes: 'Unassigned by administrator',
+          }
+        );
       }
     }
 
@@ -474,14 +515,23 @@ export class CourseService {
     }
 
     // Create new active assignment
+    const teacherObjectId = new Types.ObjectId(teacherUser._id || teacherUser.id);
     const assignmentDoc = await this.assignmentRepo.create({
       courseId: new Types.ObjectId(courseId),
-      teacherId: new Types.ObjectId(teacherUser.id),
+      teacherId: teacherObjectId,
       assignedBy: new Types.ObjectId(adminUserId),
       assignedAt: new Date(),
       status: 'ACTIVE',
       notes: notes?.trim() || undefined,
     } as any);
+
+    // Synchronize Course primary teacherId if valid ObjectId and database is connected
+    if (CourseModel.db?.readyState === 1 && Types.ObjectId.isValid(courseId)) {
+      await CourseModel.updateOne(
+        { _id: new Types.ObjectId(courseId) },
+        { $set: { teacherId: teacherObjectId } }
+      );
+    }
 
     return {
       id: assignmentDoc.id,
@@ -519,6 +569,26 @@ export class CourseService {
     const removed = await this.assignmentRepo.removeTeacherAssignment(courseId, teacherId, adminUserId);
     if (!removed) {
       throw ApiError.notFound('Active teacher assignment not found for this course and teacher');
+    }
+
+    // Synchronize Course primary teacherId if valid ObjectId and database is connected
+    if (CourseModel.db?.readyState === 1 && Types.ObjectId.isValid(courseId)) {
+      const remainingActive = await this.assignmentRepo.findActiveByCourseId(courseId);
+      if (remainingActive.length > 0) {
+        const nextTeacher = remainingActive[0].teacherId as any;
+        const nextId = nextTeacher?._id || nextTeacher?.id || nextTeacher;
+        if (nextId && Types.ObjectId.isValid(nextId)) {
+          await CourseModel.updateOne(
+            { _id: new Types.ObjectId(courseId) },
+            { $set: { teacherId: new Types.ObjectId(nextId) } }
+          );
+        }
+      } else {
+        await CourseModel.updateOne(
+          { _id: new Types.ObjectId(courseId) },
+          { $unset: { teacherId: 1 } }
+        );
+      }
     }
 
     return {

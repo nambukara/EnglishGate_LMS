@@ -109,8 +109,9 @@ export class UserService {
     if (data.email) {
       const normalizedEmail = data.email.toLowerCase().trim();
       const existingEmail = await this.userRepo.findByEmail(normalizedEmail);
-      if (existingEmail && existingEmail.id !== id) {
-        throw ApiError.conflict('An account with this email address already exists');
+      const existingEmailId = (existingEmail?._id || existingEmail?.id)?.toString();
+      if (existingEmail && existingEmailId !== id.toString()) {
+        throw ApiError.conflict(`An account with email address '${normalizedEmail}' already exists`);
       }
       data.email = normalizedEmail;
     }
@@ -118,8 +119,9 @@ export class UserService {
     if (data.phoneNumber) {
       const normalizedPhone = normalizeSriLankanPhone(data.phoneNumber);
       const existing = await this.userRepo.findByPhone(normalizedPhone);
-      if (existing && existing.id !== id) {
-        throw ApiError.conflict('Another user already has this phone number');
+      const existingPhoneId = (existing?._id || existing?.id)?.toString();
+      if (existing && existingPhoneId !== id.toString()) {
+        throw ApiError.conflict(`An account with mobile number '${normalizedPhone}' already exists`);
       }
       data.phoneNumber = normalizedPhone;
     }
@@ -141,7 +143,10 @@ export class UserService {
       }
       await StudentModel.findOneAndUpdate(
         { userId: id },
-        { $set: studentUpdate },
+        {
+          $set: studentUpdate,
+          $setOnInsert: { studentIdNumber: updated.userCode, userId: id },
+        },
         { upsert: true, new: true }
       );
     }
@@ -156,7 +161,10 @@ export class UserService {
       }
       await TeacherModel.findOneAndUpdate(
         { userId: id },
-        { $set: teacherUpdate },
+        {
+          $set: teacherUpdate,
+          $setOnInsert: { teacherIdNumber: updated.userCode, userId: id },
+        },
         { upsert: true, new: true }
       );
     }

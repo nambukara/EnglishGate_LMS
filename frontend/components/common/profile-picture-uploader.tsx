@@ -48,9 +48,39 @@ export function ProfilePictureUploader({
 
     const reader = new FileReader();
     reader.onload = () => {
-      const result = reader.result as string;
-      setPreview(result);
-      onImageChange(result);
+      const rawResult = reader.result as string;
+      // Optimize avatar dimensions on the client via canvas
+      const img = new Image();
+      img.onload = () => {
+        const maxSize = 400;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > maxSize || height > maxSize) {
+          const ratio = Math.min(maxSize / width, maxSize / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const optimizedDataUrl = canvas.toDataURL('image/png');
+          setPreview(optimizedDataUrl);
+          onImageChange(optimizedDataUrl);
+        } else {
+          setPreview(rawResult);
+          onImageChange(rawResult);
+        }
+      };
+      img.onerror = () => {
+        setPreview(rawResult);
+        onImageChange(rawResult);
+      };
+      img.src = rawResult;
     };
     reader.onerror = () => {
       setError('Failed to read image file. Please try again.');

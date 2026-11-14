@@ -71,7 +71,7 @@ export const courseIdParamSchema = z.object({
 
 export const courseTeacherParamSchema = z.object({
   id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid course ID format'),
-  teacherId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid teacher ID format'),
+  teacherId: z.string().min(1, 'Teacher ID is required'),
 });
 
 export const courseQuerySchema = z.object({

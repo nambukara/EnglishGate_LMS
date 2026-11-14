@@ -109,9 +109,29 @@ export default function AdminUserDetailPage() {
     e.preventDefault();
     if (!user) return;
 
-    setSubmitting(true);
     setFormError(null);
     setSuccessMsg(null);
+
+    // Validation
+    if (!formData.firstName?.trim() || formData.firstName.trim().length < 2) {
+      setFormError('First name must be at least 2 characters.');
+      return;
+    }
+    if (!formData.lastName?.trim() || formData.lastName.trim().length < 2) {
+      setFormError('Last name must be at least 2 characters.');
+      return;
+    }
+    if (!formData.email?.trim() || !/^\S+@\S+\.\S+$/.test(formData.email.trim())) {
+      setFormError('Please provide a valid email address.');
+      return;
+    }
+    const cleanPhone = (formData.phoneNumber || '').trim().replace(/[\s\-()]/g, '');
+    if (!cleanPhone || cleanPhone.length < 9) {
+      setFormError('Please provide a valid Sri Lankan mobile number (e.g. 0771234567).');
+      return;
+    }
+
+    setSubmitting(true);
 
     try {
       const payload: UpdateUserPayload = {
@@ -142,11 +162,11 @@ export default function AdminUserDetailPage() {
       if (res.data) {
         setUser(res.data);
       }
-      setSuccessMsg('User profile data successfully updated.');
+      setSuccessMsg(`User profile for ${res.data?.firstName || ''} ${res.data?.lastName || ''} was successfully updated.`);
       setActiveTab('view');
       setTimeout(() => setSuccessMsg(null), 3500);
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : 'Failed to update user profile.');
+      setFormError(err instanceof Error ? err.message : 'Failed to update user profile. Please check your inputs.');
     } finally {
       setSubmitting(false);
     }

@@ -47,9 +47,40 @@ export function CourseThumbnailUploader({
 
     const reader = new FileReader();
     reader.onload = () => {
-      const result = reader.result as string;
-      setPreview(result);
-      onImageChange(result);
+      const rawResult = reader.result as string;
+      // Optimize image dimensions on the client via canvas to prevent MongoNetworkTimeoutError
+      const img = new Image();
+      img.onload = () => {
+        const maxWidth = 1000;
+        const maxHeight = 600;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > maxWidth || height > maxHeight) {
+          const ratio = Math.min(maxWidth / width, maxHeight / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const optimizedDataUrl = canvas.toDataURL('image/png');
+          setPreview(optimizedDataUrl);
+          onImageChange(optimizedDataUrl);
+        } else {
+          setPreview(rawResult);
+          onImageChange(rawResult);
+        }
+      };
+      img.onerror = () => {
+        setPreview(rawResult);
+        onImageChange(rawResult);
+      };
+      img.src = rawResult;
     };
     reader.onerror = () => {
       setError('Failed to read image file. Please try again.');

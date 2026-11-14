@@ -1,5 +1,6 @@
 import { FilterQuery, Types } from 'mongoose';
 import { BaseRepository } from '../common/base.repository';
+import { UserModel } from '../users/users.model';
 import {
   ICourseDocument,
   CourseModel,
@@ -238,11 +239,19 @@ export class CourseAssignmentRepository extends BaseRepository<ICourseAssignment
     removedBy: string
   ): Promise<ICourseAssignmentDocument | null> {
     if (this.model.db.readyState !== 1) return null;
+    let tObjectId: Types.ObjectId;
+    if (Types.ObjectId.isValid(teacherId)) {
+      tObjectId = new Types.ObjectId(teacherId);
+    } else {
+      const user = await UserModel.findOne({ userCode: teacherId.toUpperCase() }).exec();
+      if (!user) return null;
+      tObjectId = new Types.ObjectId(user._id);
+    }
     return this.model
       .findOneAndUpdate(
         {
           courseId: new Types.ObjectId(courseId),
-          teacherId: new Types.ObjectId(teacherId),
+          teacherId: tObjectId,
           status: 'ACTIVE',
         },
         {

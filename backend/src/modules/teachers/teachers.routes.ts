@@ -17,8 +17,8 @@ router.get(
   teacherController.getCoursesByTeacherId
 );
 
-// Admin views all registered teachers (with search)
-router.get('/', authenticate, authorize('ADMIN'), teacherController.getAll);
+// Admin & Center Manager view all registered teachers (with search)
+router.get('/', authenticate, authorize('ADMIN', 'CENTER_MANAGER'), teacherController.getAll);
 
 // Create teacher profile
 router.post(

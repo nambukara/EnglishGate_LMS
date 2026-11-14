@@ -49,6 +49,45 @@ function CreateUserContent() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    // Client-side validations with meaningful error messages
+    if (!formData.firstName.trim() || formData.firstName.trim().length < 2) {
+      setError('First name must be at least 2 characters.');
+      return;
+    }
+    if (!formData.lastName.trim() || formData.lastName.trim().length < 2) {
+      setError('Last name must be at least 2 characters.');
+      return;
+    }
+    if (!formData.email.trim() || !/^\S+@\S+\.\S+$/.test(formData.email.trim())) {
+      setError('Please provide a valid email address (e.g., name@example.com).');
+      return;
+    }
+    const cleanPhone = formData.phoneNumber.trim().replace(/[\s\-()]/g, '');
+    if (!cleanPhone || cleanPhone.length < 9) {
+      setError('Please provide a valid Sri Lankan mobile number (e.g. 0771234567 or +94771234567).');
+      return;
+    }
+    if (!formData.password || formData.password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (
+      !/[A-Z]/.test(formData.password) ||
+      !/[a-z]/.test(formData.password) ||
+      !/\d/.test(formData.password) ||
+      !/[!@#$%^&*(),.?":{}|<>]/.test(formData.password)
+    ) {
+      setError(
+        'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character (!@#$%^&*).'
+      );
+      return;
+    }
+    if (role === 'STUDENT' && !formData.isidNumber.trim()) {
+      setError('ISID Number is required for student registration.');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -81,9 +120,9 @@ function CreateUserContent() {
       setSuccess(true);
       setTimeout(() => {
         router.push('/admin/users');
-      }, 2000);
+      }, 2500);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to create user account');
+      setError(err instanceof Error ? err.message : 'Failed to create user account. Please check your inputs.');
     } finally {
       setLoading(false);
     }
@@ -212,6 +251,8 @@ function CreateUserContent() {
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
+                    placeholder="••••••••"
+                    helperText="Min. 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 symbol"
                     required
                   />
                 </div>

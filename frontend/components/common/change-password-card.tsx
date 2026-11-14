@@ -35,7 +35,7 @@ export function ChangePasswordCard() {
   const hasUpper = /[A-Z]/.test(newPassword);
   const hasLower = /[a-z]/.test(newPassword);
   const hasNumber = /\d/.test(newPassword);
-  const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(newPassword);
+  const hasSpecial = /[!@#$%^&*(),.?":{}|<>_\-#]/.test(newPassword);
   const passwordsMatch = newPassword === confirmPassword && confirmPassword.length > 0;
   const isFormValid =
     currentPassword.length > 0 &&

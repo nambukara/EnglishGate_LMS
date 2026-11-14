@@ -69,7 +69,17 @@ export async function generateUniqueUserCode(role: UserRole): Promise<string> {
         nextNumber = existingCount + 1;
       }
 
-      return `STU-${twoDigitYear}${String(nextNumber).padStart(4, '0')}`;
+      let candidate = `STU-${twoDigitYear}${String(nextNumber).padStart(4, '0')}`;
+      let conflict = await UserModel.findOne({ userCode: candidate }).select('_id').exec();
+      let collisionCount = 0;
+      while (conflict && collisionCount < 100) {
+        nextNumber += 1;
+        collisionCount += 1;
+        candidate = `STU-${twoDigitYear}${String(nextNumber).padStart(4, '0')}`;
+        conflict = await UserModel.findOne({ userCode: candidate }).select('_id').exec();
+      }
+
+      return candidate;
     }
 
     // For ADMIN, TEACHER, CENTER_MANAGER: <PREFIX>-<0001>
@@ -92,7 +102,17 @@ export async function generateUniqueUserCode(role: UserRole): Promise<string> {
       nextNumber = existingCount + 1;
     }
 
-    return `${prefix}-${String(nextNumber).padStart(4, '0')}`;
+    let candidate = `${prefix}-${String(nextNumber).padStart(4, '0')}`;
+    let conflict = await UserModel.findOne({ userCode: candidate }).select('_id').exec();
+    let collisionCount = 0;
+    while (conflict && collisionCount < 100) {
+      nextNumber += 1;
+      collisionCount += 1;
+      candidate = `${prefix}-${String(nextNumber).padStart(4, '0')}`;
+      conflict = await UserModel.findOne({ userCode: candidate }).select('_id').exec();
+    }
+
+    return candidate;
   } catch (err) {
     // Fallback if regex query fails
     const fallbackCount = await UserModel.countDocuments({ role }).catch(() => 0);

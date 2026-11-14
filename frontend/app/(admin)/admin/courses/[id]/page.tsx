@@ -85,11 +85,15 @@ export default function AdminCourseDetailPage() {
       setHistoryTeachers(historyRes.data || []);
 
       const firstActiveTeacherId =
-        courseRes.data.teacherId ||
+        (courseRes.data.teacherId
+          ? typeof courseRes.data.teacherId === 'object'
+            ? (courseRes.data.teacherId as any).id || (courseRes.data.teacherId as any)._id
+            : courseRes.data.teacherId
+          : '') ||
         courseRes.data.assignedTeacher?.id ||
         (teachersRes.data?.[0]?.teacherId
           ? typeof teachersRes.data[0].teacherId === 'object'
-            ? teachersRes.data[0].teacherId.id
+            ? (teachersRes.data[0].teacherId as any).id || (teachersRes.data[0].teacherId as any)._id
             : teachersRes.data[0].teacherId
           : '');
 
@@ -110,24 +114,32 @@ export default function AdminCourseDetailPage() {
     }
   }, [courseId]);
 
-  useEffect(() => {
-    fetchCourseData();
-  }, [fetchCourseData]);
+  const loadAllTeachers = useCallback(async () => {
+    try {
+      let teacherList: TeacherUser[] = [];
+      try {
+        const res = await coursesApi.getAvailableTeachers();
+        if (Array.isArray(res.data) && res.data.length > 0) {
+          teacherList = res.data;
+        }
+      } catch {
+        // Fallback to user directory
+      }
+
+      if (teacherList.length === 0) {
+        const userRes = await usersApi.getUsers({ role: 'TEACHER', limit: 100 });
+        teacherList = (userRes.data || []) as unknown as TeacherUser[];
+      }
+      setAllRegisteredTeachers(teacherList);
+    } catch {
+      setAllRegisteredTeachers([]);
+    }
+  }, []);
 
   useEffect(() => {
-    async function loadTeachers() {
-      try {
-        const res = await coursesApi.getAvailableTeachers().catch(async () => {
-          const userRes = await usersApi.getUsers({ role: 'TEACHER', limit: 100 });
-          return { data: userRes.data as unknown as TeacherUser[] };
-        });
-        setAllRegisteredTeachers(res.data || []);
-      } catch {
-        // fallback
-      }
-    }
-    loadTeachers();
-  }, []);
+    fetchCourseData();
+    loadAllTeachers();
+  }, [fetchCourseData, loadAllTeachers]);
 
   // Load available teachers when opening assign modal
   const openAssignModal = async () => {
@@ -135,12 +147,7 @@ export default function AdminCourseDetailPage() {
     setSelectedTeacherId('');
     setAssignNotes('');
     setTeacherSearch('');
-    try {
-      const res = await coursesApi.getAvailableTeachers();
-      setAllRegisteredTeachers(res.data || []);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load faculty teachers');
-    }
+    await loadAllTeachers();
   };
 
   const handleAssignTeacher = async (e: React.FormEvent) => {
@@ -169,7 +176,7 @@ export default function AdminCourseDetailPage() {
     if (!teacherToRemove) return;
     const teacherId =
       typeof teacherToRemove.teacherId === 'object'
-        ? teacherToRemove.teacherId.id
+        ? (teacherToRemove.teacherId as any).id || (teacherToRemove.teacherId as any)._id
         : teacherToRemove.teacherId;
 
     try {
@@ -177,7 +184,7 @@ export default function AdminCourseDetailPage() {
       setSuccessMessage('Teacher assignment removed successfully');
       setTimeout(() => setSuccessMessage(null), 3500);
       setTeacherToRemove(null);
-      fetchCourseData();
+      await fetchCourseData();
     } catch (err: any) {
       setError(err.message || 'Failed to remove teacher from course');
     }
@@ -188,7 +195,7 @@ export default function AdminCourseDetailPage() {
       await coursesApi.updateCourseStatus(courseId, newStatus);
       setSuccessMessage(`Course status changed to ${newStatus}`);
       setTimeout(() => setSuccessMessage(null), 3500);
-      fetchCourseData();
+      await fetchCourseData();
     } catch (err: any) {
       setError(err.message || 'Failed to update course status');
     }
@@ -196,16 +203,30 @@ export default function AdminCourseDetailPage() {
 
   const handleUpdateCourse = async (e: React.FormEvent) => {
     e.preventDefault();
-    setEditLoading(true);
     setError(null);
+
+    if (!editForm.title?.trim() || editForm.title.trim().length < 3) {
+      setError('Course title must be at least 3 characters long.');
+      return;
+    }
+    if (!editForm.description?.trim() || editForm.description.trim().length < 5) {
+      setError('Course description must be at least 5 characters long.');
+      return;
+    }
+    if (editForm.feeLKR !== undefined && editForm.feeLKR < 0) {
+      setError('Tuition fee cannot be negative.');
+      return;
+    }
+
+    setEditLoading(true);
     try {
       await coursesApi.updateCourse(courseId, editForm);
       setSuccessMessage('Course details updated successfully');
       setTimeout(() => setSuccessMessage(null), 3500);
       setIsEditModalOpen(false);
-      fetchCourseData();
+      await fetchCourseData();
     } catch (err: any) {
-      setError(err.message || 'Failed to update course details');
+      setError(err.message || 'Failed to update course details. Please review your inputs.');
     } finally {
       setEditLoading(false);
     }
@@ -237,12 +258,18 @@ export default function AdminCourseDetailPage() {
   };
 
   const filteredTeachersForSelect = allRegisteredTeachers.filter((t) => {
+    const tId = (t.id || (t as any)._id || '').toString();
     // Exclude teachers who are already actively assigned
     const alreadyAssigned = activeTeachers.some((a) => {
-      const aId = typeof a.teacherId === 'object' ? a.teacherId.id : a.teacherId;
-      return aId === t.id;
+      const aId = typeof a.teacherId === 'object'
+        ? ((a.teacherId as any).id || (a.teacherId as any)._id || '').toString()
+        : (a.teacherId || '').toString();
+      return aId && tId && aId === tId;
     });
     if (alreadyAssigned) return false;
+
+    // Only allow ACTIVE teachers to be assigned
+    if (t.status && t.status !== 'ACTIVE') return false;
 
     if (!teacherSearch.trim()) return true;
     const term = teacherSearch.toLowerCase();
@@ -893,11 +920,17 @@ export default function AdminCourseDetailPage() {
                         className="text-xs"
                       >
                         <option value="">-- No Teacher Assigned --</option>
-                        {allRegisteredTeachers.map((t) => (
-                          <option key={t.id || (t as any)._id} value={t.id || (t as any)._id}>
-                            {t.firstName} {t.lastName} {t.userCode ? `(${t.userCode})` : ''}
-                          </option>
-                        ))}
+                        {allRegisteredTeachers
+                          .filter((t) => !t.status || t.status === 'ACTIVE')
+                          .map((t) => {
+                            const id = (t.id || (t as any)._id || '').toString();
+                            return (
+                              <option key={id} value={id}>
+                                {t.userCode ? `[${t.userCode}] ` : ''}
+                                {t.firstName} {t.lastName} ({t.email})
+                              </option>
+                            );
+                          })}
                       </Select>
                     </div>
                   </div>
