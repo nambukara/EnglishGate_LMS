@@ -17,6 +17,7 @@ import {
   Compass,
   Headphones,
   CheckCircle,
+  CreditCard,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { UserRole } from '@/types';
@@ -64,6 +65,7 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
     CENTER_MANAGER: [
       { label: 'Manager Dashboard', href: '/center-manager/dashboard', icon: LayoutDashboard },
       { label: 'Courses Catalog', href: '/center-manager/courses', icon: BookOpen },
+      { label: 'Tuition & Payments', href: '/center-manager/payments', icon: CreditCard },
       { label: 'Online Timetable', href: '/center-manager/classes', icon: Video },
       { label: 'Branch Students', href: '/center-manager/students', icon: GraduationCap },
       { label: 'Branch Profile', href: '/center-manager/profile', icon: UserCheck },

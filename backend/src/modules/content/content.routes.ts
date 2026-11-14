@@ -84,6 +84,39 @@ modulesRouter.post(
   contentController.createLesson
 );
 
+// Module's Direct Materials (PDFs)
+modulesRouter.get(
+  '/:moduleId/materials',
+  authenticate,
+  validateRequest({ params: moduleIdParamSchema }),
+  contentController.getMaterialsByModule
+);
+
+modulesRouter.post(
+  '/:moduleId/materials',
+  authenticate,
+  authorize('ADMIN', 'TEACHER'),
+  validateRequest({ params: moduleIdParamSchema }),
+  uploadPdf.single('file'),
+  contentController.uploadModuleMaterial
+);
+
+// Module's Direct External Resources (Links)
+modulesRouter.get(
+  '/:moduleId/resources',
+  authenticate,
+  validateRequest({ params: moduleIdParamSchema }),
+  contentController.getResourcesByModule
+);
+
+modulesRouter.post(
+  '/:moduleId/resources',
+  authenticate,
+  authorize('ADMIN', 'TEACHER'),
+  validateRequest({ params: moduleIdParamSchema, body: createResourceSchema }),
+  contentController.createModuleResource
+);
+
 // ==========================================
 // LESSONS ROUTER
 // ==========================================

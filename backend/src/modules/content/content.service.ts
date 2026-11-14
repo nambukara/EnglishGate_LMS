@@ -396,6 +396,60 @@ export class ContentService {
     return (materialDoc.toJSON ? materialDoc.toJSON() : materialDoc) as unknown as IMaterial;
   }
 
+  public async uploadModuleMaterial(
+    moduleId: string,
+    file: Express.Multer.File,
+    title: string | undefined,
+    user: AuthenticatedUser
+  ): Promise<IMaterial> {
+    if (!file) {
+      throw ApiError.badRequest('No file uploaded. Please provide a PDF document.');
+    }
+
+    const moduleDoc = await this.moduleRepo.findById(moduleId);
+    if (!moduleDoc) throw ApiError.notFound('Module not found');
+
+    const courseId = moduleDoc.courseId.toString();
+    await this.assertCanManageCourse(user, courseId);
+
+    const cleanTitle = (title || file.originalname.replace(/\.[^/.]+$/, '')).trim();
+    const nextOrder = await this.lessonRepo.getNextOrder(moduleId);
+
+    // Auto-create lesson wrapper for the PDF material in this module
+    const lessonDoc = await this.lessonRepo.create({
+      courseId: moduleDoc.courseId,
+      moduleId: moduleDoc._id as mongoose.Types.ObjectId,
+      title: cleanTitle,
+      description: `PDF Document: ${file.originalname}`,
+      lessonType: 'PDF',
+      order: nextOrder,
+      status: 'PUBLISHED',
+      createdBy: new mongoose.Types.ObjectId(user.id),
+      updatedBy: new mongoose.Types.ObjectId(user.id),
+      publishedAt: new Date(),
+    } as any);
+
+    return this.uploadMaterial(lessonDoc.id, file, cleanTitle, user);
+  }
+
+  public async getMaterialsByModule(
+    moduleId: string,
+    user: AuthenticatedUser
+  ): Promise<IMaterial[]> {
+    const moduleDoc = await this.moduleRepo.findById(moduleId);
+    if (!moduleDoc) throw ApiError.notFound('Module not found');
+
+    const courseId = moduleDoc.courseId.toString();
+    const access = await courseAccessService.verifyAccess(user, courseId);
+    if (!access.allowed) {
+      throw ApiError.forbidden(access.reason || 'Access denied');
+    }
+
+    const onlyPublished = user.role === 'STUDENT';
+    const materials = await this.materialRepo.findByModuleId(moduleId, onlyPublished);
+    return materials.map((m) => (m.toJSON ? m.toJSON() : m) as unknown as IMaterial);
+  }
+
   public async getMaterialsByLesson(
     lessonId: string,
     user: AuthenticatedUser
@@ -485,6 +539,55 @@ export class ContentService {
     } as any);
 
     return (resourceDoc.toJSON ? resourceDoc.toJSON() : resourceDoc) as unknown as IExternalResource;
+  }
+
+  public async createModuleResource(
+    moduleId: string,
+    dto: CreateResourceDto,
+    user: AuthenticatedUser
+  ): Promise<IExternalResource> {
+    const moduleDoc = await this.moduleRepo.findById(moduleId);
+    if (!moduleDoc) throw ApiError.notFound('Module not found');
+
+    const courseId = moduleDoc.courseId.toString();
+    await this.assertCanManageCourse(user, courseId);
+
+    const cleanTitle = dto.title.trim();
+    const nextOrder = await this.lessonRepo.getNextOrder(moduleId);
+
+    // Auto-create lesson wrapper for the Link resource in this module
+    const lessonDoc = await this.lessonRepo.create({
+      courseId: moduleDoc.courseId,
+      moduleId: moduleDoc._id as mongoose.Types.ObjectId,
+      title: cleanTitle,
+      description: dto.description?.trim() || `Link: ${dto.url}`,
+      lessonType: 'URL',
+      content: dto.url.trim(),
+      order: nextOrder,
+      status: 'PUBLISHED',
+      createdBy: new mongoose.Types.ObjectId(user.id),
+      updatedBy: new mongoose.Types.ObjectId(user.id),
+      publishedAt: new Date(),
+    } as any);
+
+    return this.createResource(lessonDoc.id, dto, user);
+  }
+
+  public async getResourcesByModule(
+    moduleId: string,
+    user: AuthenticatedUser
+  ): Promise<IExternalResource[]> {
+    const moduleDoc = await this.moduleRepo.findById(moduleId);
+    if (!moduleDoc) throw ApiError.notFound('Module not found');
+
+    const courseId = moduleDoc.courseId.toString();
+    const access = await courseAccessService.verifyAccess(user, courseId);
+    if (!access.allowed) {
+      throw ApiError.forbidden(access.reason || 'Access denied');
+    }
+
+    const resources = await this.resourceRepo.findByModuleId(moduleId);
+    return resources.map((r) => (r.toJSON ? r.toJSON() : r) as unknown as IExternalResource);
   }
 
   public async getResourcesByLesson(

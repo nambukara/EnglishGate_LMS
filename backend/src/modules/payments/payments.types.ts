@@ -4,23 +4,42 @@ export type PaymentStatus = 'pending' | 'verified' | 'failed' | 'refunded';
 export interface IPayment {
   id: string;
   studentId: string;
-  courseId?: string;
+  userId?: string;
+  courseId: string;
   amountLKR: number;
-  currency: 'LKR';
+  currency: string;
   paymentMethod: PaymentMethod;
   status: PaymentStatus;
-  receiptNumber?: string;
+  billingMonth?: string;
+  receiptNumber: string;
   slipUrl?: string;
   notes?: string;
+  recordedBy?: string;
+  verifiedBy?: string;
+  verifiedAt?: Date;
+  subscriptionId?: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface CreatePaymentDto {
-  studentId: string;
-  courseId?: string;
+  studentId?: string;
+  userId?: string;
+  courseId: string;
   amountLKR: number;
   paymentMethod: PaymentMethod;
+  billingMonth?: string;
   receiptNumber?: string;
   slipUrl?: string;
   notes?: string;
+  status?: PaymentStatus;
 }
 
+export interface PaymentStatsResponse {
+  totalRevenueLKR: number;
+  totalVerifiedCount: number;
+  totalPendingCount: number;
+  cashCollectedLKR: number;
+  bankTransferLKR: number;
+  activeSubscriptionsCount: number;
+}

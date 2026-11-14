@@ -129,12 +129,30 @@ export class ContentController {
     ApiResponse.created(res, 'PDF material uploaded successfully', material);
   });
 
+  public uploadModuleMaterial = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const material = await contentService.uploadModuleMaterial(
+      req.params.moduleId as string,
+      req.file as Express.Multer.File,
+      req.body.title,
+      req.user!
+    );
+    ApiResponse.created(res, 'PDF material uploaded directly to module successfully', material);
+  });
+
   public getMaterialsByLesson = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const materials = await contentService.getMaterialsByLesson(
       req.params.lessonId as string,
       req.user!
     );
     ApiResponse.success(res, 'Materials fetched successfully', materials);
+  });
+
+  public getMaterialsByModule = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const materials = await contentService.getMaterialsByModule(
+      req.params.moduleId as string,
+      req.user!
+    );
+    ApiResponse.success(res, 'Module materials fetched successfully', materials);
   });
 
   public getMaterialMetadata = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
@@ -192,12 +210,29 @@ export class ContentController {
     ApiResponse.created(res, 'External learning resource added successfully', resource);
   });
 
+  public createModuleResource = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const resource = await contentService.createModuleResource(
+      req.params.moduleId as string,
+      req.body,
+      req.user!
+    );
+    ApiResponse.created(res, 'External learning resource added directly to module successfully', resource);
+  });
+
   public getResourcesByLesson = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const resources = await contentService.getResourcesByLesson(
       req.params.lessonId as string,
       req.user!
     );
     ApiResponse.success(res, 'External resources fetched successfully', resources);
+  });
+
+  public getResourcesByModule = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const resources = await contentService.getResourcesByModule(
+      req.params.moduleId as string,
+      req.user!
+    );
+    ApiResponse.success(res, 'Module external resources fetched successfully', resources);
   });
 
   public updateResource = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

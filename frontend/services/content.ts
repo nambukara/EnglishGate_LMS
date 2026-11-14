@@ -158,6 +158,9 @@ export const contentApi = {
   getMaterialsByLesson: (lessonId: string) =>
     fetchWithCredentials<Material[]>(`/lessons/${lessonId}/materials`),
 
+  getMaterialsByModule: (moduleId: string) =>
+    fetchWithCredentials<Material[]>(`/modules/${moduleId}/materials`),
+
   uploadMaterial: async (lessonId: string, file: File, title?: string): Promise<ApiResponse<Material>> => {
     const formData = new FormData();
     formData.append('file', file);
@@ -176,6 +179,24 @@ export const contentApi = {
     return data;
   },
 
+  uploadModuleMaterial: async (moduleId: string, file: File, title?: string): Promise<ApiResponse<Material>> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (title) formData.append('title', title);
+
+    const response = await fetch(`${API_BASE_URL}/modules/${moduleId}/materials`, {
+      method: 'POST',
+      credentials: 'include',
+      body: formData,
+    });
+
+    const data: ApiResponse<Material> = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || 'Failed to upload PDF document to module');
+    }
+    return data;
+  },
+
   deleteMaterial: (id: string) =>
     fetchWithCredentials<{ id: string; message: string }>(`/materials/${id}`, {
       method: 'DELETE',
@@ -190,8 +211,17 @@ export const contentApi = {
   getResourcesByLesson: (lessonId: string) =>
     fetchWithCredentials<ExternalResource[]>(`/lessons/${lessonId}/resources`),
 
+  getResourcesByModule: (moduleId: string) =>
+    fetchWithCredentials<ExternalResource[]>(`/modules/${moduleId}/resources`),
+
   createResource: (lessonId: string, payload: CreateResourcePayload) =>
     fetchWithCredentials<ExternalResource>(`/lessons/${lessonId}/resources`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  createModuleResource: (moduleId: string, payload: CreateResourcePayload) =>
+    fetchWithCredentials<ExternalResource>(`/modules/${moduleId}/resources`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

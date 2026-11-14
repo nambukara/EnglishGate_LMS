@@ -19,7 +19,8 @@ import {
 } from '@/components/ui/table';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { coursesApi, UpdateCoursePayload } from '@/services/courses';
-import { Course, CourseAssignment, TeacherUser, CourseStatus, CourseLevel, DeliveryMode } from '@/types';
+import { enrollmentsApi } from '@/services/enrollments';
+import { Course, CourseAssignment, TeacherUser, CourseStatus, CourseLevel, DeliveryMode, EnrolledStudentItem, StudentEnrollmentLearningMode, User } from '@/types';
 import { formatLKR } from '@/lib/utils';
 import {
   ArrowLeft,
@@ -34,6 +35,9 @@ import {
   AlertTriangle,
   UserX,
   Search,
+  GraduationCap,
+  Mail,
+  Phone,
 } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
@@ -69,6 +73,39 @@ export default function AdminCourseDetailPage() {
   // Edit Form state
   const [editForm, setEditForm] = useState<UpdateCoursePayload>({});
   const [editLoading, setEditLoading] = useState(false);
+
+  // Enrolled Students state
+  const [enrolledStudents, setEnrolledStudents] = useState<EnrolledStudentItem[]>([]);
+  const [enrolledLoading, setEnrolledLoading] = useState(false);
+  const [enrolledError, setEnrolledError] = useState<string | null>(null);
+  const [enrolledSearch, setEnrolledSearch] = useState('');
+
+  // Enroll Student Modal state
+  const [isEnrollModalOpen, setIsEnrollModalOpen] = useState(false);
+  const [availableStudents, setAvailableStudents] = useState<User[]>([]);
+  const [selectedStudentId, setSelectedStudentId] = useState('');
+  const [enrollLearningMode, setEnrollLearningMode] = useState<StudentEnrollmentLearningMode>('hybrid');
+  const [enrollNotes, setEnrollNotes] = useState('');
+  const [studentSearchInput, setStudentSearchInput] = useState('');
+  const [enrollLoading, setEnrollLoading] = useState(false);
+  const [enrollError, setEnrollError] = useState<string | null>(null);
+
+  // Cancel Enrollment modal
+  const [enrollmentToCancel, setEnrollmentToCancel] = useState<EnrolledStudentItem | null>(null);
+  const [cancelLoading, setCancelLoading] = useState(false);
+
+  const fetchEnrolledStudents = useCallback(async () => {
+    setEnrolledLoading(true);
+    setEnrolledError(null);
+    try {
+      const res = await enrollmentsApi.getCourseEnrolledStudents(courseId);
+      setEnrolledStudents(res.data?.enrollments || []);
+    } catch (err: any) {
+      setEnrolledError(err.message || 'Failed to fetch enrolled students');
+    } finally {
+      setEnrolledLoading(false);
+    }
+  }, [courseId]);
 
   const fetchCourseData = useCallback(async () => {
     setLoading(true);
@@ -139,7 +176,65 @@ export default function AdminCourseDetailPage() {
   useEffect(() => {
     fetchCourseData();
     loadAllTeachers();
-  }, [fetchCourseData, loadAllTeachers]);
+    fetchEnrolledStudents();
+  }, [fetchCourseData, loadAllTeachers, fetchEnrolledStudents]);
+
+  const handleOpenEnrollModal = async () => {
+    setIsEnrollModalOpen(true);
+    setSelectedStudentId('');
+    setEnrollLearningMode('hybrid');
+    setEnrollNotes('');
+    setStudentSearchInput('');
+    setEnrollError(null);
+    try {
+      const res = await usersApi.getUsers({ role: 'STUDENT', limit: 100 });
+      setAvailableStudents(res.data || []);
+    } catch {
+      setAvailableStudents([]);
+    }
+  };
+
+  const handleEnrollStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEnrollError(null);
+    if (!selectedStudentId) {
+      setEnrollError('Please select a registered student to enroll');
+      return;
+    }
+    setEnrollLoading(true);
+    try {
+      await enrollmentsApi.enrollStudent({
+        courseId,
+        userId: selectedStudentId,
+        learningMode: enrollLearningMode,
+        notes: enrollNotes.trim() || undefined,
+      });
+      setSuccessMessage('Student enrolled successfully into this course');
+      setTimeout(() => setSuccessMessage(null), 3500);
+      setIsEnrollModalOpen(false);
+      await fetchEnrolledStudents();
+    } catch (err: any) {
+      setEnrollError(err.message || 'Failed to enroll student');
+    } finally {
+      setEnrollLoading(false);
+    }
+  };
+
+  const handleCancelEnrollment = async () => {
+    if (!enrollmentToCancel) return;
+    setCancelLoading(true);
+    try {
+      await enrollmentsApi.cancelEnrollment(enrollmentToCancel.enrollmentId);
+      setSuccessMessage(`Enrollment cancelled for ${enrollmentToCancel.student.firstName} ${enrollmentToCancel.student.lastName}`);
+      setTimeout(() => setSuccessMessage(null), 3500);
+      setEnrollmentToCancel(null);
+      await fetchEnrolledStudents();
+    } catch (err: any) {
+      setError(err.message || 'Failed to cancel enrollment');
+    } finally {
+      setCancelLoading(false);
+    }
+  };
 
   // Load available teachers when opening assign modal
   const openAssignModal = async () => {
@@ -678,6 +773,185 @@ export default function AdminCourseDetailPage() {
             </CardContent>
           </Card>
 
+          {/* Enrolled Students Card */}
+          <Card className="border-slate-200 shadow-sm">
+            <CardHeader className="border-b border-slate-100 bg-slate-50/50 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100 text-blue-900">
+                    <GraduationCap className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-base font-semibold text-slate-900">
+                      Enrolled Students Class Roster
+                    </CardTitle>
+                    <CardDescription>
+                      {enrolledStudents.filter((e) => e.status === 'active').length} active student enrollment(s) in this course
+                    </CardDescription>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                    <Input
+                      type="text"
+                      placeholder="Search enrolled students..."
+                      value={enrolledSearch}
+                      onChange={(e) => setEnrolledSearch(e.target.value)}
+                      className="h-8 pl-8 text-xs w-48 sm:w-56"
+                    />
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={handleOpenEnrollModal}
+                    className="h-8 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                  >
+                    <UserPlus className="h-3.5 w-3.5" />
+                    Enroll Student
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+
+            <CardContent className="p-0">
+              {enrolledError && (
+                <div className="p-4">
+                  <ErrorMessage message={enrolledError} />
+                </div>
+              )}
+
+              {enrolledLoading ? (
+                <div className="py-12">
+                  <LoadingIndicator message="Loading enrolled student roster..." />
+                </div>
+              ) : enrolledStudents.length === 0 ? (
+                <div className="py-12 text-center">
+                  <GraduationCap className="mx-auto h-10 w-10 text-slate-300" />
+                  <h3 className="mt-2 text-sm font-semibold text-slate-900">No students enrolled yet</h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Click "Enroll Student" to register a student into this course.
+                  </p>
+                  <Button
+                    size="sm"
+                    onClick={handleOpenEnrollModal}
+                    className="mt-4 h-8 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                  >
+                    <UserPlus className="h-3.5 w-3.5" />
+                    Enroll Student
+                  </Button>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-12">Avatar</TableHead>
+                        <TableHead>Student Code</TableHead>
+                        <TableHead>Student Full Name</TableHead>
+                        <TableHead>Contact Information</TableHead>
+                        <TableHead>Learning Mode</TableHead>
+                        <TableHead>Enrolled Date</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {enrolledStudents
+                        .filter((e) => {
+                          if (!enrolledSearch.trim()) return true;
+                          const q = enrolledSearch.toLowerCase();
+                          const fullName = `${e.student.firstName} ${e.student.lastName}`.toLowerCase();
+                          const code = (e.student.userCode || '').toLowerCase();
+                          const email = (e.student.email || '').toLowerCase();
+                          return fullName.includes(q) || code.includes(q) || email.includes(q);
+                        })
+                        .map((enrollment, idx) => (
+                          <TableRow key={enrollment.enrollmentId || `adm-enr-${idx}`} className="hover:bg-slate-50/75">
+                            <TableCell>
+                              <div className="h-8 w-8 rounded-full overflow-hidden bg-blue-100 flex items-center justify-center text-blue-900 font-bold text-xs shrink-0 border border-blue-200">
+                                {enrollment.student.profileImage ? (
+                                  <img
+                                    src={enrollment.student.profileImage}
+                                    alt={enrollment.student.firstName}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  `${enrollment.student.firstName?.[0] || 'S'}${enrollment.student.lastName?.[0] || ''}`
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell className="font-mono text-xs font-bold text-blue-900">
+                              {enrollment.student.userCode}
+                            </TableCell>
+                            <TableCell>
+                              <span className="text-xs font-semibold text-slate-900">
+                                {enrollment.student.firstName} {enrollment.student.lastName}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <div className="text-[11px] text-slate-600 space-y-0.5">
+                                <div className="flex items-center gap-1">
+                                  <Mail className="h-3 w-3 text-slate-400" />
+                                  <span>{enrollment.student.email}</span>
+                                </div>
+                                {enrollment.student.phoneNumber && (
+                                  <div className="flex items-center gap-1">
+                                    <Phone className="h-3 w-3 text-slate-400" />
+                                    <span>{enrollment.student.phoneNumber}</span>
+                                  </div>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <span
+                                className={`inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold border ${
+                                  enrollment.learningMode === 'physical'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : enrollment.learningMode === 'online'
+                                    ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                    : 'bg-blue-50 text-blue-700 border-blue-200'
+                                }`}
+                              >
+                                {enrollment.learningMode === 'physical'
+                                  ? 'Physical'
+                                  : enrollment.learningMode === 'online'
+                                  ? 'Online'
+                                  : 'Hybrid'}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-xs text-slate-500">
+                              {new Date(enrollment.enrolledAt).toLocaleDateString('en-GB')}
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant={enrollment.status === 'active' ? 'success' : 'secondary'}
+                                className="text-[10px]"
+                              >
+                                {enrollment.status.toUpperCase()}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {enrollment.status === 'active' && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setEnrollmentToCancel(enrollment)}
+                                  className="h-7 text-[11px] text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
+                                >
+                                  <UserX className="h-3.5 w-3.5 mr-1" />
+                                  Unenroll
+                                </Button>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Modal: Assign Teacher */}
           {isAssignModalOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
@@ -999,6 +1273,164 @@ export default function AdminCourseDetailPage() {
                     className="bg-red-600 hover:bg-red-700 text-white text-xs"
                   >
                     Delete Course
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+          {/* Modal: Enroll Student */}
+          {isEnrollModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+              <div className="relative w-full max-w-lg rounded-xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-8">
+                <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
+                  <div className="flex items-center gap-2">
+                    <UserPlus className="h-5 w-5 text-blue-900" />
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Enroll Student into {course.code}
+                    </h3>
+                  </div>
+                  <button
+                    onClick={() => setIsEnrollModalOpen(false)}
+                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <form onSubmit={handleEnrollStudent} className="p-6 space-y-4">
+                  {enrollError && <ErrorMessage message={enrollError} />}
+
+                  {/* Student Search & Selection */}
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Select Student <span className="text-red-500">*</span>
+                    </label>
+                    <div className="mb-2">
+                      <Input
+                        type="text"
+                        placeholder="Search students by name or code..."
+                        value={studentSearchInput}
+                        onChange={(e) => setStudentSearchInput(e.target.value)}
+                        className="text-xs h-8"
+                      />
+                    </div>
+                    <Select
+                      value={selectedStudentId}
+                      onChange={(e) => setSelectedStudentId(e.target.value)}
+                      className="text-xs"
+                      required
+                    >
+                      <option value="">-- Choose Registered Student --</option>
+                      {availableStudents
+                        .filter((s) => {
+                          if (!studentSearchInput.trim()) return true;
+                          const q = studentSearchInput.toLowerCase();
+                          const name = `${s.firstName} ${s.lastName}`.toLowerCase();
+                          const code = (s.userCode || '').toLowerCase();
+                          const email = (s.email || '').toLowerCase();
+                          return name.includes(q) || code.includes(q) || email.includes(q);
+                        })
+                        .map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.userCode || 'STU'} &bull; {s.firstName} {s.lastName} ({s.email})
+                          </option>
+                        ))}
+                    </Select>
+                  </div>
+
+                  {/* Learning Mode */}
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Learning Mode <span className="text-red-500">*</span>
+                    </label>
+                    <Select
+                      value={enrollLearningMode}
+                      onChange={(e) => setEnrollLearningMode(e.target.value as StudentEnrollmentLearningMode)}
+                      className="text-xs"
+                    >
+                      <option value="hybrid">Hybrid (Physical & Online)</option>
+                      <option value="physical">Physical Classroom Only</option>
+                      <option value="online">Online Virtual Only</option>
+                    </Select>
+                  </div>
+
+                  {/* Notes */}
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Enrollment Notes (Optional)
+                    </label>
+                    <Input
+                      type="text"
+                      placeholder="Remarks, scholarship, branch details..."
+                      value={enrollNotes}
+                      onChange={(e) => setEnrollNotes(e.target.value)}
+                      className="text-xs"
+                      maxLength={500}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setIsEnrollModalOpen(false)}
+                      className="text-xs"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={enrollLoading}
+                      className="bg-blue-900 hover:bg-blue-800 text-white text-xs"
+                    >
+                      {enrollLoading ? 'Enrolling...' : 'Confirm Enrollment'}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Modal: Cancel Enrollment Confirmation */}
+          {enrollmentToCancel && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+              <div className="relative w-full max-w-md rounded-xl bg-white shadow-2xl border border-slate-200 p-6 space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 text-red-600">
+                    <AlertTriangle className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Cancel Student Enrollment</h3>
+                    <p className="text-xs text-slate-500">
+                      Are you sure you want to unenroll this student from {course.code}?
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
+                  <p>
+                    <strong className="text-slate-700">Student:</strong>{' '}
+                    {enrollmentToCancel.student.firstName} {enrollmentToCancel.student.lastName} (
+                    {enrollmentToCancel.student.userCode})
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setEnrollmentToCancel(null)}
+                    className="text-xs"
+                  >
+                    Keep Enrolled
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={cancelLoading}
+                    onClick={handleCancelEnrollment}
+                    className="text-xs bg-red-600 hover:bg-red-700 text-white"
+                  >
+                    {cancelLoading ? 'Cancelling...' : 'Confirm Unenroll'}
                   </Button>
                 </div>
               </div>

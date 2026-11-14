@@ -108,14 +108,20 @@ function CenterManagerDashboardContent() {
       subtitle="Overseeing physical branch classrooms, weekend batches, counter collections, room allocations, and online session timetables."
       action={
         <div className="flex items-center gap-2">
+          <Link href="/center-manager/payments">
+            <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs gap-1.5 shadow-sm">
+              <CreditCard className="h-3.5 w-3.5" />
+              Tuition & Payments
+            </Button>
+          </Link>
           <Link href="/center-manager/classes">
-            <Button size="sm" className="bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5 shadow-sm">
+            <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-200">
               <Video className="h-3.5 w-3.5" />
               Online Timetable
             </Button>
           </Link>
           <Link href="/center-manager/students">
-            <Button variant="outline" size="sm" className="text-xs gap-1.5">
+            <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-200">
               <Users className="h-3.5 w-3.5" />
               Branch Students
             </Button>

@@ -326,4 +326,59 @@ export interface ZoomIntegrationStatus {
   status: 'CONNECTED' | 'PARTIALLY_CONFIGURED' | 'NOT_CONFIGURED';
 }
 
+// ==========================================
+// COURSE ENROLLMENTS
+// ==========================================
+
+export type EnrollmentStatus = 'active' | 'completed' | 'suspended' | 'cancelled';
+export type StudentEnrollmentLearningMode = 'physical' | 'online' | 'hybrid';
+
+export interface EnrolledStudentItem {
+  enrollmentId: string;
+  enrolledAt: string;
+  status: EnrollmentStatus;
+  learningMode: StudentEnrollmentLearningMode;
+  notes?: string;
+  student: {
+    studentRecordId: string;
+    userId: string;
+    userCode: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phoneNumber?: string;
+    profileImage?: string;
+    status: string;
+  };
+  enrolledBy?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    userCode?: string;
+  };
+}
+
+export interface CourseEnrolledStudentsResponse {
+  course: {
+    id: string;
+    title: string;
+    code: string;
+    deliveryMode: string;
+    feeLKR: number;
+  };
+  enrollments: EnrolledStudentItem[];
+  totalEnrolled: number;
+}
+
+export interface MyEnrolledCourseItem {
+  enrollment: {
+    id: string;
+    status: EnrollmentStatus;
+    learningMode: StudentEnrollmentLearningMode;
+    enrolledAt: string;
+  };
+  course: Course;
+}
+
+
 

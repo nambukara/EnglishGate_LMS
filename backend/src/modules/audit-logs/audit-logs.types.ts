@@ -22,7 +22,9 @@ export type AuditAction =
   | 'ZOOM_RECORDING_PUBLISHED'
   | 'ZOOM_RECORDING_ACCESSED'
   | 'ZOOM_WEBHOOK_PROCESSED'
-  | 'ADMIN_ACTION';
+  | 'ADMIN_ACTION'
+  | 'ENROLLMENT_CREATED'
+  | 'ENROLLMENT_CANCELLED';
 
 export interface CreateAuditLogParams {
   actorId?: string;

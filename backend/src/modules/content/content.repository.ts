@@ -128,6 +128,24 @@ export class MaterialRepository extends BaseRepository<IMaterialDocument> {
       .exec();
   }
 
+  public async findByModuleId(
+    moduleId: string,
+    onlyPublished = false
+  ): Promise<IMaterialDocument[]> {
+    if (this.model.db.readyState !== 1) return [];
+    const filter: Record<string, any> = {
+      moduleId: new mongoose.Types.ObjectId(moduleId),
+    };
+    if (onlyPublished) {
+      filter.status = 'PUBLISHED';
+    }
+    return this.model
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .populate('uploadedBy', 'firstName lastName userCode')
+      .exec();
+  }
+
   public async findByCourseId(courseId: string): Promise<IMaterialDocument[]> {
     if (this.model.db.readyState !== 1) return [];
     return this.model
@@ -149,6 +167,15 @@ export class ExternalResourceRepository extends BaseRepository<IExternalResource
     if (this.model.db.readyState !== 1) return [];
     return this.model
       .find({ lessonId: new mongoose.Types.ObjectId(lessonId) })
+      .sort({ createdAt: -1 })
+      .populate('createdBy', 'firstName lastName userCode')
+      .exec();
+  }
+
+  public async findByModuleId(moduleId: string): Promise<IExternalResourceDocument[]> {
+    if (this.model.db.readyState !== 1) return [];
+    return this.model
+      .find({ moduleId: new mongoose.Types.ObjectId(moduleId) })
       .sort({ createdAt: -1 })
       .populate('createdBy', 'firstName lastName userCode')
       .exec();

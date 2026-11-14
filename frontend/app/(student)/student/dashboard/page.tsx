@@ -23,6 +23,7 @@ import {
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { useAuth } from '@/hooks/use-auth';
 import { coursesApi } from '@/services/courses';
+import { enrollmentsApi } from '@/services/enrollments';
 import { zoomService } from '@/services/zoom';
 import { paymentsApi, PaymentRecord } from '@/services/payments';
 import { Course, ZoomMeeting } from '@/types';
@@ -39,13 +40,16 @@ function StudentDashboardContent() {
     async function loadStudentData() {
       setLoading(true);
       try {
-        const [coursesRes, meetingsRes, paymentsRes] = await Promise.allSettled([
+        const [enrolledRes, coursesRes, meetingsRes, paymentsRes] = await Promise.allSettled([
+          enrollmentsApi.getMyEnrolledCourses(),
           coursesApi.getCourses(),
           zoomService.getMeetings(),
           paymentsApi.getPayments(),
         ]);
 
-        if (coursesRes.status === 'fulfilled' && coursesRes.value?.data) {
+        if (enrolledRes.status === 'fulfilled' && enrolledRes.value?.data && enrolledRes.value.data.length > 0) {
+          setCourses(enrolledRes.value.data.map((item) => item.course));
+        } else if (coursesRes.status === 'fulfilled' && coursesRes.value?.data) {
           setCourses(coursesRes.value.data);
         }
         if (meetingsRes.status === 'fulfilled' && meetingsRes.value) {
