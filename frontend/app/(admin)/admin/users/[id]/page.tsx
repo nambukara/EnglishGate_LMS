@@ -49,6 +49,7 @@ export default function AdminUserDetailPage() {
 
   // Edit form state
   const [formData, setFormData] = useState<UpdateUserPayload>({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -109,6 +110,98 @@ export default function AdminUserDetailPage() {
     }
   };
 
+  const handleFieldChange = (field: keyof UpdateUserPayload, value: any) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+  };
+
+  const handleStudentProfileChange = (subField: string, value: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      studentProfile: {
+        ...prev.studentProfile,
+        [subField]: value,
+      },
+    }));
+    if (fieldErrors[subField]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[subField];
+        return next;
+      });
+    }
+  };
+
+  const validateForm = (): boolean => {
+    const errors: Record<string, string> = {};
+
+    if (!formData.firstName?.trim()) {
+      errors.firstName = 'First name is required.';
+    } else if (formData.firstName.trim().length < 2) {
+      errors.firstName = 'First name must be at least 2 characters.';
+    }
+
+    if (!formData.lastName?.trim()) {
+      errors.lastName = 'Last name is required.';
+    } else if (formData.lastName.trim().length < 2) {
+      errors.lastName = 'Last name must be at least 2 characters.';
+    }
+
+    if (!formData.email?.trim()) {
+      errors.email = 'Email address is required.';
+    } else if (!/^\S+@\S+\.\S+$/.test(formData.email.trim())) {
+      errors.email = 'Please provide a valid email address (e.g. name@example.com).';
+    }
+
+    const cleanPhone = (formData.phoneNumber || '').trim().replace(/[\s\-()]/g, '');
+    const isSLPhone = /^(?:(?:\+94|0094|94)?7[0-9]{8}|07[0-9]{8}|(?:\+94|0094|94)?(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7}|0(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7})$/.test(cleanPhone);
+    if (!cleanPhone) {
+      errors.phoneNumber = 'Mobile phone number is required.';
+    } else if (!isSLPhone && cleanPhone.length < 9) {
+      errors.phoneNumber = 'Please enter a valid Sri Lankan mobile number (e.g. 077 123 4567).';
+    }
+
+    if (!formData.role) {
+      errors.role = 'System role is required.';
+    }
+
+    if (!formData.status) {
+      errors.status = 'Account status is required.';
+    }
+
+    if (formData.birthday) {
+      const bDate = new Date(formData.birthday);
+      if (isNaN(bDate.getTime()) || bDate >= new Date()) {
+        errors.birthday = 'Please select a valid date of birth in the past.';
+      }
+    }
+
+    if (formData.role === 'STUDENT' && formData.birthday && isUnder18(formData.birthday)) {
+      if (!formData.studentProfile?.parentName?.trim()) {
+        errors.parentName = 'Parent or guardian name is required for minor students under 18 years.';
+      } else if (formData.studentProfile.parentName.trim().length < 2) {
+        errors.parentName = 'Parent name must be at least 2 characters.';
+      }
+
+      const cleanParentPhone = (formData.studentProfile?.parentPhone || '').trim().replace(/[\s\-()]/g, '');
+      const isSLParentPhone = /^(?:(?:\+94|0094|94)?7[0-9]{8}|07[0-9]{8}|(?:\+94|0094|94)?(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7}|0(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7})$/.test(cleanParentPhone);
+      if (!cleanParentPhone) {
+        errors.parentPhone = 'Parent contact number is required for students under 18 years.';
+      } else if (!isSLParentPhone && cleanParentPhone.length < 9) {
+        errors.parentPhone = 'Please provide a valid Sri Lankan contact number for parent (e.g. 077 123 4567).';
+      }
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleUpdateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
@@ -117,34 +210,9 @@ export default function AdminUserDetailPage() {
     setSuccessMsg(null);
 
     // Validation
-    if (!formData.firstName?.trim() || formData.firstName.trim().length < 2) {
-      setFormError('First name must be at least 2 characters.');
+    if (!validateForm()) {
+      setFormError('Please review and correct the highlighted fields before saving.');
       return;
-    }
-    if (!formData.lastName?.trim() || formData.lastName.trim().length < 2) {
-      setFormError('Last name must be at least 2 characters.');
-      return;
-    }
-    if (!formData.email?.trim() || !/^\S+@\S+\.\S+$/.test(formData.email.trim())) {
-      setFormError('Please provide a valid email address.');
-      return;
-    }
-    const cleanPhone = (formData.phoneNumber || '').trim().replace(/[\s\-()]/g, '');
-    if (!cleanPhone || cleanPhone.length < 9) {
-      setFormError('Please provide a valid Sri Lankan mobile number (e.g. 0771234567).');
-      return;
-    }
-
-    if (formData.role === 'STUDENT' && formData.birthday && isUnder18(formData.birthday)) {
-      if (!formData.studentProfile?.parentName?.trim() || formData.studentProfile.parentName.trim().length < 2) {
-        setFormError('Parent / Guardian Name is required for students under 18 years of age.');
-        return;
-      }
-      const parentPhoneClean = (formData.studentProfile?.parentPhone || '').trim().replace(/[\s\-()]/g, '');
-      if (!parentPhoneClean || parentPhoneClean.length < 9) {
-        setFormError('A valid Sri Lankan Parent Contact Number is required for students under 18.');
-        return;
-      }
     }
 
     setSubmitting(true);
@@ -609,42 +677,58 @@ export default function AdminUserDetailPage() {
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-slate-700">First Name *</label>
+                        <label className="text-xs font-bold text-slate-700">
+                          First Name <span className="text-rose-500 font-bold ml-1">*</span>
+                        </label>
                         <Input
                           value={formData.firstName || ''}
-                          onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                          onChange={(e) => handleFieldChange('firstName', e.target.value)}
                           required
+                          error={fieldErrors.firstName}
+                          placeholder="e.g. Ruwan"
                           className="text-xs h-10"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-slate-700">Last Name *</label>
+                        <label className="text-xs font-bold text-slate-700">
+                          Last Name <span className="text-rose-500 font-bold ml-1">*</span>
+                        </label>
                         <Input
                           value={formData.lastName || ''}
-                          onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                          onChange={(e) => handleFieldChange('lastName', e.target.value)}
                           required
+                          error={fieldErrors.lastName}
+                          placeholder="e.g. Fernando"
                           className="text-xs h-10"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-slate-700">Email Address *</label>
+                        <label className="text-xs font-bold text-slate-700">
+                          Email Address <span className="text-rose-500 font-bold ml-1">*</span>
+                        </label>
                         <Input
                           type="email"
                           value={formData.email || ''}
-                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                          onChange={(e) => handleFieldChange('email', e.target.value)}
                           required
+                          error={fieldErrors.email}
+                          placeholder="ruwan.fernando@example.com"
                           className="text-xs h-10 font-mono"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-slate-700">Mobile Phone (Sri Lanka) *</label>
+                        <label className="text-xs font-bold text-slate-700">
+                          Mobile Phone (Sri Lanka) <span className="text-rose-500 font-bold ml-1">*</span>
+                        </label>
                         <Input
                           value={formData.phoneNumber || ''}
-                          onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
+                          onChange={(e) => handleFieldChange('phoneNumber', e.target.value)}
                           required
+                          error={fieldErrors.phoneNumber}
+                          placeholder="0771234567"
                           className="text-xs h-10 font-mono"
                         />
                       </div>
@@ -658,35 +742,51 @@ export default function AdminUserDetailPage() {
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-slate-700">System Role *</label>
+                        <label className="text-xs font-bold text-slate-700">
+                          System Role <span className="text-rose-500 font-bold ml-1">*</span>
+                        </label>
                         <select
                           value={formData.role || 'STUDENT'}
-                          onChange={(e) =>
-                            setFormData({ ...formData, role: e.target.value as UserRole })
-                          }
-                          className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900"
+                          onChange={(e) => handleFieldChange('role', e.target.value as UserRole)}
+                          className={`flex h-10 w-full rounded-md border bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900 ${
+                            fieldErrors.role ? 'border-rose-400 ring-2 ring-rose-500/20' : 'border-slate-300'
+                          }`}
                         >
                           <option value="STUDENT">STUDENT</option>
                           <option value="TEACHER">TEACHER</option>
                           <option value="CENTER_MANAGER">CENTER_MANAGER</option>
                           <option value="ADMIN">ADMIN</option>
                         </select>
+                        {fieldErrors.role && (
+                          <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-1">
+                            <AlertCircle className="h-3 w-3 shrink-0" />
+                            <span>{fieldErrors.role}</span>
+                          </p>
+                        )}
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-slate-700">Account Status *</label>
+                        <label className="text-xs font-bold text-slate-700">
+                          Account Status <span className="text-rose-500 font-bold ml-1">*</span>
+                        </label>
                         <select
                           value={formData.status || 'ACTIVE'}
-                          onChange={(e) =>
-                            setFormData({ ...formData, status: e.target.value as AccountStatus })
-                          }
-                          className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900"
+                          onChange={(e) => handleFieldChange('status', e.target.value as AccountStatus)}
+                          className={`flex h-10 w-full rounded-md border bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900 ${
+                            fieldErrors.status ? 'border-rose-400 ring-2 ring-rose-500/20' : 'border-slate-300'
+                          }`}
                         >
                           <option value="ACTIVE">ACTIVE</option>
                           <option value="INACTIVE">INACTIVE</option>
                           <option value="SUSPENDED">SUSPENDED</option>
                           <option value="PENDING_VERIFICATION">PENDING_VERIFICATION</option>
                         </select>
+                        {fieldErrors.status && (
+                          <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-1">
+                            <AlertCircle className="h-3 w-3 shrink-0" />
+                            <span>{fieldErrors.status}</span>
+                          </p>
+                        )}
                       </div>
 
                       <div className="space-y-1.5">
@@ -694,10 +794,7 @@ export default function AdminUserDetailPage() {
                         <select
                           value={formData.gender || ''}
                           onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              gender: (e.target.value as Gender) || undefined,
-                            })
+                            handleFieldChange('gender', (e.target.value as Gender) || undefined)
                           }
                           className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900"
                         >
@@ -721,7 +818,8 @@ export default function AdminUserDetailPage() {
                           type="date"
                           max={new Date().toISOString().split('T')[0]}
                           value={formData.birthday || ''}
-                          onChange={(e) => setFormData({ ...formData, birthday: e.target.value })}
+                          onChange={(e) => handleFieldChange('birthday', e.target.value)}
+                          error={fieldErrors.birthday}
                           className="text-xs h-10"
                         />
                         {formData.birthday && isUnder18(formData.birthday) && (
@@ -752,13 +850,7 @@ export default function AdminUserDetailPage() {
                           <Input
                             value={formData.studentProfile?.isidNumber || ''}
                             onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                studentProfile: {
-                                  ...formData.studentProfile,
-                                  isidNumber: e.target.value,
-                                },
-                              })
+                              handleStudentProfileChange('isidNumber', e.target.value)
                             }
                             placeholder="e.g. ISID-2026-001"
                             className="text-xs h-10 font-mono"
@@ -767,42 +859,32 @@ export default function AdminUserDetailPage() {
 
                         <div className="space-y-1.5">
                           <label className="text-xs font-bold text-slate-700">
-                            Parent / Guardian Name {formData.birthday && isUnder18(formData.birthday) && <span className="text-red-600">*</span>}
+                            Parent / Guardian Name {formData.birthday && isUnder18(formData.birthday) && <span className="text-rose-500 font-bold ml-1">*</span>}
                           </label>
                           <Input
                             value={formData.studentProfile?.parentName || ''}
                             onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                studentProfile: {
-                                  ...formData.studentProfile,
-                                  parentName: e.target.value,
-                                },
-                              })
+                              handleStudentProfileChange('parentName', e.target.value)
                             }
                             placeholder="e.g. Sunil Perera"
                             required={Boolean(formData.birthday && isUnder18(formData.birthday))}
+                            error={fieldErrors.parentName}
                             className="text-xs h-10"
                           />
                         </div>
 
                         <div className="space-y-1.5">
                           <label className="text-xs font-bold text-slate-700">
-                            Parent Contact Number {formData.birthday && isUnder18(formData.birthday) && <span className="text-red-600">*</span>}
+                            Parent Contact Number {formData.birthday && isUnder18(formData.birthday) && <span className="text-rose-500 font-bold ml-1">*</span>}
                           </label>
                           <Input
                             value={formData.studentProfile?.parentPhone || ''}
                             onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                studentProfile: {
-                                  ...formData.studentProfile,
-                                  parentPhone: e.target.value,
-                                },
-                              })
+                              handleStudentProfileChange('parentPhone', e.target.value)
                             }
                             placeholder="0771234567"
                             required={Boolean(formData.birthday && isUnder18(formData.birthday))}
+                            error={fieldErrors.parentPhone}
                             className="text-xs h-10 font-mono"
                           />
                         </div>

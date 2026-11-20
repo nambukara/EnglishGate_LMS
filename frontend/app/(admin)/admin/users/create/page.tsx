@@ -40,14 +40,100 @@ function CreateUserContent() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [success, setSuccess] = useState(false);
   const [createdCode, setCreatedCode] = useState<string | null>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value,
+      [name]: value,
     }));
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
+    }
+  };
+
+  const validateForm = (): boolean => {
+    const errors: Record<string, string> = {};
+
+    if (!formData.firstName.trim()) {
+      errors.firstName = 'First name is required.';
+    } else if (formData.firstName.trim().length < 2) {
+      errors.firstName = 'First name must be at least 2 characters.';
+    }
+
+    if (!formData.lastName.trim()) {
+      errors.lastName = 'Last name is required.';
+    } else if (formData.lastName.trim().length < 2) {
+      errors.lastName = 'Last name must be at least 2 characters.';
+    }
+
+    if (!formData.email.trim()) {
+      errors.email = 'Email address is required.';
+    } else if (!/^\S+@\S+\.\S+$/.test(formData.email.trim())) {
+      errors.email = 'Please provide a valid email address (e.g. name@example.com).';
+    }
+
+    const cleanPhone = formData.phoneNumber.trim().replace(/[\s\-()]/g, '');
+    const isSLPhone = /^(?:(?:\+94|0094|94)?7[0-9]{8}|07[0-9]{8}|(?:\+94|0094|94)?(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7}|0(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7})$/.test(cleanPhone);
+    if (!cleanPhone) {
+      errors.phoneNumber = 'Mobile phone number is required.';
+    } else if (!isSLPhone && cleanPhone.length < 9) {
+      errors.phoneNumber = 'Please enter a valid Sri Lankan mobile number (e.g. 077 123 4567).';
+    }
+
+    if (!formData.password) {
+      errors.password = 'Initial password is required.';
+    } else if (formData.password.length < 8) {
+      errors.password = 'Password must be at least 8 characters long.';
+    } else if (
+      !/[A-Z]/.test(formData.password) ||
+      !/[a-z]/.test(formData.password) ||
+      !/\d/.test(formData.password) ||
+      !/[!@#$%^&*(),.?":{}|<>]/.test(formData.password)
+    ) {
+      errors.password =
+        'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character (!@#$%^&*).';
+    }
+
+    if (formData.birthday) {
+      const bDate = new Date(formData.birthday);
+      if (isNaN(bDate.getTime()) || bDate >= new Date()) {
+        errors.birthday = 'Please select a valid date of birth in the past.';
+      }
+    }
+
+    if (role === 'STUDENT') {
+      if (!formData.isidNumber.trim()) {
+        errors.isidNumber = 'ISID Number is required for student registration.';
+      }
+
+      const calculatedAge = calculateAge(formData.birthday);
+      if (calculatedAge !== null && calculatedAge < 18) {
+        if (!formData.parentName.trim()) {
+          errors.parentName = 'Parent or guardian full name is required for minor students under 18.';
+        } else if (formData.parentName.trim().length < 2) {
+          errors.parentName = 'Parent name must be at least 2 characters.';
+        }
+
+        const cleanParentPhone = formData.parentPhone.trim().replace(/[\s\-()]/g, '');
+        const isSLParentPhone = /^(?:(?:\+94|0094|94)?7[0-9]{8}|07[0-9]{8}|(?:\+94|0094|94)?(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7}|0(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7})$/.test(cleanParentPhone);
+        if (!cleanParentPhone) {
+          errors.parentPhone = 'Parent contact number is required for students under 18.';
+        } else if (!isSLParentPhone && cleanParentPhone.length < 9) {
+          errors.parentPhone = 'Please provide a valid Sri Lankan contact number for parent (e.g. 077 123 4567).';
+        }
+      }
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -55,64 +141,9 @@ function CreateUserContent() {
     setError(null);
 
     // Client-side validations with meaningful error messages
-    if (!formData.firstName.trim() || formData.firstName.trim().length < 2) {
-      setError('First name must be at least 2 characters.');
+    if (!validateForm()) {
+      setError('Please review and correct the highlighted fields before submitting.');
       return;
-    }
-    if (!formData.lastName.trim() || formData.lastName.trim().length < 2) {
-      setError('Last name must be at least 2 characters.');
-      return;
-    }
-    if (!formData.email.trim() || !/^\S+@\S+\.\S+$/.test(formData.email.trim())) {
-      setError('Please provide a valid email address (e.g., name@example.com).');
-      return;
-    }
-    const cleanPhone = formData.phoneNumber.trim().replace(/[\s\-()]/g, '');
-    if (!cleanPhone || cleanPhone.length < 9) {
-      setError('Please provide a valid Sri Lankan mobile number (e.g. 0771234567 or +94771234567).');
-      return;
-    }
-    if (!formData.password || formData.password.length < 8) {
-      setError('Password must be at least 8 characters long.');
-      return;
-    }
-    if (
-      !/[A-Z]/.test(formData.password) ||
-      !/[a-z]/.test(formData.password) ||
-      !/\d/.test(formData.password) ||
-      !/[!@#$%^&*(),.?":{}|<>]/.test(formData.password)
-    ) {
-      setError(
-        'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character (!@#$%^&*).'
-      );
-      return;
-    }
-    if (role === 'STUDENT' && !formData.isidNumber.trim()) {
-      setError('ISID Number is required for student registration.');
-      return;
-    }
-
-    if (formData.birthday) {
-      const bDate = new Date(formData.birthday);
-      if (isNaN(bDate.getTime()) || bDate >= new Date()) {
-        setError('Please select a valid date of birth in the past.');
-        return;
-      }
-    }
-
-    const calculatedAge = calculateAge(formData.birthday);
-    const isStudentUnder18 = role === 'STUDENT' && calculatedAge !== null && calculatedAge < 18;
-
-    if (isStudentUnder18) {
-      if (!formData.parentName.trim() || formData.parentName.trim().length < 2) {
-        setError('Parent or Guardian Full Name is required for students under 18 years of age.');
-        return;
-      }
-      const cleanParentPhone = formData.parentPhone.trim().replace(/[\s\-()]/g, '');
-      if (!cleanParentPhone || cleanParentPhone.length < 9) {
-        setError('Please provide a valid contact number for the parent or guardian.');
-        return;
-      }
     }
 
     setLoading(true);
@@ -207,9 +238,20 @@ function CreateUserContent() {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <Select
-                  label="Institute Account Role"
+                  label="Institute Account Role *"
                   value={role}
-                  onChange={(e) => setRole(e.target.value as UserRole)}
+                  onChange={(e) => {
+                    setRole(e.target.value as UserRole);
+                    if (fieldErrors.role) {
+                      setFieldErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.role;
+                        return next;
+                      });
+                    }
+                  }}
+                  error={fieldErrors.role}
+                  required
                   options={[
                     { value: 'TEACHER', label: 'Faculty Teacher' },
                     { value: 'CENTER_MANAGER', label: 'Center Branch Manager' },
@@ -225,50 +267,56 @@ function CreateUserContent() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <Input
-                    label="First Name"
+                    label="First Name *"
                     name="firstName"
                     value={formData.firstName}
                     onChange={handleChange}
                     placeholder="e.g. Ruwan"
+                    error={fieldErrors.firstName}
                     required
                   />
                   <Input
-                    label="Last Name"
+                    label="Last Name *"
                     name="lastName"
                     value={formData.lastName}
                     onChange={handleChange}
                     placeholder="e.g. Fernando"
+                    error={fieldErrors.lastName}
                     required
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <Input
-                    label="Email Address"
+                    label="Email Address *"
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
                     placeholder="ruwan.fernando@englishgate.lk"
+                    error={fieldErrors.email}
                     required
                   />
                   <Input
-                    label="Mobile Number (SL)"
+                    label="Mobile Number (SL) *"
                     name="phoneNumber"
                     value={formData.phoneNumber}
                     onChange={handleChange}
                     placeholder="0771234567"
-                    helperText="e.g. 077 123 4567"
+                    helperText="Sri Lankan format (e.g. 077 123 4567)"
+                    error={fieldErrors.phoneNumber}
                     required
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <Select
-                    label="Gender"
+                    label="Gender *"
                     name="gender"
                     value={formData.gender}
                     onChange={handleChange}
+                    error={fieldErrors.gender}
+                    required
                     options={[
                       { value: 'MALE', label: 'Male' },
                       { value: 'FEMALE', label: 'Female' },
@@ -276,13 +324,14 @@ function CreateUserContent() {
                     ]}
                   />
                   <Input
-                    label="Initial Password"
+                    label="Initial Password *"
                     type="password"
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
                     placeholder="••••••••"
                     helperText="Min. 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 symbol"
+                    error={fieldErrors.password}
                     required
                   />
                 </div>
@@ -290,7 +339,9 @@ function CreateUserContent() {
                 {/* Birthday Field with Live Age Indicator */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-slate-700">Date of Birth (Birthday)</label>
+                    <label className="text-xs font-semibold text-slate-700 tracking-tight">
+                      Date of Birth (Birthday)
+                    </label>
                     {calculateAge(formData.birthday) !== null && (
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
@@ -310,6 +361,7 @@ function CreateUserContent() {
                     name="birthday"
                     value={formData.birthday}
                     onChange={handleChange}
+                    error={fieldErrors.birthday}
                   />
                 </div>
 
@@ -350,11 +402,12 @@ function CreateUserContent() {
                       )}
                     </div>
                     <Input
-                      label="ISID Number"
+                      label="ISID Number *"
                       name="isidNumber"
                       value={formData.isidNumber}
                       onChange={handleChange}
                       placeholder="e.g. ISID-2026-001"
+                      error={fieldErrors.isidNumber}
                       required
                     />
 
@@ -365,7 +418,7 @@ function CreateUserContent() {
                       <div className="space-y-0.5">
                         <label className="text-xs font-bold text-slate-800 flex items-center gap-1">
                           <span>Parent / Guardian Information</span>
-                          {isUnder18(formData.birthday) && <span className="text-red-500 font-bold">* (Mandatory for &lt; 18)</span>}
+                          {isUnder18(formData.birthday) && <span className="text-rose-500 font-bold">* (Mandatory for &lt; 18)</span>}
                         </label>
                         <p className="text-[11px] text-slate-500">
                           {isUnder18(formData.birthday)
@@ -381,6 +434,7 @@ function CreateUserContent() {
                           value={formData.parentName}
                           onChange={handleChange}
                           placeholder="e.g. Nimal Perera"
+                          error={fieldErrors.parentName}
                           required={isUnder18(formData.birthday)}
                         />
                         <Input
@@ -389,7 +443,8 @@ function CreateUserContent() {
                           value={formData.parentPhone}
                           onChange={handleChange}
                           placeholder="0771234567"
-                          helperText="Sri Lankan mobile format"
+                          helperText="Sri Lankan mobile format (e.g. 077 123 4567)"
+                          error={fieldErrors.parentPhone}
                           required={isUnder18(formData.birthday)}
                         />
                       </div>

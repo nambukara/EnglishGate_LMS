@@ -11,12 +11,15 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type = 'text', label, error, helperText, rightElement, id, ...props }, ref) => {
     const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+    const isRequired = Boolean(props.required || (label && label.includes('*')));
+    const displayLabel = label ? label.replace(/\s*\*+\s*$/, '').trim() : '';
 
     return (
       <div className="w-full space-y-1.5">
         {label && (
           <label htmlFor={inputId} className="block text-xs font-semibold text-slate-700 tracking-tight">
-            {label}
+            {displayLabel}
+            {isRequired && <span className="text-rose-500 font-bold ml-1">*</span>}
           </label>
         )}
         <div className="relative">

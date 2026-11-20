@@ -83,6 +83,7 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
   const [editFormData, setEditFormData] = useState<UpdateUserPayload>({});
   const [editSubmitting, setEditSubmitting] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [editFieldErrors, setEditFieldErrors] = useState<Record<string, string>>({});
 
   // User ID Card Modal State
   const [cardModalUser, setCardModalUser] = useState<User | null>(null);
@@ -156,6 +157,7 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
   // Open Edit User Modal
   const handleOpenEditModal = async (u: User) => {
     setEditError(null);
+    setEditFieldErrors({});
     setEditingUser(u);
 
     // Initial prefill
@@ -194,10 +196,110 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
     });
   };
 
+  // Helper to update edit form data and automatically clear field-level error
+  const handleEditFieldChange = (field: string, value: any) => {
+    setEditFormData((prev) => ({ ...prev, [field]: value }));
+    if (editFieldErrors[field]) {
+      setEditFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+  };
+
+  const handleEditStudentProfileChange = (field: string, value: any) => {
+    setEditFormData((prev) => ({
+      ...prev,
+      studentProfile: {
+        ...prev.studentProfile,
+        [field]: value,
+      },
+    }));
+    if (editFieldErrors[field]) {
+      setEditFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+  };
+
+  // Form Validation with user friendly messages
+  const validateEditForm = (): boolean => {
+    const errors: Record<string, string> = {};
+
+    if (!editFormData.firstName?.trim()) {
+      errors.firstName = 'First name is required.';
+    } else if (editFormData.firstName.trim().length < 2) {
+      errors.firstName = 'First name must be at least 2 characters.';
+    }
+
+    if (!editFormData.lastName?.trim()) {
+      errors.lastName = 'Last name is required.';
+    } else if (editFormData.lastName.trim().length < 2) {
+      errors.lastName = 'Last name must be at least 2 characters.';
+    }
+
+    if (!editFormData.email?.trim()) {
+      errors.email = 'Email address is required.';
+    } else if (!/^\S+@\S+\.\S+$/.test(editFormData.email.trim())) {
+      errors.email = 'Please provide a valid email address (e.g. name@example.com).';
+    }
+
+    const cleanPhone = (editFormData.phoneNumber || '').trim().replace(/[\s\-()]/g, '');
+    const isSLPhone = /^(?:(?:\+94|0094|94)?7[0-9]{8}|07[0-9]{8}|(?:\+94|0094|94)?(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7}|0(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7})$/.test(cleanPhone);
+    if (!cleanPhone) {
+      errors.phoneNumber = 'Mobile phone number is required.';
+    } else if (!isSLPhone && cleanPhone.length < 9) {
+      errors.phoneNumber = 'Please enter a valid Sri Lankan mobile number (e.g. 077 123 4567).';
+    }
+
+    if (!editFormData.role) {
+      errors.role = 'System role is required.';
+    }
+
+    if (!editFormData.status) {
+      errors.status = 'Account status is required.';
+    }
+
+    if (editFormData.birthday) {
+      const bDate = new Date(editFormData.birthday);
+      if (isNaN(bDate.getTime()) || bDate >= new Date()) {
+        errors.birthday = 'Please select a valid date of birth in the past.';
+      }
+    }
+
+    // Under-18 Student requirements
+    if (editFormData.role === 'STUDENT' && editFormData.birthday && isUnder18(editFormData.birthday)) {
+      if (!editFormData.studentProfile?.parentName?.trim()) {
+        errors.parentName = 'Parent or guardian name is required for minor students under 18 years.';
+      } else if (editFormData.studentProfile.parentName.trim().length < 2) {
+        errors.parentName = 'Parent name must be at least 2 characters.';
+      }
+
+      const cleanParentPhone = (editFormData.studentProfile?.parentPhone || '').trim().replace(/[\s\-()]/g, '');
+      const isSLParentPhone = /^(?:(?:\+94|0094|94)?7[0-9]{8}|07[0-9]{8}|(?:\+94|0094|94)?(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7}|0(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7})$/.test(cleanParentPhone);
+      if (!cleanParentPhone) {
+        errors.parentPhone = 'Parent contact number is required for students under 18 years.';
+      } else if (!isSLParentPhone && cleanParentPhone.length < 9) {
+        errors.parentPhone = 'Please provide a valid Sri Lankan contact number for parent (e.g. 077 123 4567).';
+      }
+    }
+
+    setEditFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   // Handle Edit User Form Submission
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingUser) return;
+
+    if (!validateEditForm()) {
+      setEditError('Please review and correct the highlighted fields before saving.');
+      return;
+    }
 
     setEditSubmitting(true);
     setEditError(null);
@@ -919,45 +1021,89 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700">First Name *</label>
+                      <label className="text-xs font-bold text-slate-700">
+                        First Name <span className="text-rose-500 font-bold ml-1">*</span>
+                      </label>
                       <Input
                         value={editFormData.firstName || ''}
-                        onChange={(e) => setEditFormData({ ...editFormData, firstName: e.target.value })}
-                        required
-                        className="text-xs h-10"
+                        onChange={(e) => handleEditFieldChange('firstName', e.target.value)}
+                        className={`text-xs h-10 ${
+                          editFieldErrors.firstName
+                            ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/20'
+                            : ''
+                        }`}
                       />
+                      {editFieldErrors.firstName && (
+                        <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3 shrink-0" />
+                          <span>{editFieldErrors.firstName}</span>
+                        </p>
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700">Last Name *</label>
+                      <label className="text-xs font-bold text-slate-700">
+                        Last Name <span className="text-rose-500 font-bold ml-1">*</span>
+                      </label>
                       <Input
                         value={editFormData.lastName || ''}
-                        onChange={(e) => setEditFormData({ ...editFormData, lastName: e.target.value })}
-                        required
-                        className="text-xs h-10"
+                        onChange={(e) => handleEditFieldChange('lastName', e.target.value)}
+                        className={`text-xs h-10 ${
+                          editFieldErrors.lastName
+                            ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/20'
+                            : ''
+                        }`}
                       />
+                      {editFieldErrors.lastName && (
+                        <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3 shrink-0" />
+                          <span>{editFieldErrors.lastName}</span>
+                        </p>
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700">Email Address *</label>
+                      <label className="text-xs font-bold text-slate-700">
+                        Email Address <span className="text-rose-500 font-bold ml-1">*</span>
+                      </label>
                       <Input
                         type="email"
                         value={editFormData.email || ''}
-                        onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
-                        required
-                        className="text-xs h-10 font-mono"
+                        onChange={(e) => handleEditFieldChange('email', e.target.value)}
+                        className={`text-xs h-10 font-mono ${
+                          editFieldErrors.email
+                            ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/20'
+                            : ''
+                        }`}
                       />
+                      {editFieldErrors.email && (
+                        <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3 shrink-0" />
+                          <span>{editFieldErrors.email}</span>
+                        </p>
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700">Mobile Phone (Sri Lanka) *</label>
+                      <label className="text-xs font-bold text-slate-700">
+                        Mobile Phone (Sri Lanka) <span className="text-rose-500 font-bold ml-1">*</span>
+                      </label>
                       <Input
                         value={editFormData.phoneNumber || ''}
-                        onChange={(e) => setEditFormData({ ...editFormData, phoneNumber: e.target.value })}
-                        required
+                        onChange={(e) => handleEditFieldChange('phoneNumber', e.target.value)}
                         placeholder="0771234567"
-                        className="text-xs h-10 font-mono"
+                        className={`text-xs h-10 font-mono ${
+                          editFieldErrors.phoneNumber
+                            ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/20'
+                            : ''
+                        }`}
                       />
+                      {editFieldErrors.phoneNumber && (
+                        <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3 shrink-0" />
+                          <span>{editFieldErrors.phoneNumber}</span>
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -969,35 +1115,51 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700">System Role *</label>
+                      <label className="text-xs font-bold text-slate-700">
+                        System Role <span className="text-rose-500 font-bold ml-1">*</span>
+                      </label>
                       <select
                         value={editFormData.role || 'STUDENT'}
-                        onChange={(e) =>
-                          setEditFormData({ ...editFormData, role: e.target.value as UserRole })
-                        }
-                        className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900"
+                        onChange={(e) => handleEditFieldChange('role', e.target.value as UserRole)}
+                        className={`flex h-10 w-full rounded-md border bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900 ${
+                          editFieldErrors.role ? 'border-rose-400 ring-2 ring-rose-500/20' : 'border-slate-300'
+                        }`}
                       >
                         <option value="STUDENT">STUDENT</option>
                         <option value="TEACHER">TEACHER</option>
                         <option value="CENTER_MANAGER">CENTER_MANAGER</option>
                         <option value="ADMIN">ADMIN</option>
                       </select>
+                      {editFieldErrors.role && (
+                        <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3 shrink-0" />
+                          <span>{editFieldErrors.role}</span>
+                        </p>
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700">Account Status *</label>
+                      <label className="text-xs font-bold text-slate-700">
+                        Account Status <span className="text-rose-500 font-bold ml-1">*</span>
+                      </label>
                       <select
                         value={editFormData.status || 'ACTIVE'}
-                        onChange={(e) =>
-                          setEditFormData({ ...editFormData, status: e.target.value as AccountStatus })
-                        }
-                        className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900"
+                        onChange={(e) => handleEditFieldChange('status', e.target.value as AccountStatus)}
+                        className={`flex h-10 w-full rounded-md border bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900 ${
+                          editFieldErrors.status ? 'border-rose-400 ring-2 ring-rose-500/20' : 'border-slate-300'
+                        }`}
                       >
                         <option value="ACTIVE">ACTIVE</option>
                         <option value="INACTIVE">INACTIVE</option>
                         <option value="SUSPENDED">SUSPENDED</option>
                         <option value="PENDING_VERIFICATION">PENDING_VERIFICATION</option>
                       </select>
+                      {editFieldErrors.status && (
+                        <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3 shrink-0" />
+                          <span>{editFieldErrors.status}</span>
+                        </p>
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
@@ -1005,10 +1167,7 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                       <select
                         value={editFormData.gender || ''}
                         onChange={(e) =>
-                          setEditFormData({
-                            ...editFormData,
-                            gender: (e.target.value as Gender) || undefined,
-                          })
+                          handleEditFieldChange('gender', (e.target.value as Gender) || undefined)
                         }
                         className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900"
                       >
@@ -1018,6 +1177,7 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                         <option value="OTHER">Other</option>
                       </select>
                     </div>
+
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
                         <label className="text-xs font-bold text-slate-700">Date of Birth</label>
@@ -1036,9 +1196,19 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                       <Input
                         type="date"
                         value={editFormData.birthday || ''}
-                        onChange={(e) => setEditFormData({ ...editFormData, birthday: e.target.value })}
-                        className="text-xs h-10"
+                        onChange={(e) => handleEditFieldChange('birthday', e.target.value)}
+                        className={`text-xs h-10 ${
+                          editFieldErrors.birthday
+                            ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/20'
+                            : ''
+                        }`}
                       />
+                      {editFieldErrors.birthday && (
+                        <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3 shrink-0" />
+                          <span>{editFieldErrors.birthday}</span>
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1053,7 +1223,7 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                       {isUnder18(editFormData.birthday) && (
                         <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
                           <ShieldCheck className="h-3 w-3" />
-                          Minor Student (&lt; 18)
+                          Minor Student (&lt; 18) — Parent Info Required
                         </span>
                       )}
                     </div>
@@ -1063,13 +1233,7 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                         <Input
                           value={editFormData.studentProfile?.isidNumber || ''}
                           onChange={(e) =>
-                            setEditFormData({
-                              ...editFormData,
-                              studentProfile: {
-                                ...editFormData.studentProfile,
-                                isidNumber: e.target.value,
-                              },
-                            })
+                            handleEditStudentProfileChange('isidNumber', e.target.value)
                           }
                           placeholder="e.g. ISID-2026-001"
                           className="text-xs h-10 font-mono"
@@ -1078,42 +1242,56 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
 
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-700">
-                          Parent / Guardian Name {isUnder18(editFormData.birthday) && '*'}
+                          Parent / Guardian Name{' '}
+                          {isUnder18(editFormData.birthday) && (
+                            <span className="text-rose-500 font-bold ml-1">*</span>
+                          )}
                         </label>
                         <Input
                           value={editFormData.studentProfile?.parentName || ''}
                           onChange={(e) =>
-                            setEditFormData({
-                              ...editFormData,
-                              studentProfile: {
-                                ...editFormData.studentProfile,
-                                parentName: e.target.value,
-                              },
-                            })
+                            handleEditStudentProfileChange('parentName', e.target.value)
                           }
                           placeholder="e.g. Sunil Silva"
-                          className="text-xs h-10"
+                          className={`text-xs h-10 ${
+                            editFieldErrors.parentName
+                              ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/20'
+                              : ''
+                          }`}
                         />
+                        {editFieldErrors.parentName && (
+                          <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-1">
+                            <AlertCircle className="h-3 w-3 shrink-0" />
+                            <span>{editFieldErrors.parentName}</span>
+                          </p>
+                        )}
                       </div>
 
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-700">
-                          Parent Contact Number {isUnder18(editFormData.birthday) && '*'}
+                          Parent Contact Number{' '}
+                          {isUnder18(editFormData.birthday) && (
+                            <span className="text-rose-500 font-bold ml-1">*</span>
+                          )}
                         </label>
                         <Input
                           value={editFormData.studentProfile?.parentPhone || ''}
                           onChange={(e) =>
-                            setEditFormData({
-                              ...editFormData,
-                              studentProfile: {
-                                ...editFormData.studentProfile,
-                                parentPhone: e.target.value,
-                              },
-                            })
+                            handleEditStudentProfileChange('parentPhone', e.target.value)
                           }
                           placeholder="0771234567"
-                          className="text-xs h-10 font-mono"
+                          className={`text-xs h-10 font-mono ${
+                            editFieldErrors.parentPhone
+                              ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/20'
+                              : ''
+                          }`}
                         />
+                        {editFieldErrors.parentPhone && (
+                          <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-1">
+                            <AlertCircle className="h-3 w-3 shrink-0" />
+                            <span>{editFieldErrors.parentPhone}</span>
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>

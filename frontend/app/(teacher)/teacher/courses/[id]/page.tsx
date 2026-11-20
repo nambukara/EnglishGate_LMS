@@ -1,6 +1,11 @@
 import { redirect } from 'next/navigation';
 
-export default function TeacherCourseRootPage({ params }: { params: { id: string } }) {
-  redirect(`/teacher/courses/${params.id}/content`);
+export default async function TeacherCourseRootPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  redirect(`/teacher/courses/${id}/content`);
 }
 

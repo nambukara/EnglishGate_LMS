@@ -17,12 +17,15 @@ export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElemen
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   ({ className, label, error, options, placeholder, id, children, ...props }, ref) => {
     const selectId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+    const isRequired = Boolean(props.required || (label && label.includes('*')));
+    const displayLabel = label ? label.replace(/\s*\*+\s*$/, '').trim() : '';
 
     return (
       <div className="w-full space-y-1.5">
         {label && (
           <label htmlFor={selectId} className="block text-xs font-semibold text-slate-700 tracking-tight">
-            {label}
+            {displayLabel}
+            {isRequired && <span className="text-rose-500 font-bold ml-1">*</span>}
           </label>
         )}
         <select
