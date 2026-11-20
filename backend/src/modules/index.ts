@@ -9,6 +9,7 @@ import courseRoutes from './courses/courses.routes';
 import enrollmentRoutes from './enrollments/enrollments.routes';
 import subscriptionRoutes from './subscriptions/subscriptions.routes';
 import paymentRoutes from './payments/payments.routes';
+import attendanceRoutes from './attendance/attendance.routes';
 import contentRoutes, {
   modulesRouter,
   lessonsRouter,
@@ -35,6 +36,7 @@ router.use('/courses', courseRoutes);
 router.use('/enrollments', enrollmentRoutes);
 router.use('/subscriptions', subscriptionRoutes);
 router.use('/payments', paymentRoutes);
+router.use('/attendance', attendanceRoutes);
 router.use('/content', contentRoutes);
 router.use('/modules', modulesRouter);
 router.use('/lessons', lessonsRouter);

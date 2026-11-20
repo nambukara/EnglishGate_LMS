@@ -54,6 +54,9 @@ export class AuthService {
     const userCode = await generateUniqueUserCode('STUDENT');
 
     // 5. Create User (Role strictly forced to STUDENT)
+    const birthdayDate = payload.birthday ? new Date(payload.birthday) : undefined;
+    const parentPhoneNormalized = payload.parentPhone ? normalizeSriLankanPhone(payload.parentPhone) : undefined;
+
     const user = await this.userRepo.create({
       userCode,
       firstName: payload.firstName.trim(),
@@ -63,6 +66,7 @@ export class AuthService {
       passwordHash,
       role: 'STUDENT',
       gender: payload.gender,
+      birthday: birthdayDate,
       status: 'ACTIVE',
     });
 
@@ -73,6 +77,10 @@ export class AuthService {
       userId: user._id,
       studentIdNumber,
       isidNumber: payload.isidNumber.trim(),
+      parentName: payload.parentName?.trim() || undefined,
+      parentPhone: parentPhoneNormalized,
+      guardianName: payload.parentName?.trim() || undefined,
+      guardianPhone: parentPhoneNormalized,
     });
 
     // 6. Generate Tokens

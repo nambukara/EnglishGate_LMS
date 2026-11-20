@@ -88,19 +88,6 @@ export default function TeacherCourseContentPage() {
     status: 'DRAFT',
   });
 
-  // Modals state: Lesson
-  const [isLessonModalOpen, setIsLessonModalOpen] = useState(false);
-  const [selectedModuleIdForLesson, setSelectedModuleIdForLesson] = useState<string | null>(null);
-  const [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
-  const [lessonForm, setLessonForm] = useState<CreateLessonPayload>({
-    title: '',
-    description: '',
-    lessonType: 'TEXT',
-    content: '',
-    estimatedDuration: '45 mins',
-    status: 'DRAFT',
-  });
-
   // Modals state: Direct Module PDF Upload
   const [isDirectPdfModalOpen, setIsDirectPdfModalOpen] = useState(false);
   const [directPdfModule, setDirectPdfModule] = useState<CourseModule | null>(null);
@@ -322,30 +309,6 @@ export default function TeacherCourseContentPage() {
       setError(err instanceof Error ? err.message : 'Failed to add resource link to module');
     } finally {
       setDirectLinkLoading(false);
-    }
-  };
-
-  // ==========================================
-  // LESSON ACTIONS
-  // ==========================================
-  const handleSaveLesson = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedModuleIdForLesson) return;
-    setError(null);
-    try {
-      if (editingLesson) {
-        await contentApi.updateLesson(editingLesson.id, lessonForm);
-        setSuccessMessage(`Topic "${lessonForm.title}" updated`);
-      } else {
-        await contentApi.createLesson(selectedModuleIdForLesson, lessonForm);
-        setSuccessMessage(`Topic "${lessonForm.title}" added to module`);
-      }
-      setIsLessonModalOpen(false);
-      setEditingLesson(null);
-      setTimeout(() => setSuccessMessage(null), 3000);
-      fetchAllData();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to save lesson');
     }
   };
 
@@ -939,55 +902,6 @@ export default function TeacherCourseContentPage() {
                                           </div>
                                         </div>
                                       ))}
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* 3. STRUCTURED TOPICS / LESSONS (IF ANY) */}
-                                {lessons.filter((l) => l.lessonType === 'TEXT' || (!materials.some(m => m.lessonId === l.id) && !resources.some(r => r.lessonId === l.id))).length > 0 && (
-                                  <div className="space-y-2 border-t border-slate-100 pt-3">
-                                    <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
-                                      <span className="h-2 w-2 rounded-full bg-slate-400" />
-                                      Lesson Notes & Discussion Topics
-                                    </h4>
-                                    <div className="space-y-2">
-                                      {lessons
-                                        .filter((l) => l.lessonType === 'TEXT')
-                                        .map((l, lIdx) => (
-                                          <div
-                                            key={l.id}
-                                            className="p-3 rounded-lg border border-slate-200 bg-slate-50/50 flex items-center justify-between"
-                                          >
-                                            <div>
-                                              <div className="flex items-center gap-2">
-                                                <span className="font-mono text-[10px] text-slate-500 font-bold">
-                                                  #{l.order || lIdx + 1}
-                                                </span>
-                                                <span className="text-xs font-bold text-slate-900">{l.title}</span>
-                                                <Badge variant="outline" className="text-[9px]">
-                                                  {l.status}
-                                                </Badge>
-                                              </div>
-                                              {l.description && (
-                                                <p className="text-[11px] text-slate-500 mt-0.5">{l.description}</p>
-                                              )}
-                                            </div>
-                                            <Button
-                                              variant="outline"
-                                              size="sm"
-                                              onClick={() =>
-                                                setDeleteConfirmation({
-                                                  type: 'lesson',
-                                                  id: l.id,
-                                                  name: l.title,
-                                                })
-                                              }
-                                              className="h-6 px-1.5 text-[10px] text-rose-600"
-                                            >
-                                              <Trash2 className="h-3 w-3" />
-                                            </Button>
-                                          </div>
-                                        ))}
                                     </div>
                                   </div>
                                 )}

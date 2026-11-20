@@ -12,8 +12,9 @@ import { ErrorMessage } from '@/components/common/error-message';
 import { usersApi } from '@/services/users';
 import { UserRole } from '@/types';
 import { ProtectedRoute } from '@/components/common/protected-route';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { ProfilePictureUploader } from '@/components/common/profile-picture-uploader';
+import { calculateAge, isUnder18 } from '@/lib/age';
 
 function CreateUserContent() {
   const router = useRouter();
@@ -26,12 +27,15 @@ function CreateUserContent() {
     phoneNumber: '',
     password: '',
     gender: 'MALE' as 'MALE' | 'FEMALE' | 'OTHER',
+    birthday: '',
     profileImage: '',
     // Teacher specific
     specialization: '',
     bio: '',
     // Student specific
     isidNumber: '',
+    parentName: '',
+    parentPhone: '',
   });
 
   const [loading, setLoading] = useState(false);
@@ -88,6 +92,29 @@ function CreateUserContent() {
       return;
     }
 
+    if (formData.birthday) {
+      const bDate = new Date(formData.birthday);
+      if (isNaN(bDate.getTime()) || bDate >= new Date()) {
+        setError('Please select a valid date of birth in the past.');
+        return;
+      }
+    }
+
+    const calculatedAge = calculateAge(formData.birthday);
+    const isStudentUnder18 = role === 'STUDENT' && calculatedAge !== null && calculatedAge < 18;
+
+    if (isStudentUnder18) {
+      if (!formData.parentName.trim() || formData.parentName.trim().length < 2) {
+        setError('Parent or Guardian Full Name is required for students under 18 years of age.');
+        return;
+      }
+      const cleanParentPhone = formData.parentPhone.trim().replace(/[\s\-()]/g, '');
+      if (!cleanParentPhone || cleanParentPhone.length < 9) {
+        setError('Please provide a valid contact number for the parent or guardian.');
+        return;
+      }
+    }
+
     setLoading(true);
 
     try {
@@ -99,6 +126,7 @@ function CreateUserContent() {
         password: formData.password,
         role,
         gender: formData.gender,
+        birthday: formData.birthday || undefined,
         profileImage: formData.profileImage || undefined,
       };
 
@@ -112,6 +140,8 @@ function CreateUserContent() {
       } else if (role === 'STUDENT') {
         payload.studentProfile = {
           isidNumber: formData.isidNumber.trim() || undefined,
+          parentName: formData.parentName.trim() || undefined,
+          parentPhone: formData.parentPhone.trim() || undefined,
         };
       }
 
@@ -257,6 +287,32 @@ function CreateUserContent() {
                   />
                 </div>
 
+                {/* Birthday Field with Live Age Indicator */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-medium text-slate-700">Date of Birth (Birthday)</label>
+                    {calculateAge(formData.birthday) !== null && (
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                          isUnder18(formData.birthday)
+                            ? 'bg-amber-50 text-amber-800 border-amber-300'
+                            : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                        }`}
+                      >
+                        {isUnder18(formData.birthday)
+                          ? `Age: ${calculateAge(formData.birthday)} yrs (Minor < 18)`
+                          : `Age: ${calculateAge(formData.birthday)} yrs (Adult 18+)`}
+                      </span>
+                    )}
+                  </div>
+                  <Input
+                    type="date"
+                    name="birthday"
+                    value={formData.birthday}
+                    onChange={handleChange}
+                  />
+                </div>
+
                 {/* Role Specific Fields */}
                 {role === 'TEACHER' && (
                   <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-4 space-y-3">
@@ -284,7 +340,15 @@ function CreateUserContent() {
 
                 {role === 'STUDENT' && (
                   <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-4 space-y-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Student Profile Info</h4>
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Student Profile Info</h4>
+                      {isUnder18(formData.birthday) && (
+                        <span className="text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <ShieldCheck className="h-3 w-3" />
+                          Minor Student (Parent Required)
+                        </span>
+                      )}
+                    </div>
                     <Input
                       label="ISID Number"
                       name="isidNumber"
@@ -293,6 +357,43 @@ function CreateUserContent() {
                       placeholder="e.g. ISID-2026-001"
                       required
                     />
+
+                    {/* Parent details: Required if under 18, optional if adult */}
+                    <div className={`pt-2 border-t border-slate-200 space-y-3 ${
+                      isUnder18(formData.birthday) ? 'bg-amber-50/60 p-3 rounded-lg border border-amber-200' : ''
+                    }`}>
+                      <div className="space-y-0.5">
+                        <label className="text-xs font-bold text-slate-800 flex items-center gap-1">
+                          <span>Parent / Guardian Information</span>
+                          {isUnder18(formData.birthday) && <span className="text-red-500 font-bold">* (Mandatory for &lt; 18)</span>}
+                        </label>
+                        <p className="text-[11px] text-slate-500">
+                          {isUnder18(formData.birthday)
+                            ? 'Student is under 18 years of age. Emergency and academic contact must be registered.'
+                            : 'Optional parent or guardian contact details.'}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <Input
+                          label={isUnder18(formData.birthday) ? 'Parent Full Name *' : 'Parent Full Name'}
+                          name="parentName"
+                          value={formData.parentName}
+                          onChange={handleChange}
+                          placeholder="e.g. Nimal Perera"
+                          required={isUnder18(formData.birthday)}
+                        />
+                        <Input
+                          label={isUnder18(formData.birthday) ? 'Parent Contact Number *' : 'Parent Contact Number'}
+                          name="parentPhone"
+                          value={formData.parentPhone}
+                          onChange={handleChange}
+                          placeholder="0771234567"
+                          helperText="Sri Lankan mobile format"
+                          required={isUnder18(formData.birthday)}
+                        />
+                      </div>
+                    </div>
                   </div>
                 )}
 

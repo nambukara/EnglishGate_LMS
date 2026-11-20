@@ -8,7 +8,8 @@ import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/common/error-message';
 import { useAuth } from '@/hooks/use-auth';
-import { CheckCircle2, Eye, EyeOff, Check, X } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, Check, X, ShieldCheck, Calendar } from 'lucide-react';
+import { calculateAge, isUnder18 } from '@/lib/age';
 
 export default function StudentRegisterPage() {
   const router = useRouter();
@@ -20,7 +21,10 @@ export default function StudentRegisterPage() {
     email: '',
     phoneNumber: '',
     gender: 'MALE' as 'MALE' | 'FEMALE' | 'OTHER',
+    birthday: '',
     isidNumber: '',
+    parentName: '',
+    parentPhone: '',
     password: '',
     confirmPassword: '',
   });
@@ -84,6 +88,27 @@ export default function StudentRegisterPage() {
       errors.isidNumber = 'ISID number is required (e.g. ISID-2026-001)';
     }
 
+    if (!formData.birthday) {
+      errors.birthday = 'Please select your date of birth';
+    } else {
+      const bDate = new Date(formData.birthday);
+      if (isNaN(bDate.getTime()) || bDate >= new Date()) {
+        errors.birthday = 'Please select a valid date of birth in the past';
+      } else {
+        const studentAge = calculateAge(formData.birthday);
+        if (studentAge !== null && studentAge < 18) {
+          if (!formData.parentName.trim() || formData.parentName.trim().length < 2) {
+            errors.parentName = 'Parent or Guardian full name is required for students under 18';
+          }
+          const cleanParentPhone = formData.parentPhone.replace(/[\s\-]/g, '');
+          const isSLParentPhone = /^(?:(?:\+94|0094|94)?7[0-9]{8}|07[0-9]{8}|(?:\+94|0094|94)?(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7}|0(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7})$/.test(cleanParentPhone);
+          if (!formData.parentPhone.trim() || !isSLParentPhone) {
+            errors.parentPhone = 'Valid Sri Lankan contact number for parent/guardian is required (e.g. 077 123 4567)';
+          }
+        }
+      }
+    }
+
     if (!formData.password) {
       errors.password = 'Password is required';
     } else if (
@@ -117,7 +142,20 @@ export default function StudentRegisterPage() {
 
     setLoading(true);
     try {
-      const registeredUser = await registerStudent(formData);
+      const payload = {
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        email: formData.email.trim(),
+        phoneNumber: formData.phoneNumber.trim(),
+        gender: formData.gender,
+        birthday: formData.birthday,
+        isidNumber: formData.isidNumber.trim(),
+        parentName: formData.parentName.trim() || undefined,
+        parentPhone: formData.parentPhone.trim() || undefined,
+        password: formData.password,
+        confirmPassword: formData.confirmPassword,
+      };
+      const registeredUser = await registerStudent(payload);
       setAssignedUserCode(registeredUser.userCode || 'STU-260001');
       setSuccess(true);
       setTimeout(() => {
@@ -147,6 +185,9 @@ export default function StudentRegisterPage() {
       setLoading(false);
     }
   };
+
+  const studentAge = calculateAge(formData.birthday);
+  const isMinor = studentAge !== null && studentAge < 18;
 
   if (success) {
     return (
@@ -232,6 +273,75 @@ export default function StudentRegisterPage() {
               required
             />
           </div>
+
+          {/* Birthday Field with Live Age Indicator */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-700">
+                Date of Birth (Birthday) <span className="text-red-500">*</span>
+              </label>
+              {studentAge !== null && (
+                <span
+                  className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                    isMinor
+                      ? 'bg-amber-50 text-amber-800 border-amber-300 animate-pulse'
+                      : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                  }`}
+                >
+                  {isMinor
+                    ? `Age: ${studentAge} yrs • Minor (Under 18)`
+                    : `Age: ${studentAge} yrs • Adult (18+)`}
+                </span>
+              )}
+            </div>
+            <Input
+              type="date"
+              name="birthday"
+              value={formData.birthday}
+              onChange={handleChange}
+              error={fieldErrors.birthday}
+              required
+            />
+          </div>
+
+          {/* Under 18: Mandatory Parent / Guardian Contact Details */}
+          {isMinor && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-3 shadow-xs animate-in fade-in duration-200">
+              <div className="flex items-start gap-2">
+                <ShieldCheck className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                    Parent / Guardian Details (Mandatory for Minor Students)
+                  </h4>
+                  <p className="text-[11px] text-amber-800/90 mt-0.5">
+                    As an applicant under 18 years of age ({studentAge} years old), you must register a parent or legal guardian for institute communications.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label="Parent / Guardian Full Name"
+                  name="parentName"
+                  value={formData.parentName}
+                  onChange={handleChange}
+                  placeholder="e.g. Sunil Silva"
+                  error={fieldErrors.parentName}
+                  required
+                />
+                <Input
+                  label="Parent / Guardian Contact Number"
+                  name="parentPhone"
+                  value={formData.parentPhone}
+                  onChange={handleChange}
+                  placeholder="0771234567"
+                  helperText="Sri Lankan mobile (e.g. 077 123 4567)"
+                  error={fieldErrors.parentPhone}
+                  required
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Section 2 */}

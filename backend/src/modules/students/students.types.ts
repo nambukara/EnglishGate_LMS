@@ -7,6 +7,8 @@ export interface IStudentProfile {
   centerLocation?: string;
   parentName?: string;
   parentPhone?: string;
+  guardianName?: string;
+  guardianPhone?: string;
 }
 
 export interface CreateStudentDto {
@@ -17,5 +19,7 @@ export interface CreateStudentDto {
   centerLocation?: string;
   parentName?: string;
   parentPhone?: string;
+  guardianName?: string;
+  guardianPhone?: string;
 }
 

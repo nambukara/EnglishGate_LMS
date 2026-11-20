@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isValidSriLankanPhone, normalizeSriLankanPhone } from '../../utils/phone';
 import { isStrongPassword } from '../../utils/password';
+import { calculateAge } from '../../utils/age';
 
 export const studentRegisterSchema = z
   .object({
@@ -16,7 +17,18 @@ export const studentRegisterSchema = z
     gender: z.enum(['MALE', 'FEMALE', 'OTHER'], {
       errorMap: () => ({ message: 'Please select a gender (MALE, FEMALE, or OTHER)' }),
     }),
+    birthday: z
+      .string()
+      .min(1, 'Date of birth is required')
+      .refine((val) => {
+        const d = new Date(val);
+        return !isNaN(d.getTime()) && d < new Date();
+      }, {
+        message: 'Please provide a valid date of birth in the past',
+      }),
     isidNumber: z.string().min(2, 'ISID number is required (e.g. ISID-2026)'),
+    parentName: z.string().optional(),
+    parentPhone: z.string().optional(),
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters long')
@@ -29,6 +41,32 @@ export const studentRegisterSchema = z
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match. Please ensure both password fields are identical.',
     path: ['confirmPassword'],
+  })
+  .superRefine((data, ctx) => {
+    const age = calculateAge(data.birthday);
+    if (age < 18) {
+      if (!data.parentName || data.parentName.trim().length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Parent or Guardian name is required for students under 18 years old',
+          path: ['parentName'],
+        });
+      }
+
+      if (!data.parentPhone || !data.parentPhone.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Parent or Guardian contact number is required for students under 18 years old',
+          path: ['parentPhone'],
+        });
+      } else if (!isValidSriLankanPhone(data.parentPhone.trim())) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Please enter a valid Sri Lankan mobile number for the parent or guardian (e.g. 0771234567 or +94771234567)',
+          path: ['parentPhone'],
+        });
+      }
+    }
   });
 
 export const loginSchema = z.object({

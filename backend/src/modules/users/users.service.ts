@@ -57,6 +57,8 @@ export class UserService {
     // Generate unique user code identifying role
     const userCode = await generateUniqueUserCode(data.role);
 
+    const birthdayDate = data.birthday ? new Date(data.birthday) : undefined;
+
     // Create user with only strictly required attributes
     const newUser = await this.userRepo.create({
       userCode,
@@ -67,6 +69,7 @@ export class UserService {
       passwordHash,
       role: data.role,
       gender: data.gender,
+      birthday: birthdayDate,
       profileImage: data.profileImage?.trim() || '',
       status: data.status || 'ACTIVE',
     });
@@ -76,10 +79,18 @@ export class UserService {
     // Create corresponding profile model
     if (data.role === 'STUDENT') {
       const studentIdNumber = newUser.userCode;
+      const parentName = data.studentProfile?.parentName?.trim() || data.studentProfile?.guardianName?.trim() || undefined;
+      const parentPhoneRaw = data.studentProfile?.parentPhone?.trim() || data.studentProfile?.guardianPhone?.trim();
+      const parentPhone = parentPhoneRaw ? normalizeSriLankanPhone(parentPhoneRaw) : undefined;
+
       profile = await StudentModel.create({
         userId: newUser._id,
         studentIdNumber,
         isidNumber: data.studentProfile?.isidNumber?.trim(),
+        parentName,
+        parentPhone,
+        guardianName: parentName,
+        guardianPhone: parentPhone,
       });
     } else if (data.role === 'TEACHER') {
       const teacherIdNumber = newUser.userCode;
@@ -127,9 +138,13 @@ export class UserService {
     }
 
     // Separate profile fields from base user fields
-    const { studentProfile, teacherProfile, ...baseUserData } = data;
+    const { studentProfile, teacherProfile, birthday, ...baseUserData } = data;
+    const updatePayload: Record<string, any> = { ...baseUserData };
+    if (birthday !== undefined) {
+      updatePayload.birthday = birthday ? new Date(birthday) : undefined;
+    }
 
-    const updated = await this.userRepo.update(id, baseUserData);
+    const updated = await this.userRepo.update(id, updatePayload);
 
     if (!updated) {
       throw ApiError.notFound(`User with id ${id} not found`);
@@ -140,6 +155,17 @@ export class UserService {
       const studentUpdate: Record<string, any> = {};
       if (studentProfile.isidNumber !== undefined) {
         studentUpdate.isidNumber = studentProfile.isidNumber.trim();
+      }
+      if (studentProfile.parentName !== undefined || studentProfile.guardianName !== undefined) {
+        const pName = (studentProfile.parentName || studentProfile.guardianName || '').trim();
+        studentUpdate.parentName = pName || undefined;
+        studentUpdate.guardianName = pName || undefined;
+      }
+      if (studentProfile.parentPhone !== undefined || studentProfile.guardianPhone !== undefined) {
+        const rawPhone = (studentProfile.parentPhone || studentProfile.guardianPhone || '').trim();
+        const normPhone = rawPhone ? normalizeSriLankanPhone(rawPhone) : undefined;
+        studentUpdate.parentPhone = normPhone;
+        studentUpdate.guardianPhone = normPhone;
       }
       await StudentModel.findOneAndUpdate(
         { userId: id },

@@ -10,6 +10,7 @@ export interface IUser {
   role: UserRole;
   profileImage?: string;
   gender?: Gender;
+  birthday?: Date;
   status: AccountStatus;
   lastLoginAt?: Date;
   createdAt: Date;
@@ -24,11 +25,16 @@ export interface CreateUserDto {
   password: string;
   role: UserRole;
   gender?: Gender;
+  birthday?: string;
   profileImage?: string;
   status?: AccountStatus;
   // Role-specific fields strictly permitted
   studentProfile?: {
     isidNumber?: string;
+    parentName?: string;
+    parentPhone?: string;
+    guardianName?: string;
+    guardianPhone?: string;
   };
   teacherProfile?: {
     specialization?: string[];
@@ -44,9 +50,14 @@ export interface UpdateUserDto {
   role?: UserRole;
   status?: AccountStatus;
   gender?: Gender;
+  birthday?: string;
   profileImage?: string;
   studentProfile?: {
     isidNumber?: string;
+    parentName?: string;
+    parentPhone?: string;
+    guardianName?: string;
+    guardianPhone?: string;
   };
   teacherProfile?: {
     specialization?: string[];

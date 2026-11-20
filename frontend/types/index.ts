@@ -4,6 +4,20 @@ export type AccountStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | 'PENDING_VERIF
 
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER';
 
+export interface StudentProfileData {
+  id?: string;
+  userId?: string;
+  studentIdNumber?: string;
+  isidNumber?: string;
+  gradeLevel?: string;
+  learningMode?: string;
+  centerLocation?: string;
+  parentName?: string;
+  parentPhone?: string;
+  guardianName?: string;
+  guardianPhone?: string;
+}
+
 export interface User {
   id: string;
   userCode?: string;
@@ -379,6 +393,8 @@ export interface MyEnrolledCourseItem {
   };
   course: Course;
 }
+
+export * from '@/services/attendance';
 
 
 

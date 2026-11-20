@@ -24,6 +24,7 @@ export interface IDCardProps {
     phoneNumber?: string;
     role: UserRole;
     userCode?: string;
+    birthday?: string;
     profileImage?: string;
     status?: string;
     gender?: string;

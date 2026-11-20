@@ -54,10 +54,13 @@ export interface CreateUserPayload {
   phoneNumber: string;
   password: string;
   role: UserRole;
+  birthday?: string;
   gender?: 'MALE' | 'FEMALE' | 'OTHER';
   profileImage?: string;
   studentProfile?: {
     isidNumber?: string;
+    parentName?: string;
+    parentPhone?: string;
   };
   teacherProfile?: {
     specialization?: string[];
@@ -72,10 +75,13 @@ export interface UpdateUserPayload {
   phoneNumber?: string;
   role?: UserRole;
   status?: string;
+  birthday?: string;
   gender?: 'MALE' | 'FEMALE' | 'OTHER';
   profileImage?: string;
   studentProfile?: {
     isidNumber?: string;
+    parentName?: string;
+    parentPhone?: string;
   };
   teacherProfile?: {
     specialization?: string[];

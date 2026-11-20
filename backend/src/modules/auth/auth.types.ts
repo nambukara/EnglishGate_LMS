@@ -6,7 +6,10 @@ export interface StudentRegisterPayload {
   email: string;
   phoneNumber: string;
   gender: Gender;
+  birthday: string;
   isidNumber: string;
+  parentName?: string;
+  parentPhone?: string;
   password: string;
   confirmPassword?: string;
 }

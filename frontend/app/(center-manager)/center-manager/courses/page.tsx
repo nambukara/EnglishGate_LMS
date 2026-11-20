@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -37,6 +38,7 @@ import {
   Mail,
   Phone,
   GraduationCap,
+  ClipboardCheck,
 } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
@@ -439,6 +441,17 @@ export default function CenterManagerCoursesPage() {
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-1.5">
+                              <Link href={`/center-manager/attendance?courseId=${course.id}`}>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 gap-1 text-[11px] border-emerald-300 text-emerald-800 hover:bg-emerald-50"
+                                  title="Mark & View Attendance"
+                                >
+                                  <ClipboardCheck className="h-3.5 w-3.5 text-emerald-600" />
+                                  <span>Attendance</span>
+                                </Button>
+                              </Link>
                               <Button
                                 size="sm"
                                 variant="outline"

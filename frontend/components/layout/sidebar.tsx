@@ -18,6 +18,7 @@ import {
   Headphones,
   CheckCircle,
   CreditCard,
+  ClipboardCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { UserRole } from '@/types';
@@ -53,12 +54,14 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
     TEACHER: [
       { label: 'Teacher Dashboard', href: '/teacher/dashboard', icon: LayoutDashboard },
       { label: 'My Assigned Courses', href: '/teacher/courses', icon: BookOpen },
+      { label: 'Mark Attendance', href: '/teacher/attendance', icon: ClipboardCheck, badge: 'Live' },
       { label: 'Live Classes & Studio', href: '/teacher/classes', icon: Video, badge: 'Zoom' },
       { label: 'Teacher Profile', href: '/teacher/profile', icon: UserCheck },
     ],
     STUDENT: [
       { label: 'Student Hub', href: '/student/dashboard', icon: LayoutDashboard },
       { label: 'My Enrolled Courses', href: '/student/courses', icon: BookOpen },
+      { label: 'My Attendance', href: '/student/attendance', icon: ClipboardCheck },
       { label: 'Online Zoom Classes', href: '/student/classes', icon: Video, badge: 'Live' },
       { label: 'My Student Profile', href: '/student/profile', icon: UserCheck },
     ],
@@ -66,6 +69,7 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
       { label: 'Manager Dashboard', href: '/center-manager/dashboard', icon: LayoutDashboard },
       { label: 'Courses Catalog', href: '/center-manager/courses', icon: BookOpen },
       { label: 'Tuition & Payments', href: '/center-manager/payments', icon: CreditCard },
+      { label: 'Mark Attendance', href: '/center-manager/attendance', icon: ClipboardCheck, badge: 'Branch' },
       { label: 'Online Timetable', href: '/center-manager/classes', icon: Video },
       { label: 'Branch Students', href: '/center-manager/students', icon: GraduationCap },
       { label: 'Branch Profile', href: '/center-manager/profile', icon: UserCheck },

@@ -35,6 +35,7 @@ import { LoadingIndicator } from '@/components/common/loading-indicator';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { ProfilePictureUploader } from '@/components/common/profile-picture-uploader';
 import { IDCard } from '@/components/common/id-card';
+import { calculateAge, isUnder18 } from '@/lib/age';
 
 export default function AdminUserDetailPage() {
   const params = useParams();
@@ -71,9 +72,12 @@ export default function AdminUserDetailPage() {
           role: userData.role || 'STUDENT',
           status: userData.status || 'ACTIVE',
           gender: userData.gender,
+          birthday: userData.birthday ? new Date(userData.birthday).toISOString().split('T')[0] : '',
           profileImage: userData.profileImage || '',
           studentProfile: {
             isidNumber: prof.isidNumber || '',
+            parentName: prof.parentName || prof.guardianName || '',
+            parentPhone: prof.parentPhone || prof.guardianPhone || '',
           },
           teacherProfile: {
             specialization: prof.specialization || [],
@@ -131,6 +135,18 @@ export default function AdminUserDetailPage() {
       return;
     }
 
+    if (formData.role === 'STUDENT' && formData.birthday && isUnder18(formData.birthday)) {
+      if (!formData.studentProfile?.parentName?.trim() || formData.studentProfile.parentName.trim().length < 2) {
+        setFormError('Parent / Guardian Name is required for students under 18 years of age.');
+        return;
+      }
+      const parentPhoneClean = (formData.studentProfile?.parentPhone || '').trim().replace(/[\s\-()]/g, '');
+      if (!parentPhoneClean || parentPhoneClean.length < 9) {
+        setFormError('A valid Sri Lankan Parent Contact Number is required for students under 18.');
+        return;
+      }
+    }
+
     setSubmitting(true);
 
     try {
@@ -142,12 +158,15 @@ export default function AdminUserDetailPage() {
         role: formData.role,
         status: formData.status,
         gender: formData.gender,
+        birthday: formData.birthday || undefined,
         profileImage: formData.profileImage,
       };
 
       if (formData.role === 'STUDENT') {
         payload.studentProfile = {
           isidNumber: formData.studentProfile?.isidNumber?.trim() || '',
+          parentName: formData.studentProfile?.parentName?.trim() || undefined,
+          parentPhone: formData.studentProfile?.parentPhone?.trim() || undefined,
         };
       } else if (formData.role === 'TEACHER') {
         payload.teacherProfile = {
@@ -387,12 +406,12 @@ export default function AdminUserDetailPage() {
                   <CardTitle className="text-base font-bold">Personal & Contact Information</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                       <span className="text-slate-400 font-medium flex items-center gap-1.5">
                         <Mail className="h-3.5 w-3.5" /> Email Address
                       </span>
-                      <span className="font-semibold text-slate-900 font-mono block">{user.email}</span>
+                      <span className="font-semibold text-slate-900 font-mono block truncate">{user.email}</span>
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
@@ -410,6 +429,24 @@ export default function AdminUserDetailPage() {
                         {user.gender?.toLowerCase() || 'Not specified'}
                       </span>
                     </div>
+
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                      <span className="text-slate-400 font-medium flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5" /> Birthday & Age
+                      </span>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-semibold text-slate-900 block">
+                          {user.birthday
+                            ? `${new Date(user.birthday).toISOString().split('T')[0]} (${calculateAge(user.birthday)} yrs)`
+                            : 'Not specified'}
+                        </span>
+                        {user.birthday && isUnder18(user.birthday) && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
+                            Minor (&lt; 18)
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -424,11 +461,25 @@ export default function AdminUserDetailPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                       <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-100 space-y-1">
                         <span className="text-slate-500 font-medium">ISID Number</span>
                         <span className="font-bold text-slate-900 block font-mono">
                           {(user.profile as any)?.isidNumber || 'Not registered'}
+                        </span>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-100 space-y-1">
+                        <span className="text-slate-500 font-medium">Parent / Guardian Name</span>
+                        <span className="font-bold text-slate-900 block">
+                          {(user.profile as any)?.parentName || (user.profile as any)?.guardianName || 'None'}
+                        </span>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-100 space-y-1">
+                        <span className="text-slate-500 font-medium">Parent Contact Number</span>
+                        <span className="font-bold text-slate-900 block font-mono">
+                          {(user.profile as any)?.parentPhone || (user.profile as any)?.guardianPhone || 'None'}
                         </span>
                       </div>
                     </div>
@@ -605,7 +656,7 @@ export default function AdminUserDetailPage() {
                     <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                       Role, Status & Demographics
                     </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-700">System Role *</label>
                         <select
@@ -656,16 +707,46 @@ export default function AdminUserDetailPage() {
                           <option value="OTHER">Other</option>
                         </select>
                       </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-bold text-slate-700">Date of Birth</label>
+                          {formData.birthday && (
+                            <span className="text-[10px] font-bold text-slate-500">
+                              Age: {calculateAge(formData.birthday)} yrs
+                            </span>
+                          )}
+                        </div>
+                        <Input
+                          type="date"
+                          max={new Date().toISOString().split('T')[0]}
+                          value={formData.birthday || ''}
+                          onChange={(e) => setFormData({ ...formData, birthday: e.target.value })}
+                          className="text-xs h-10"
+                        />
+                        {formData.birthday && isUnder18(formData.birthday) && (
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
+                            Minor (&lt; 18) - Parent info required
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
                   {/* Section 3: Dynamic Profile Details based on Role */}
                   {formData.role === 'STUDENT' && (
                     <div className="space-y-4 pt-4 border-t border-slate-100">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-blue-900">
-                        Student Profile Details
-                      </h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-blue-900">
+                          Student Profile Details
+                        </h4>
+                        {formData.birthday && isUnder18(formData.birthday) && (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                            Minor Student: Parent Details Mandatory
+                          </span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div className="space-y-1.5">
                           <label className="text-xs font-bold text-slate-700">ISID Number</label>
                           <Input
@@ -680,6 +761,48 @@ export default function AdminUserDetailPage() {
                               })
                             }
                             placeholder="e.g. ISID-2026-001"
+                            className="text-xs h-10 font-mono"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-bold text-slate-700">
+                            Parent / Guardian Name {formData.birthday && isUnder18(formData.birthday) && <span className="text-red-600">*</span>}
+                          </label>
+                          <Input
+                            value={formData.studentProfile?.parentName || ''}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                studentProfile: {
+                                  ...formData.studentProfile,
+                                  parentName: e.target.value,
+                                },
+                              })
+                            }
+                            placeholder="e.g. Sunil Perera"
+                            required={Boolean(formData.birthday && isUnder18(formData.birthday))}
+                            className="text-xs h-10"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-bold text-slate-700">
+                            Parent Contact Number {formData.birthday && isUnder18(formData.birthday) && <span className="text-red-600">*</span>}
+                          </label>
+                          <Input
+                            value={formData.studentProfile?.parentPhone || ''}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                studentProfile: {
+                                  ...formData.studentProfile,
+                                  parentPhone: e.target.value,
+                                },
+                              })
+                            }
+                            placeholder="0771234567"
+                            required={Boolean(formData.birthday && isUnder18(formData.birthday))}
                             className="text-xs h-10 font-mono"
                           />
                         </div>

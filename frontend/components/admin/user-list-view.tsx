@@ -45,7 +45,9 @@ import {
   CreditCard,
   Printer,
   Camera,
+  ShieldCheck,
 } from 'lucide-react';
+import { calculateAge, isUnder18 } from '@/lib/age';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
 import { IDCard } from '@/components/common/id-card';
@@ -178,9 +180,12 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
       role: fullUser.role || 'STUDENT',
       status: fullUser.status || 'ACTIVE',
       gender: fullUser.gender,
+      birthday: fullUser.birthday ? new Date(fullUser.birthday).toISOString().split('T')[0] : '',
       profileImage: fullUser.profileImage || '',
       studentProfile: {
         isidNumber: prof.isidNumber || '',
+        parentName: prof.parentName || prof.guardianName || '',
+        parentPhone: prof.parentPhone || prof.guardianPhone || '',
       },
       teacherProfile: {
         specialization: prof.specialization || [],
@@ -206,12 +211,15 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
         role: editFormData.role,
         status: editFormData.status,
         gender: editFormData.gender,
+        birthday: editFormData.birthday || undefined,
         profileImage: editFormData.profileImage,
       };
 
       if (editFormData.role === 'STUDENT') {
         payload.studentProfile = {
           isidNumber: editFormData.studentProfile?.isidNumber?.trim() || '',
+          parentName: editFormData.studentProfile?.parentName?.trim() || undefined,
+          parentPhone: editFormData.studentProfile?.parentPhone?.trim() || undefined,
         };
       } else if (editFormData.role === 'TEACHER') {
         payload.teacherProfile = {
@@ -440,7 +448,21 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                             >
                               {u.firstName} {u.lastName}
                             </button>
-                            <p className="text-[11px] text-slate-400 font-mono">{u.email}</p>
+                            <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                              <p className="text-[11px] text-slate-400 font-mono">{u.email}</p>
+                              {calculateAge(u.birthday) !== null && (
+                                <span
+                                  className={`text-[9px] font-bold px-1.5 py-0.2 rounded ${
+                                    isUnder18(u.birthday)
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-slate-100 text-slate-600'
+                                  }`}
+                                >
+                                  Age: {calculateAge(u.birthday)}
+                                  {isUnder18(u.birthday) ? ' (Minor)' : ''}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </TableCell>
@@ -668,12 +690,12 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   Personal & Contact Information
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                     <span className="text-slate-400 font-medium flex items-center gap-1.5">
                       <Mail className="h-3.5 w-3.5" /> Email Address
                     </span>
-                    <span className="font-semibold text-slate-900 font-mono block">
+                    <span className="font-semibold text-slate-900 font-mono block truncate">
                       {viewingUser.email}
                     </span>
                   </div>
@@ -695,6 +717,24 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                       {viewingUser.gender?.toLowerCase() || 'Not specified'}
                     </span>
                   </div>
+
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                    <span className="text-slate-400 font-medium flex items-center gap-1.5">
+                      <Calendar className="h-3.5 w-3.5" /> Birthday & Age
+                    </span>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold text-slate-900 block">
+                        {viewingUser.birthday
+                          ? `${new Date(viewingUser.birthday).toISOString().split('T')[0]} (${calculateAge(viewingUser.birthday)} yrs)`
+                          : 'Not specified'}
+                      </span>
+                      {viewingUser.birthday && isUnder18(viewingUser.birthday) && (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
+                          Minor (&lt; 18)
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -704,11 +744,25 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                   <h4 className="text-xs font-bold uppercase tracking-wider text-blue-900 flex items-center gap-1.5">
                     <BookOpen className="h-3.5 w-3.5" /> Student Profile
                   </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                     <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-100 space-y-0.5">
                       <span className="text-slate-500 font-medium">ISID Number</span>
                       <span className="font-bold text-slate-900 block font-mono">
                         {(viewingUser.profile as any)?.isidNumber || 'Not registered'}
+                      </span>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-100 space-y-0.5">
+                      <span className="text-slate-500 font-medium">Parent / Guardian Name</span>
+                      <span className="font-bold text-slate-900 block">
+                        {(viewingUser.profile as any)?.parentName || (viewingUser.profile as any)?.guardianName || 'None'}
+                      </span>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-100 space-y-0.5">
+                      <span className="text-slate-500 font-medium">Parent Contact Number</span>
+                      <span className="font-bold text-slate-900 block font-mono">
+                        {(viewingUser.profile as any)?.parentPhone || (viewingUser.profile as any)?.guardianPhone || 'None'}
                       </span>
                     </div>
                   </div>
@@ -913,7 +967,7 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Role, Status & Demographics
                   </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-700">System Role *</label>
                       <select
@@ -964,16 +1018,46 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                         <option value="OTHER">Other</option>
                       </select>
                     </div>
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-slate-700">Date of Birth</label>
+                        {calculateAge(editFormData.birthday) !== null && (
+                          <span
+                            className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full border ${
+                              isUnder18(editFormData.birthday)
+                                ? 'bg-amber-50 text-amber-800 border-amber-300'
+                                : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                            }`}
+                          >
+                            {calculateAge(editFormData.birthday)} yrs
+                          </span>
+                        )}
+                      </div>
+                      <Input
+                        type="date"
+                        value={editFormData.birthday || ''}
+                        onChange={(e) => setEditFormData({ ...editFormData, birthday: e.target.value })}
+                        className="text-xs h-10"
+                      />
+                    </div>
                   </div>
                 </div>
 
                 {/* Section 3: Dynamic Role Profile Fields */}
                 {editFormData.role === 'STUDENT' && (
                   <div className="space-y-4 pt-3 border-t border-slate-100">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-blue-900">
-                      Student Profile Details
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-blue-900">
+                        Student Profile Details
+                      </h4>
+                      {isUnder18(editFormData.birthday) && (
+                        <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <ShieldCheck className="h-3 w-3" />
+                          Minor Student (&lt; 18)
+                        </span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-700">ISID Number</label>
                         <Input
@@ -988,6 +1072,46 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                             })
                           }
                           placeholder="e.g. ISID-2026-001"
+                          className="text-xs h-10 font-mono"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">
+                          Parent / Guardian Name {isUnder18(editFormData.birthday) && '*'}
+                        </label>
+                        <Input
+                          value={editFormData.studentProfile?.parentName || ''}
+                          onChange={(e) =>
+                            setEditFormData({
+                              ...editFormData,
+                              studentProfile: {
+                                ...editFormData.studentProfile,
+                                parentName: e.target.value,
+                              },
+                            })
+                          }
+                          placeholder="e.g. Sunil Silva"
+                          className="text-xs h-10"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">
+                          Parent Contact Number {isUnder18(editFormData.birthday) && '*'}
+                        </label>
+                        <Input
+                          value={editFormData.studentProfile?.parentPhone || ''}
+                          onChange={(e) =>
+                            setEditFormData({
+                              ...editFormData,
+                              studentProfile: {
+                                ...editFormData.studentProfile,
+                                parentPhone: e.target.value,
+                              },
+                            })
+                          }
+                          placeholder="0771234567"
                           className="text-xs h-10 font-mono"
                         />
                       </div>

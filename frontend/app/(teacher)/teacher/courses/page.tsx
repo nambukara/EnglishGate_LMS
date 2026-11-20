@@ -11,7 +11,7 @@ import { ProtectedRoute } from '@/components/common/protected-route';
 import { coursesApi } from '@/services/courses';
 import { Course } from '@/types';
 import { formatLKR } from '@/lib/currency';
-import { BookOpen, Calendar, Video, Building, ShieldCheck, CheckCircle } from 'lucide-react';
+import { BookOpen, Calendar, Video, Building, ShieldCheck, CheckCircle, ClipboardCheck } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
 
@@ -144,23 +144,35 @@ export default function TeacherCoursesPage() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2 mt-2">
-                      <Link href={`/teacher/courses/${course.id}/content`} className="flex-1">
-                        <Button
-                          size="sm"
-                          className="w-full text-xs bg-blue-900 hover:bg-blue-800 text-white"
-                        >
-                          <BookOpen className="h-3.5 w-3.5 mr-1" />
-                          Curriculum & PDFs
-                        </Button>
-                      </Link>
+                    <div className="flex flex-col gap-2 mt-3">
+                      <div className="grid grid-cols-2 gap-2">
+                        <Link href={`/teacher/courses/${course.id}/content`}>
+                          <Button
+                            size="sm"
+                            className="w-full text-xs bg-blue-900 hover:bg-blue-800 text-white font-semibold"
+                          >
+                            <BookOpen className="h-3.5 w-3.5 mr-1" />
+                            Curriculum
+                          </Button>
+                        </Link>
+                        <Link href={`/teacher/attendance?courseId=${course.id}`}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="w-full text-xs border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-semibold"
+                          >
+                            <ClipboardCheck className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                            Attendance
+                          </Button>
+                        </Link>
+                      </div>
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => setSelectedCourse(course)}
-                        className="text-xs border-slate-200 text-slate-700"
+                        className="w-full text-xs border-slate-200 text-slate-700"
                       >
-                        Info
+                        Course Information
                       </Button>
                     </div>
                   </CardContent>
