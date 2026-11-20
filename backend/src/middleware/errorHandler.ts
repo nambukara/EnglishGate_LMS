@@ -20,14 +20,50 @@ export const errorHandler = (
   } else if (err.name === 'ValidationError') {
     // Mongoose validation error
     statusCode = 400;
-    message = 'Database validation error';
-    errors = err.message;
+    const mongooseErrors = (err as any).errors;
+    if (mongooseErrors && typeof mongooseErrors === 'object') {
+      const messages = Object.values(mongooseErrors)
+        .map((e: any) => e.message)
+        .filter(Boolean);
+      message = messages.join('. ') || 'Database validation error';
+      errors = messages;
+    } else {
+      message = err.message || 'Database validation error';
+      errors = err.message;
+    }
   } else if (err.name === 'CastError') {
     statusCode = 400;
     message = 'Invalid resource identifier format';
   } else if ((err as unknown as { code?: number }).code === 11000) {
     statusCode = 409;
-    message = 'Duplicate field value entered';
+    const keyVal = (err as any).keyValue;
+    if (keyVal && typeof keyVal === 'object') {
+      const field = Object.keys(keyVal)[0];
+      const val = keyVal[field];
+      if (field === 'email') {
+        message = `An account with email address '${val}' already exists.`;
+      } else if (field === 'phoneNumber') {
+        message = `An account with mobile number '${val}' already exists.`;
+      } else if (field === 'code') {
+        message = `A course with code '${val}' already exists.`;
+      } else if (field === 'userCode' || field === 'studentIdNumber' || field === 'teacherIdNumber') {
+        message = `A record with code '${val}' already exists in the system.`;
+      } else {
+        message = `A record with this ${field} ('${val}') already exists.`;
+      }
+    } else {
+      message = 'Duplicate value entered. A record with this unique attribute already exists.';
+    }
+  } else if (
+    err.name === 'MongooseServerSelectionError' ||
+    err.name === 'MongoServerSelectionError' ||
+    err.name === 'MongoNetworkTimeoutError' ||
+    err.name === 'MongoNetworkError' ||
+    err.name === 'MongoTimeoutError' ||
+    (err as any).code === 'ETIMEDOUT'
+  ) {
+    statusCode = 503;
+    message = 'Database network connection timed out. Please check your internet connection and verify that MongoDB Atlas is accessible.';
   } else if (err.message) {
     message = err.message;
   }

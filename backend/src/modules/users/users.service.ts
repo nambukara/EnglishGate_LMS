@@ -6,7 +6,6 @@ import { normalizeSriLankanPhone } from '../../utils/phone';
 import { generateUniqueUserCode } from '../../utils/userCode';
 import { StudentModel } from '../students/students.model';
 import { TeacherModel } from '../teachers/teachers.model';
-import { CenterManagerModel } from '../center-managers/center-managers.model';
 import { auditLogService } from '../audit-logs/audit-logs.service';
 import { AccountStatus } from '../../types';
 
@@ -28,8 +27,6 @@ export class UserService {
       profile = await StudentModel.findOne({ userId: user._id }).exec();
     } else if (user.role === 'TEACHER') {
       profile = await TeacherModel.findOne({ userId: user._id }).exec();
-    } else if (user.role === 'CENTER_MANAGER') {
-      profile = await CenterManagerModel.findOne({ userId: user._id }).exec();
     }
 
     return {
@@ -60,7 +57,9 @@ export class UserService {
     // Generate unique user code identifying role
     const userCode = await generateUniqueUserCode(data.role);
 
-    // Create user
+    const birthdayDate = data.birthday ? new Date(data.birthday) : undefined;
+
+    // Create user with only strictly required attributes
     const newUser = await this.userRepo.create({
       userCode,
       firstName: data.firstName.trim(),
@@ -70,9 +69,8 @@ export class UserService {
       passwordHash,
       role: data.role,
       gender: data.gender,
-      address: data.address,
-      birthday: data.birthday ? new Date(data.birthday) : undefined,
-      profileImage: data.profileImage || '',
+      birthday: birthdayDate,
+      profileImage: data.profileImage?.trim() || '',
       status: data.status || 'ACTIVE',
     });
 
@@ -81,33 +79,26 @@ export class UserService {
     // Create corresponding profile model
     if (data.role === 'STUDENT') {
       const studentIdNumber = newUser.userCode;
+      const parentName = data.studentProfile?.parentName?.trim() || data.studentProfile?.guardianName?.trim() || undefined;
+      const parentPhoneRaw = data.studentProfile?.parentPhone?.trim() || data.studentProfile?.guardianPhone?.trim();
+      const parentPhone = parentPhoneRaw ? normalizeSriLankanPhone(parentPhoneRaw) : undefined;
+
       profile = await StudentModel.create({
         userId: newUser._id,
         studentIdNumber,
-        isidNumber: data.studentProfile?.isidNumber,
-        gradeLevel: data.studentProfile?.gradeLevel,
-        learningMode: data.studentProfile?.learningMode || 'hybrid',
-        centerLocation: data.studentProfile?.centerLocation,
-        guardianName: data.studentProfile?.guardianName,
-        guardianPhone: data.studentProfile?.guardianPhone,
+        isidNumber: data.studentProfile?.isidNumber?.trim(),
+        parentName,
+        parentPhone,
+        guardianName: parentName,
+        guardianPhone: parentPhone,
       });
     } else if (data.role === 'TEACHER') {
       const teacherIdNumber = newUser.userCode;
       profile = await TeacherModel.create({
         userId: newUser._id,
         teacherIdNumber,
-        specialization: data.teacherProfile?.specialization || ['English Language'],
-        bio: data.teacherProfile?.bio,
-        hourlyRateLKR: data.teacherProfile?.hourlyRateLKR || 0,
-      });
-    } else if (data.role === 'CENTER_MANAGER') {
-      const branchCode = data.centerManagerProfile?.branchCode || `EG-BR-${Date.now().toString().slice(-4)}`;
-      profile = await CenterManagerModel.create({
-        userId: newUser._id,
-        branchCode,
-        centerName: data.centerManagerProfile?.centerName || 'EnglishGate Regional Center',
-        contactNumber: data.centerManagerProfile?.contactNumber || normalizedPhone,
-        address: data.centerManagerProfile?.address,
+        specialization: data.teacherProfile?.specialization || [],
+        bio: data.teacherProfile?.bio?.trim(),
       });
     }
 
@@ -126,22 +117,82 @@ export class UserService {
   }
 
   public async updateUser(id: string, data: UpdateUserDto, actorId?: string) {
+    if (data.email) {
+      const normalizedEmail = data.email.toLowerCase().trim();
+      const existingEmail = await this.userRepo.findByEmail(normalizedEmail);
+      const existingEmailId = (existingEmail?._id || existingEmail?.id)?.toString();
+      if (existingEmail && existingEmailId !== id.toString()) {
+        throw ApiError.conflict(`An account with email address '${normalizedEmail}' already exists`);
+      }
+      data.email = normalizedEmail;
+    }
+
     if (data.phoneNumber) {
       const normalizedPhone = normalizeSriLankanPhone(data.phoneNumber);
       const existing = await this.userRepo.findByPhone(normalizedPhone);
-      if (existing && existing.id !== id) {
-        throw ApiError.conflict('Another user already has this phone number');
+      const existingPhoneId = (existing?._id || existing?.id)?.toString();
+      if (existing && existingPhoneId !== id.toString()) {
+        throw ApiError.conflict(`An account with mobile number '${normalizedPhone}' already exists`);
       }
       data.phoneNumber = normalizedPhone;
     }
 
-    const updated = await this.userRepo.update(id, {
-      ...data,
-      ...(data.birthday && { birthday: new Date(data.birthday) }),
-    });
+    // Separate profile fields from base user fields
+    const { studentProfile, teacherProfile, birthday, ...baseUserData } = data;
+    const updatePayload: Record<string, any> = { ...baseUserData };
+    if (birthday !== undefined) {
+      updatePayload.birthday = birthday ? new Date(birthday) : undefined;
+    }
+
+    const updated = await this.userRepo.update(id, updatePayload);
 
     if (!updated) {
       throw ApiError.notFound(`User with id ${id} not found`);
+    }
+
+    // Update role-specific profile documents
+    if (studentProfile && (updated.role === 'STUDENT' || data.role === 'STUDENT')) {
+      const studentUpdate: Record<string, any> = {};
+      if (studentProfile.isidNumber !== undefined) {
+        studentUpdate.isidNumber = studentProfile.isidNumber.trim();
+      }
+      if (studentProfile.parentName !== undefined || studentProfile.guardianName !== undefined) {
+        const pName = (studentProfile.parentName || studentProfile.guardianName || '').trim();
+        studentUpdate.parentName = pName || undefined;
+        studentUpdate.guardianName = pName || undefined;
+      }
+      if (studentProfile.parentPhone !== undefined || studentProfile.guardianPhone !== undefined) {
+        const rawPhone = (studentProfile.parentPhone || studentProfile.guardianPhone || '').trim();
+        const normPhone = rawPhone ? normalizeSriLankanPhone(rawPhone) : undefined;
+        studentUpdate.parentPhone = normPhone;
+        studentUpdate.guardianPhone = normPhone;
+      }
+      await StudentModel.findOneAndUpdate(
+        { userId: id },
+        {
+          $set: studentUpdate,
+          $setOnInsert: { studentIdNumber: updated.userCode, userId: id },
+        },
+        { upsert: true, new: true }
+      );
+    }
+
+    if (teacherProfile && (updated.role === 'TEACHER' || data.role === 'TEACHER')) {
+      const teacherUpdate: Record<string, any> = {};
+      if (teacherProfile.specialization !== undefined) {
+        teacherUpdate.specialization = teacherProfile.specialization;
+      }
+      if (teacherProfile.bio !== undefined) {
+        teacherUpdate.bio = teacherProfile.bio.trim();
+      }
+      await TeacherModel.findOneAndUpdate(
+        { userId: id },
+        {
+          $set: teacherUpdate,
+          $setOnInsert: { teacherIdNumber: updated.userCode, userId: id },
+        },
+        { upsert: true, new: true }
+      );
     }
 
     await auditLogService.log({
@@ -151,7 +202,7 @@ export class UserService {
       metadata: { updatedFields: Object.keys(data) },
     });
 
-    return updated.toJSON();
+    return this.getUserById(id);
   }
 
   public async updateUserStatus(

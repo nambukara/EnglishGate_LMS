@@ -28,7 +28,11 @@ export const validateRequest = (schema: RequestValidationSchema) => {
           message: err.message,
           code: err.code,
         }));
-        next(ApiError.badRequest('Validation failed', formattedErrors));
+        const summary = formattedErrors
+          .map((err) => err.message)
+          .filter(Boolean)
+          .join('. ');
+        next(ApiError.badRequest(summary || 'Validation failed', formattedErrors));
       } else {
         next(error);
       }

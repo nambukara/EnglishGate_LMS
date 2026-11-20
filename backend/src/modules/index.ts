@@ -9,8 +9,17 @@ import courseRoutes from './courses/courses.routes';
 import enrollmentRoutes from './enrollments/enrollments.routes';
 import subscriptionRoutes from './subscriptions/subscriptions.routes';
 import paymentRoutes from './payments/payments.routes';
-import contentRoutes from './content/content.routes';
+import attendanceRoutes from './attendance/attendance.routes';
+import contentRoutes, {
+  modulesRouter,
+  lessonsRouter,
+  materialsRouter,
+  resourcesRouter,
+} from './content/content.routes';
 import zoomRoutes from './zoom/zoom.routes';
+import publicRoutes from './public/public.routes';
+import { zoomController } from './zoom/zoom.controller';
+import { authenticate, authorize } from '../middleware/auth';
 
 const router = Router();
 
@@ -27,8 +36,16 @@ router.use('/courses', courseRoutes);
 router.use('/enrollments', enrollmentRoutes);
 router.use('/subscriptions', subscriptionRoutes);
 router.use('/payments', paymentRoutes);
+router.use('/attendance', attendanceRoutes);
 router.use('/content', contentRoutes);
+router.use('/modules', modulesRouter);
+router.use('/lessons', lessonsRouter);
+router.use('/materials', materialsRouter);
+router.use('/resources', resourcesRouter);
 router.use('/zoom', zoomRoutes);
+router.use('/public', publicRoutes);
+router.post('/webhooks/zoom', zoomController.handleWebhook);
+router.get('/admin/integrations/zoom/status', authenticate, authorize('ADMIN'), zoomController.getStatus);
 
 export default router;
 

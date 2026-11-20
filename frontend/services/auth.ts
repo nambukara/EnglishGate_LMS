@@ -16,7 +16,19 @@ async function fetchWithCredentials<T>(endpoint: string, options: RequestInit = 
   const data: ApiResponse<T> = await response.json();
 
   if (!response.ok) {
-    const errorMsg = data.message || `Request failed with status ${response.status}`;
+    let errorMsg = data.message || `Request failed with status ${response.status}`;
+    if (data.errors) {
+      if (Array.isArray(data.errors) && data.errors.length > 0) {
+        const details = data.errors
+          .map((e: any) => (typeof e === 'string' ? e : e.message || (e.field ? `${e.field}: ${e.message}` : '')))
+          .filter(Boolean);
+        if (details.length > 0) {
+          errorMsg = details.join('. ');
+        }
+      } else if (typeof data.errors === 'string') {
+        errorMsg = data.errors;
+      }
+    }
     const error = new Error(errorMsg);
     (error as unknown as { errors?: unknown }).errors = data.errors;
     throw error;
@@ -31,9 +43,10 @@ export interface StudentRegistrationData {
   email: string;
   phoneNumber: string;
   gender: 'MALE' | 'FEMALE' | 'OTHER';
-  address: string;
   birthday: string;
   isidNumber: string;
+  parentName?: string;
+  parentPhone?: string;
   password: string;
   confirmPassword: string;
 }
@@ -73,6 +86,18 @@ export const authApi = {
     fetchWithCredentials<null>('/auth/reset-password', {
       method: 'POST',
       body: JSON.stringify({ token, password, confirmPassword }),
+    }),
+
+  changePassword: (payload: { currentPassword: string; newPassword: string; confirmPassword: string }) =>
+    fetchWithCredentials<null>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateProfilePicture: (profileImage: string) =>
+    fetchWithCredentials<User>('/auth/profile-picture', {
+      method: 'PATCH',
+      body: JSON.stringify({ profileImage }),
     }),
 };
 

@@ -13,8 +13,8 @@ export class TeacherService {
    * Supports optional search across firstName, lastName, email, userCode.
    */
   public async getAllTeachers(search?: string) {
-    if (UserModel.db.readyState !== 1) {
-      return this.teacherRepo.find();
+    if (UserModel.db?.readyState !== 1) {
+      return [];
     }
 
     const query: any = { role: 'TEACHER' };

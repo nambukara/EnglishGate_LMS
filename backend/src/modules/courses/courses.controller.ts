@@ -15,6 +15,16 @@ export class CourseController {
     ApiResponse.success(res, 'Course statistics fetched successfully', stats);
   });
 
+  public getPublicCourses = asyncHandler(async (req: any, res: Response) => {
+    const { courses, pagination } = await courseService.getPublicCourses(req.query);
+    ApiResponse.paginated(res, 'Public courses fetched successfully', courses, pagination);
+  });
+
+  public getPublicStats = asyncHandler(async (_req: any, res: Response) => {
+    const stats = await courseService.getPublicStats();
+    ApiResponse.success(res, 'Public statistics fetched successfully', stats);
+  });
+
   public getById = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const course = await courseService.getCourseById(req.params.id as string, req.user!);
     ApiResponse.success(res, 'Course fetched successfully', course);

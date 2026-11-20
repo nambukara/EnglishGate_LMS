@@ -45,6 +45,7 @@ export abstract class BaseRepository<T extends Document> implements IBaseReposit
   }
 
   public async count(filter: FilterQuery<T> = {}): Promise<number> {
+    if (this.model.db?.readyState !== 1) return 0;
     return this.model.countDocuments(filter).exec();
   }
 }

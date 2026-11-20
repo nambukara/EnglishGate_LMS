@@ -6,14 +6,6 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from '@/components/ui/table';
 import { formatLKR } from '@/lib/currency';
 import {
   Users,
@@ -25,10 +17,16 @@ import {
   Activity,
   CheckCircle2,
   AlertTriangle,
+  Video,
+  BookOpen,
+  ArrowRight,
+  Server,
 } from 'lucide-react';
 import { apiService } from '@/services/api';
 import { usersApi } from '@/services/users';
-import { SystemHealthData, DatabaseHealthData, User } from '@/types';
+import { coursesApi } from '@/services/courses';
+import { paymentsApi, PaymentRecord } from '@/services/payments';
+import { SystemHealthData, DatabaseHealthData, User, CourseStats } from '@/types';
 import { ProtectedRoute } from '@/components/common/protected-route';
 
 function AdminDashboardContent() {
@@ -36,20 +34,35 @@ function AdminDashboardContent() {
   const [dbHealth, setDbHealth] = useState<DatabaseHealthData | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
   const [recentUsers, setRecentUsers] = useState<User[]>([]);
+  const [studentCount, setStudentCount] = useState<number>(0);
+  const [teacherCount, setTeacherCount] = useState<number>(0);
+  const [courseStats, setCourseStats] = useState<CourseStats | null>(null);
+  const [totalPaymentsLKR, setTotalPaymentsLKR] = useState<number>(0);
 
   useEffect(() => {
     const fetchHealthAndUsers = async () => {
       try {
         setHealthLoading(true);
-        const [sysRes, dbRes, usersRes] = await Promise.allSettled([
+        const [sysRes, dbRes, usersRes, studentsRes, teachersRes, statsRes, paymentsRes] = await Promise.allSettled([
           apiService.getSystemHealth(),
           apiService.getDatabaseHealth(),
-          usersApi.getUsers({ limit: 5 }),
+          usersApi.getUsers({ limit: 6 }),
+          usersApi.getUsers({ role: 'STUDENT', limit: 1 }),
+          usersApi.getUsers({ role: 'TEACHER', limit: 1 }),
+          coursesApi.getCourseStats(),
+          paymentsApi.getPayments(),
         ]);
 
         if (sysRes.status === 'fulfilled') setSysHealth(sysRes.value.data);
         if (dbRes.status === 'fulfilled') setDbHealth(dbRes.value.data);
         if (usersRes.status === 'fulfilled') setRecentUsers(usersRes.value.data);
+        if (studentsRes.status === 'fulfilled') setStudentCount(studentsRes.value.meta?.total || 0);
+        if (teachersRes.status === 'fulfilled') setTeacherCount(teachersRes.value.meta?.total || 0);
+        if (statsRes.status === 'fulfilled' && statsRes.value?.data) setCourseStats(statsRes.value.data);
+        if (paymentsRes.status === 'fulfilled' && paymentsRes.value?.data) {
+          const sum = paymentsRes.value.data.reduce((acc, curr) => acc + (curr.amountLKR || 0), 0);
+          setTotalPaymentsLKR(sum);
+        }
       } catch {
         // Handled gracefully
       } finally {
@@ -63,35 +76,35 @@ function AdminDashboardContent() {
   const metrics = [
     {
       title: 'Enrolled Students',
-      value: '204',
-      subtitle: 'Hybrid & Physical classes',
+      value: healthLoading ? '...' : `${studentCount}`,
+      subtitle: 'Registered in database',
       icon: GraduationCap,
-      badge: '+12 this week',
-      color: 'text-blue-700 bg-blue-50',
+      badge: `${studentCount} Total`,
+      gradient: 'from-blue-600 to-indigo-600',
     },
     {
-      title: 'Academic Teachers',
-      value: '31',
-      subtitle: 'Physical + Zoom instructors',
+      title: 'Academic Faculty',
+      value: healthLoading ? '...' : `${teacherCount}`,
+      subtitle: 'Assigned teachers in DB',
       icon: Briefcase,
-      badge: 'Full faculty',
-      color: 'text-emerald-700 bg-emerald-50',
+      badge: `${teacherCount} Teachers`,
+      gradient: 'from-emerald-600 to-teal-600',
     },
     {
-      title: 'Center Branches',
-      value: '3 Centers',
-      subtitle: 'Colombo, Kandy, Gampaha',
+      title: 'Active Courses',
+      value: healthLoading ? '...' : `${courseStats?.activeCourses || 0} / ${courseStats?.totalCourses || 0}`,
+      subtitle: `${courseStats?.totalAssignments || 0} Faculty assignments`,
       icon: Building,
-      badge: 'Active Operations',
-      color: 'text-purple-700 bg-purple-50',
+      badge: 'Database Catalog',
+      gradient: 'from-purple-600 to-indigo-600',
     },
     {
-      title: 'Monthly Collection',
-      value: formatLKR(1860000),
-      subtitle: 'Fees received in LKR',
+      title: 'Tuition Collected',
+      value: healthLoading ? '...' : formatLKR(totalPaymentsLKR),
+      subtitle: 'Recorded in database',
       icon: CreditCard,
-      badge: 'Term 1 • 2026',
-      color: 'text-amber-700 bg-amber-50',
+      badge: 'Total Revenue',
+      gradient: 'from-amber-600 to-orange-600',
     },
   ];
 
@@ -99,62 +112,68 @@ function AdminDashboardContent() {
     <DashboardLayout
       currentRole="ADMIN"
       breadcrumbs={[{ label: 'Admin Dashboard' }]}
-      title="Institute Administration"
-      subtitle="Overview of EnglishGate users, faculty, branch centers, and system security."
+      title="Institute Administrative Console"
+      subtitle="Institutional overview of EnglishGate student rosters, faculty assignments, branch centers, and live Zoom infrastructure."
       action={
-        <div className="flex gap-2">
-          <Link href="/admin/users">
-            <Button variant="outline" size="sm">
-              <Users className="h-4 w-4 mr-1.5" />
-              Manage All Users
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/admin/zoom">
+            <Button size="sm" className="bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5 shadow-sm">
+              <Video className="h-3.5 w-3.5" />
+              Zoom Integration
+            </Button>
+          </Link>
+          <Link href="/admin/courses/create">
+            <Button variant="outline" size="sm" className="text-xs gap-1.5">
+              <BookOpen className="h-3.5 w-3.5" />
+              New Course
             </Button>
           </Link>
           <Link href="/admin/users/create">
-            <Button size="sm">
-              <UserPlus className="h-4 w-4 mr-1.5" />
-              Create Staff / User
+            <Button variant="outline" size="sm" className="text-xs gap-1.5">
+              <UserPlus className="h-3.5 w-3.5" />
+              Add User
             </Button>
           </Link>
         </div>
       }
     >
-      {/* Backend & Database Health Status Card */}
-      <Card className="border-blue-200 bg-gradient-to-r from-blue-50/50 to-white">
+      {/* Infrastructure & Zoom Diagnostics Card */}
+      <Card className="border-slate-200/90 bg-gradient-to-r from-blue-50/50 via-white to-indigo-50/30 shadow-xs">
         <CardContent className="p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-900 text-white">
-                <Activity className="h-5 w-5" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-900 to-indigo-950 text-white shadow-sm">
+                <Server className="h-5 w-5" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900">API & Database Infrastructure Status</h4>
-                <p className="text-xs text-slate-500">Live monitoring of Node/Express backend and MongoDB connection.</p>
+                <h4 className="text-sm font-bold text-slate-900">Infrastructure & System Connectivity</h4>
+                <p className="text-xs text-slate-500">Live monitoring of Node/Express backend, MongoDB Atlas, and Zoom API.</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-4 text-xs">
-              <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-slate-700">API Health:</span>
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200/80 shadow-2xs">
+                <span className="font-semibold text-slate-600">API Status:</span>
                 {sysHealth?.status === 'ok' ? (
-                  <Badge variant="success" className="gap-1">
+                  <Badge variant="success" className="gap-1 text-[10px]">
                     <CheckCircle2 className="h-3 w-3" /> Online ({sysHealth.version})
                   </Badge>
                 ) : (
-                  <Badge variant="secondary" className="gap-1">
-                    <Activity className="h-3 w-3 animate-spin" /> {healthLoading ? 'Checking...' : 'Standby / Local'}
+                  <Badge variant="secondary" className="gap-1 text-[10px]">
+                    <Activity className="h-3 w-3 animate-spin" /> {healthLoading ? 'Connecting...' : 'Active / Local'}
                   </Badge>
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-slate-700">MongoDB:</span>
+              <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200/80 shadow-2xs">
+                <span className="font-semibold text-slate-600">Database:</span>
                 {dbHealth?.status === 'connected' ? (
-                  <Badge variant="success" className="gap-1">
+                  <Badge variant="success" className="gap-1 text-[10px]">
                     <CheckCircle2 className="h-3 w-3" /> Connected
                   </Badge>
                 ) : (
-                  <Badge variant="warning" className="gap-1">
-                    <AlertTriangle className="h-3 w-3" /> {healthLoading ? 'Probing...' : 'Ready / Configured'}
+                  <Badge variant="warning" className="gap-1 text-[10px]">
+                    <AlertTriangle className="h-3 w-3" /> {healthLoading ? 'Probing...' : 'Ready'}
                   </Badge>
                 )}
               </div>
@@ -164,20 +183,20 @@ function AdminDashboardContent() {
       </Card>
 
       {/* Metric Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {metrics.map((m) => {
           const Icon = m.icon;
           return (
-            <Card key={m.title}>
+            <Card key={m.title} className="hover:shadow-md transition-shadow">
               <CardContent className="p-5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-500">{m.title}</span>
-                  <div className={`p-2 rounded-md ${m.color}`}>
+                  <div className={`p-2 rounded-xl bg-gradient-to-br ${m.gradient} text-white shadow-2xs`}>
                     <Icon className="h-4 w-4" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <p className="text-2xl font-bold text-slate-900">{m.value}</p>
+                  <p className="text-2xl font-extrabold text-slate-900 tracking-tight">{m.value}</p>
                   <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
                     <span>{m.subtitle}</span>
                     <Badge variant="secondary" className="text-[10px] py-0">{m.badge}</Badge>
@@ -190,77 +209,97 @@ function AdminDashboardContent() {
       </div>
 
       {/* Recent User Directory Table */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+      <Card className="shadow-xs border-slate-200/90">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <CardTitle>Recent Accounts & Registrations</CardTitle>
-            <CardDescription>Real-time view of recently created student and staff accounts</CardDescription>
+            <CardTitle className="text-base font-bold">User Accounts & Registrations</CardTitle>
+            <CardDescription>Real-time view of student, faculty teacher, and manager accounts</CardDescription>
           </div>
           <Link href="/admin/users">
-            <Button variant="outline" size="sm">
-              View Full Directory
+            <Button variant="outline" size="sm" className="text-xs gap-1.5">
+              <span>View Full Directory</span>
+              <ArrowRight className="h-3 w-3" />
             </Button>
           </Link>
         </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>User ID / Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Phone Number (SL)</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Account Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recentUsers.length > 0 ? (
-                recentUsers.map((u) => (
-                  <TableRow key={u.id}>
-                    <TableCell className="font-semibold">
-                      {u.firstName} {u.lastName}
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-600">{u.email}</TableCell>
-                    <TableCell className="font-mono text-xs">{u.phoneNumber}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          u.role === 'ADMIN'
-                            ? 'default'
-                            : u.role === 'TEACHER'
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs text-slate-600">
+              <thead className="bg-slate-50/80 text-[11px] font-semibold text-slate-700 uppercase tracking-wider border-b border-slate-200">
+                <tr>
+                  <th className="px-5 py-3">User ID & Name</th>
+                  <th className="px-5 py-3">Email</th>
+                  <th className="px-5 py-3">Phone (Sri Lanka)</th>
+                  <th className="px-5 py-3">Role</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                {recentUsers.length > 0 ? (
+                  recentUsers.map((u, idx) => (
+                    <tr key={u.id || (u as any)._id || u.userCode || `adm-u-${idx}`} className="hover:bg-slate-50/50 transition-colors">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-2">
+                          {u.userCode && (
+                            <span className="font-mono text-[10px] font-bold text-blue-900 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200/60">
+                              {u.userCode}
+                            </span>
+                          )}
+                          <span className="font-bold text-slate-900">
+                            {u.firstName} {u.lastName}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3.5 text-slate-500 font-mono text-[11px]">{u.email}</td>
+                      <td className="px-5 py-3.5 font-mono text-[11px] text-slate-600">{u.phoneNumber}</td>
+                      <td className="px-5 py-3.5">
+                        <Badge
+                          variant={
+                            u.role === 'ADMIN'
+                              ? 'default'
+                              : u.role === 'TEACHER'
                               ? 'secondary'
                               : u.role === 'STUDENT'
-                                ? 'success'
-                                : 'warning'
-                        }
-                      >
-                        {u.role}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          u.status === 'ACTIVE'
-                            ? 'success'
-                            : u.status === 'SUSPENDED'
+                              ? 'success'
+                              : 'warning'
+                          }
+                          className="text-[10px]"
+                        >
+                          {u.role}
+                        </Badge>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <Badge
+                          variant={
+                            u.status === 'ACTIVE'
+                              ? 'success'
+                              : u.status === 'SUSPENDED'
                               ? 'destructive'
                               : 'secondary'
-                        }
-                      >
-                        {u.status}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-sm text-slate-500 py-6">
-                    Connect backend or seed initial accounts using <code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">npm run seed:admin</code>.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+                          }
+                          className="text-[10px]"
+                        >
+                          {u.status}
+                        </Badge>
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <Link href="/admin/users" className="text-xs font-semibold text-blue-900 hover:underline">
+                          Inspect →
+                        </Link>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={6} className="text-center text-xs text-slate-500 py-10">
+                      No accounts found. Use <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono">npm run seed:admin</code> or register users to populate.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </CardContent>
       </Card>
     </DashboardLayout>
@@ -274,4 +313,3 @@ export default function AdminDashboardPage() {
     </ProtectedRoute>
   );
 }
-

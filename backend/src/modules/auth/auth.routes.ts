@@ -6,6 +6,8 @@ import {
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  changePasswordSchema,
+  updateProfilePictureSchema,
 } from './auth.validation';
 import { authenticate } from '../../middleware/auth';
 import { loginRateLimiter, passwordResetRateLimiter } from '../../middleware/rateLimiter';
@@ -32,6 +34,22 @@ router.post('/logout', authController.logout);
 
 // Get current user profile (requires valid session)
 router.get('/me', authenticate, authController.getMe);
+
+// Update own profile picture (PNG image)
+router.patch(
+  '/profile-picture',
+  authenticate,
+  validateRequest({ body: updateProfilePictureSchema }),
+  authController.updateProfilePicture
+);
+
+// Change password (authenticated users)
+router.post(
+  '/change-password',
+  authenticate,
+  validateRequest({ body: changePasswordSchema }),
+  authController.changePassword
+);
 
 // Forgot password request with rate limiting
 router.post(

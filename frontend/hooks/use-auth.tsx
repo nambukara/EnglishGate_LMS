@@ -12,6 +12,7 @@ interface AuthContextType {
   registerStudent: (data: StudentRegistrationData) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  updateProfilePicture: (profileImage: string) => Promise<User>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -74,6 +75,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateProfilePicture = async (profileImage: string) => {
+    const res = await authApi.updateProfilePicture(profileImage);
+    if (res.data) {
+      setUser(res.data);
+      return res.data;
+    }
+    await refreshUser();
+    return user!;
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -84,6 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         registerStudent,
         logout,
         refreshUser,
+        updateProfilePicture,
       }}
     >
       {children}

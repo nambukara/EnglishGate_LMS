@@ -7,6 +7,7 @@ import {
   StudentRegisterPayload,
   LoginPayload,
   ResetPasswordPayload,
+  ChangePasswordPayload,
   AuthResult,
   UserAuthProfile,
 } from './auth.types';
@@ -53,6 +54,9 @@ export class AuthService {
     const userCode = await generateUniqueUserCode('STUDENT');
 
     // 5. Create User (Role strictly forced to STUDENT)
+    const birthdayDate = payload.birthday ? new Date(payload.birthday) : undefined;
+    const parentPhoneNormalized = payload.parentPhone ? normalizeSriLankanPhone(payload.parentPhone) : undefined;
+
     const user = await this.userRepo.create({
       userCode,
       firstName: payload.firstName.trim(),
@@ -62,8 +66,7 @@ export class AuthService {
       passwordHash,
       role: 'STUDENT',
       gender: payload.gender,
-      address: payload.address.trim(),
-      birthday: new Date(payload.birthday),
+      birthday: birthdayDate,
       status: 'ACTIVE',
     });
 
@@ -74,7 +77,10 @@ export class AuthService {
       userId: user._id,
       studentIdNumber,
       isidNumber: payload.isidNumber.trim(),
-      learningMode: 'hybrid',
+      parentName: payload.parentName?.trim() || undefined,
+      parentPhone: parentPhoneNormalized,
+      guardianName: payload.parentName?.trim() || undefined,
+      guardianPhone: parentPhoneNormalized,
     });
 
     // 6. Generate Tokens
@@ -354,6 +360,42 @@ export class AuthService {
     });
   }
 
+  public async changePassword(
+    userId: string,
+    payload: ChangePasswordPayload,
+    meta?: { ip?: string; userAgent?: string }
+  ): Promise<void> {
+    const user = await this.userRepo.findByIdWithPassword(userId);
+    if (!user) {
+      throw ApiError.notFound('User account not found');
+    }
+
+    const isMatch = await comparePassword(payload.currentPassword, user.passwordHash);
+    if (!isMatch) {
+      throw ApiError.badRequest('The current password entered is incorrect');
+    }
+
+    if (payload.currentPassword === payload.newPassword) {
+      throw ApiError.badRequest('New password cannot be the same as your current password');
+    }
+
+    const newPasswordHash = await hashPassword(payload.newPassword);
+
+    await this.userRepo.update(user.id, {
+      passwordHash: newPasswordHash,
+    });
+
+    // Record audit event
+    await auditLogService.log({
+      actorId: user.id,
+      action: 'PASSWORD_RESET_COMPLETED',
+      targetUserId: user.id,
+      ipAddress: meta?.ip,
+      userAgent: meta?.userAgent,
+      metadata: { reason: 'User initiated password change in profile' },
+    });
+  }
+
   public async refreshTokens(
     oldRefreshToken: string,
     meta?: { ip?: string; userAgent?: string }
@@ -397,6 +439,39 @@ export class AuthService {
       accessToken: newAccessToken,
       refreshToken: newRefreshToken,
     };
+  }
+
+  public async updateProfilePicture(
+    userId: string,
+    profileImage: string,
+    meta?: { ip?: string; userAgent?: string }
+  ): Promise<UserAuthProfile> {
+    const user = await this.userRepo.findById(userId);
+    if (!user) {
+      throw ApiError.notFound('User not found');
+    }
+
+    if (profileImage) {
+      // Validate PNG format: if data URI, it must be image/png
+      if (profileImage.startsWith('data:image/') && !profileImage.startsWith('data:image/png;base64,')) {
+        throw ApiError.badRequest('Only PNG images are supported for profile pictures.');
+      }
+    }
+
+    await this.userRepo.update(user.id, {
+      profileImage: profileImage || '',
+    });
+
+    await auditLogService.log({
+      actorId: userId,
+      action: 'USER_UPDATED',
+      targetUserId: userId,
+      metadata: { field: 'profileImage' },
+      ipAddress: meta?.ip,
+      userAgent: meta?.userAgent,
+    });
+
+    return this.getCurrentUser(userId);
   }
 }
 

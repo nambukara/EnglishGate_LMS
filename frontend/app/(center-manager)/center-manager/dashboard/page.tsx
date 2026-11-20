@@ -1,73 +1,102 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from '@/components/ui/table';
 import { formatLKR } from '@/lib/currency';
 import {
   Building,
   Users,
-  Calendar,
+  Video,
   CreditCard,
-  PlusCircle,
   MapPin,
   Clock,
-  UserCheck,
+  BookOpen,
+  ArrowRight,
 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { useAuth } from '@/hooks/use-auth';
+import { coursesApi } from '@/services/courses';
+import { zoomService } from '@/services/zoom';
+import { usersApi } from '@/services/users';
+import { paymentsApi } from '@/services/payments';
+import { Course, ZoomMeeting } from '@/types';
 
 function CenterManagerDashboardContent() {
   const { user } = useAuth();
+  const managerProfile = user?.profile as { centerName?: string; branchCode?: string; address?: string } | undefined;
+
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [meetings, setMeetings] = useState<ZoomMeeting[]>([]);
+  const [studentCount, setStudentCount] = useState<number>(0);
+  const [totalPaymentsLKR, setTotalPaymentsLKR] = useState<number>(0);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadCenterData() {
+      setLoading(true);
+      try {
+        const [coursesRes, meetingsRes, studentsRes, paymentsRes] = await Promise.allSettled([
+          coursesApi.getCourses(),
+          zoomService.getMeetings(),
+          usersApi.getUsers({ role: 'STUDENT', limit: 1 }),
+          paymentsApi.getPayments(),
+        ]);
+
+        if (coursesRes.status === 'fulfilled' && coursesRes.value?.data) {
+          setCourses(coursesRes.value.data);
+        }
+        if (meetingsRes.status === 'fulfilled' && meetingsRes.value) {
+          setMeetings(meetingsRes.value);
+        }
+        if (studentsRes.status === 'fulfilled') {
+          setStudentCount(studentsRes.value.meta?.total || 0);
+        }
+        if (paymentsRes.status === 'fulfilled' && paymentsRes.value?.data) {
+          const sum = paymentsRes.value.data.reduce((acc, curr) => acc + (curr.amountLKR || 0), 0);
+          setTotalPaymentsLKR(sum);
+        }
+      } catch {
+        // Handled gracefully
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadCenterData();
+  }, []);
 
   const centerMetrics = [
-    { title: 'Branch Location', value: 'Colombo Branch', subtitle: 'Branch Code: EG-CMB-01', icon: MapPin, color: 'text-blue-700 bg-blue-50' },
-    { title: 'Active Classrooms', value: '6 Rooms', subtitle: 'Halls A1 - B3 in use', icon: Building, color: 'text-purple-700 bg-purple-50' },
-    { title: 'Physical Students', value: '94 Learners', subtitle: 'Checked-in this week', icon: Users, color: 'text-emerald-700 bg-emerald-50' },
-    { title: 'Counter Cash Today', value: formatLKR(142500), subtitle: 'Physical slip & cash receipts', icon: CreditCard, color: 'text-amber-700 bg-amber-50' },
-  ];
-
-  const physicalBatches = [
     {
-      code: 'BAT-CMB-IEL-01',
-      program: 'IELTS Academic Weekend Intensive',
-      room: 'Lecture Hall A1 (Floor 2)',
-      time: 'Sat & Sun 08:30 AM - 12:30 PM',
-      teacher: 'Dr. Wickramasinghe',
-      enrolled: 28,
-      capacity: 30,
-      status: 'In Session',
+      title: 'Branch Campus',
+      value: managerProfile?.centerName || 'Branch Campus',
+      subtitle: `Code: ${managerProfile?.branchCode || 'EG-BRANCH'}`,
+      icon: MapPin,
+      gradient: 'from-blue-600 to-indigo-600',
     },
     {
-      code: 'BAT-CMB-SPK-02',
-      program: 'Executive Spoken English Evening',
-      room: 'Interactive Room B2',
-      time: 'Mon & Wed 05:30 PM - 07:30 PM',
-      teacher: 'Mr. David Silva',
-      enrolled: 22,
-      capacity: 25,
-      status: 'Scheduled',
+      title: 'Active Courses',
+      value: loading ? '...' : `${courses.length} Courses`,
+      subtitle: 'Academic offerings in DB',
+      icon: Building,
+      gradient: 'from-purple-600 to-indigo-600',
     },
     {
-      code: 'BAT-CMB-FND-03',
-      program: 'Grammar Foundation Batch C',
-      room: 'Multimedia Lab 1',
-      time: 'Tuesday 04:00 PM - 06:00 PM',
-      teacher: 'Ms. Nimanthi Dias',
-      enrolled: 20,
-      capacity: 20,
-      status: 'Full',
+      title: 'Registered Students',
+      value: loading ? '...' : `${studentCount} Learners`,
+      subtitle: 'Enrolled across batches',
+      icon: Users,
+      gradient: 'from-emerald-600 to-teal-600',
+    },
+    {
+      title: 'Counter Collection',
+      value: loading ? '...' : formatLKR(totalPaymentsLKR),
+      subtitle: 'Recorded in database',
+      icon: CreditCard,
+      gradient: 'from-amber-600 to-orange-600',
     },
   ];
 
@@ -76,46 +105,46 @@ function CenterManagerDashboardContent() {
       currentRole="CENTER_MANAGER"
       breadcrumbs={[{ label: 'Center Manager' }]}
       title={`Branch Operations — ${user ? user.firstName : 'Manager'}`}
-      subtitle="Overseeing physical classrooms, weekend batches, counter collections, and on-premise logistics."
+      subtitle="Overseeing physical branch classrooms, weekend batches, counter collections, room allocations, and online session timetables."
       action={
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <Link href="/center-manager/payments">
+            <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs gap-1.5 shadow-sm">
+              <CreditCard className="h-3.5 w-3.5" />
+              Tuition & Payments
+            </Button>
+          </Link>
+          <Link href="/center-manager/classes">
+            <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-200">
+              <Video className="h-3.5 w-3.5" />
+              Online Timetable
+            </Button>
+          </Link>
           <Link href="/center-manager/students">
-            <Button variant="outline" size="sm">
-              <Users className="h-4 w-4 mr-1.5" />
+            <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-200">
+              <Users className="h-3.5 w-3.5" />
               Branch Students
-            </Button>
-          </Link>
-          <Link href="/center-manager/profile">
-            <Button variant="outline" size="sm">
-              <UserCheck className="h-4 w-4 mr-1.5" />
-              Branch Profile
-            </Button>
-          </Link>
-          <Link href="/admin/users/create">
-            <Button size="sm">
-              <PlusCircle className="h-4 w-4 mr-1.5" />
-              Register Student
             </Button>
           </Link>
         </div>
       }
     >
       {/* Metric Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {centerMetrics.map((m) => {
           const Icon = m.icon;
           return (
-            <Card key={m.title}>
+            <Card key={m.title} className="hover:shadow-md transition-shadow">
               <CardContent className="p-5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-500">{m.title}</span>
-                  <div className={`p-2 rounded-md ${m.color}`}>
+                  <div className={`p-2 rounded-xl bg-gradient-to-br ${m.gradient} text-white shadow-2xs`}>
                     <Icon className="h-4 w-4" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <p className="text-2xl font-bold text-slate-900">{m.value}</p>
-                  <p className="mt-1 text-xs text-slate-500">{m.subtitle}</p>
+                  <p className="text-2xl font-extrabold text-slate-900 tracking-tight">{m.value}</p>
+                  <p className="mt-1 text-xs text-slate-500 font-medium truncate">{m.subtitle}</p>
                 </div>
               </CardContent>
             </Card>
@@ -123,63 +152,84 @@ function CenterManagerDashboardContent() {
         })}
       </div>
 
-      {/* Physical Batches Table */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+      {/* Classroom Allocation & Branch Courses Table */}
+      <Card className="shadow-xs border-slate-200/90">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <CardTitle>Physical Classroom Batches</CardTitle>
-            <CardDescription>Colombo Center room allocations and occupancy rates</CardDescription>
+            <CardTitle className="text-base font-bold">Branch Academic Offerings</CardTitle>
+            <CardDescription>
+              Courses and curriculum allocations recorded in institute database
+            </CardDescription>
           </div>
-          <Badge variant="default">Term 1 • 2026</Badge>
+          <Link href="/center-manager/courses">
+            <Button variant="outline" size="sm" className="text-xs gap-1.5">
+              <span>View Full Catalog</span>
+              <ArrowRight className="h-3 w-3" />
+            </Button>
+          </Link>
         </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Batch Code</TableHead>
-                <TableHead>Program</TableHead>
-                <TableHead>Allocated Hall</TableHead>
-                <TableHead>Schedule</TableHead>
-                <TableHead>Instructor</TableHead>
-                <TableHead>Occupancy</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {physicalBatches.map((b) => (
-                <TableRow key={b.code}>
-                  <TableCell className="font-mono text-xs font-semibold">{b.code}</TableCell>
-                  <TableCell className="font-medium">{b.program}</TableCell>
-                  <TableCell className="text-xs text-slate-700">{b.room}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                      <Clock className="h-3.5 w-3.5 text-blue-600" />
-                      {b.time}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-xs">{b.teacher}</TableCell>
-                  <TableCell>
-                    <span className="text-xs font-semibold text-slate-800">
-                      {b.enrolled} / {b.capacity}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        b.status === 'In Session'
-                          ? 'success'
-                          : b.status === 'Full'
-                            ? 'destructive'
-                            : 'secondary'
-                      }
-                    >
-                      {b.status}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+        <CardContent className="p-0">
+          {loading ? (
+            <div className="py-8 text-center text-xs text-slate-500">Loading branch course allocations...</div>
+          ) : courses.length === 0 ? (
+            <div className="py-12 text-center text-xs text-slate-400 space-y-2">
+              <BookOpen className="h-8 w-8 mx-auto text-slate-300" />
+              <p className="font-semibold text-slate-700">No courses allocated to this center yet</p>
+              <p className="text-slate-400 max-w-sm mx-auto">
+                Once the administrator publishes courses, they will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-600">
+                <thead className="bg-slate-50/80 text-[11px] font-semibold text-slate-700 uppercase tracking-wider border-b border-slate-200">
+                  <tr>
+                    <th className="px-5 py-3">Course Code & Title</th>
+                    <th className="px-5 py-3">Delivery Mode</th>
+                    <th className="px-5 py-3">Duration</th>
+                    <th className="px-5 py-3">Tuition Fee (LKR)</th>
+                    <th className="px-5 py-3 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 bg-white">
+                  {courses.map((b, idx) => (
+                    <tr key={b.id || (b as any)._id || b.code || `crs-${idx}`} className="hover:bg-slate-50/50 transition-colors">
+                      <td className="px-5 py-3.5">
+                        <span className="font-mono text-[10px] font-bold text-blue-900 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200/60 block w-fit mb-1">
+                          {b.code}
+                        </span>
+                        <span className="font-bold text-slate-900">{b.title}</span>
+                      </td>
+                      <td className="px-5 py-3.5 font-medium text-slate-800">{b.deliveryMode}</td>
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-1.5 text-slate-500">
+                          <Clock className="h-3.5 w-3.5 text-slate-400" />
+                          <span>{b.duration}</span>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3.5 font-bold text-blue-950">
+                        {formatLKR(b.feeLKR || 0)}
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <Badge
+                          variant={
+                            b.status === 'ACTIVE'
+                              ? 'success'
+                              : b.status === 'DRAFT'
+                              ? 'warning'
+                              : 'secondary'
+                          }
+                          className="text-[10px]"
+                        >
+                          {b.status}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
     </DashboardLayout>
@@ -193,4 +243,3 @@ export default function CenterManagerDashboardPage() {
     </ProtectedRoute>
   );
 }
-

@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -8,8 +10,8 @@ import { Button } from '@/components/ui/button';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { coursesApi } from '@/services/courses';
 import { Course } from '@/types';
-import { formatLKR } from '@/lib/utils';
-import { BookOpen, Calendar, Clock, Layers, ShieldCheck, CheckCircle } from 'lucide-react';
+import { formatLKR } from '@/lib/currency';
+import { BookOpen, Calendar, Video, Building, ShieldCheck, CheckCircle, ClipboardCheck } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
 
@@ -76,11 +78,22 @@ export default function TeacherCoursesPage() {
             </Card>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {courses.map((course) => (
+              {courses.map((course, idx) => (
                 <Card
-                  key={course.id}
-                  className="flex flex-col justify-between border-slate-200 shadow-sm hover:border-blue-200 hover:shadow-md transition-all"
+                  key={course.id || (course as any)._id || `t-crs-${idx}`}
+                  className="flex flex-col justify-between border-slate-200 shadow-sm hover:border-blue-200 hover:shadow-md transition-all overflow-hidden"
                 >
+                  {course.thumbnailUrl && (
+                    <div className="relative w-full aspect-video bg-slate-900 border-b border-slate-100">
+                      <Image
+                        src={course.thumbnailUrl}
+                        alt={course.title}
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 768px) 100vw, 400px"
+                      />
+                    </div>
+                  )}
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <span className="font-mono text-xs font-bold text-blue-900 bg-blue-50 px-2 py-0.5 rounded">
@@ -100,32 +113,22 @@ export default function TeacherCoursesPage() {
 
                   <CardContent className="space-y-3 pt-0 pb-4">
                     <div className="flex flex-wrap gap-1.5">
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                        {course.category}
-                      </span>
-                      <span className="rounded bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
-                        {course.level}
-                      </span>
-                      <span className="rounded bg-purple-50 px-2 py-0.5 text-[11px] font-medium text-purple-700">
-                        {course.deliveryMode}
+                      <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium ${
+                        course.deliveryMode === 'ONLINE' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'
+                      }`}>
+                        {course.deliveryMode === 'ONLINE' ? <Video className="h-3 w-3" /> : <Building className="h-3 w-3" />}
+                        {course.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical Classroom'}
                       </span>
                     </div>
 
                     <div className="space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
                       <div className="flex items-center justify-between">
                         <span className="flex items-center gap-1.5 text-slate-500">
-                          <Clock className="h-3.5 w-3.5" />
-                          Duration
+                          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                          Tuition Fee
                         </span>
-                        <span className="font-semibold text-slate-900">{course.duration}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-1.5 text-slate-500">
-                          <Layers className="h-3.5 w-3.5" />
-                          Weeks
-                        </span>
-                        <span className="font-semibold text-slate-900">
-                          {course.durationWeeks ? `${course.durationWeeks} Weeks` : '—'}
+                        <span className="font-semibold text-emerald-600">
+                          {formatLKR(course.feeLKR || 0)} / mo
                         </span>
                       </div>
                       {(course as any).assignedAt && (
@@ -141,14 +144,37 @@ export default function TeacherCoursesPage() {
                       )}
                     </div>
 
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSelectedCourse(course)}
-                      className="w-full text-xs border-slate-200 text-blue-900 hover:bg-blue-50 mt-2"
-                    >
-                      View Syllabus & Scope
-                    </Button>
+                    <div className="flex flex-col gap-2 mt-3">
+                      <div className="grid grid-cols-2 gap-2">
+                        <Link href={`/teacher/courses/${course.id}/content`}>
+                          <Button
+                            size="sm"
+                            className="w-full text-xs bg-blue-900 hover:bg-blue-800 text-white font-semibold"
+                          >
+                            <BookOpen className="h-3.5 w-3.5 mr-1" />
+                            Curriculum
+                          </Button>
+                        </Link>
+                        <Link href={`/teacher/attendance?courseId=${course.id}`}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="w-full text-xs border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-semibold"
+                          >
+                            <ClipboardCheck className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                            Attendance
+                          </Button>
+                        </Link>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelectedCourse(course)}
+                        className="w-full text-xs border-slate-200 text-slate-700"
+                      >
+                        Course Information
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               ))}
@@ -185,20 +211,22 @@ export default function TeacherCoursesPage() {
 
                   <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3 border border-slate-100">
                     <div>
-                      <span className="text-slate-500 block text-[11px]">Category</span>
-                      <span className="font-semibold text-slate-900">{selectedCourse.category}</span>
+                      <span className="text-slate-500 block text-[11px]">Course Code</span>
+                      <span className="font-semibold text-slate-900 font-mono">{selectedCourse.code}</span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block text-[11px]">Level</span>
-                      <span className="font-semibold text-slate-900">{selectedCourse.level}</span>
+                      <span className="text-slate-500 block text-[11px]">Status</span>
+                      <span className="font-semibold text-slate-900">{selectedCourse.status}</span>
                     </div>
                     <div className="mt-2">
-                      <span className="text-slate-500 block text-[11px]">Duration</span>
-                      <span className="font-semibold text-slate-900">{selectedCourse.duration}</span>
+                      <span className="text-slate-500 block text-[11px]">Tuition Fee</span>
+                      <span className="font-semibold text-emerald-600">{formatLKR(selectedCourse.feeLKR || 0)}</span>
                     </div>
                     <div className="mt-2">
                       <span className="text-slate-500 block text-[11px]">Delivery Mode</span>
-                      <span className="font-semibold text-slate-900">{selectedCourse.deliveryMode}</span>
+                      <span className="font-semibold text-slate-900">
+                        {selectedCourse.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical Classroom'}
+                      </span>
                     </div>
                   </div>
 

@@ -28,7 +28,19 @@ async function fetchWithCredentials<T>(
   const data: ApiResponse<T> = await response.json();
 
   if (!response.ok) {
-    const errorMsg = data.message || `Request failed with status ${response.status}`;
+    let errorMsg = data.message || `Request failed with status ${response.status}`;
+    if (data.errors) {
+      if (Array.isArray(data.errors) && data.errors.length > 0) {
+        const details = data.errors
+          .map((e: any) => (typeof e === 'string' ? e : e.message || (e.field ? `${e.field}: ${e.message}` : '')))
+          .filter(Boolean);
+        if (details.length > 0) {
+          errorMsg = details.join('. ');
+        }
+      } else if (typeof data.errors === 'string') {
+        errorMsg = data.errors;
+      }
+    }
     const error = new Error(errorMsg);
     (error as unknown as { errors?: unknown }).errors = data.errors;
     throw error;
@@ -42,6 +54,7 @@ export interface CourseFilterParams {
   limit?: number;
   search?: string;
   category?: string;
+  deliveryMode?: DeliveryMode;
   status?: CourseStatus;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
@@ -50,16 +63,17 @@ export interface CourseFilterParams {
 
 export interface CreateCoursePayload {
   title: string;
-  code: string;
+  code?: string;
   description: string;
-  category: string;
+  deliveryMode: DeliveryMode;
+  feeLKR: number;
   thumbnailUrl?: string;
-  duration: string;
+  status?: CourseStatus;
+  teacherId?: string;
+  category?: string;
+  duration?: string;
   durationWeeks?: number;
   level?: CourseLevel;
-  deliveryMode?: DeliveryMode;
-  feeLKR?: number;
-  status?: CourseStatus;
 }
 
 export interface UpdateCoursePayload extends Partial<CreateCoursePayload> {}
@@ -74,6 +88,7 @@ export const coursesApi = {
     if (params.limit) query.append('limit', params.limit.toString());
     if (params.search) query.append('search', params.search);
     if (params.category) query.append('category', params.category);
+    if (params.deliveryMode) query.append('deliveryMode', params.deliveryMode);
     if (params.status) query.append('status', params.status);
     if (params.sortBy) query.append('sortBy', params.sortBy);
     if (params.sortOrder) query.append('sortOrder', params.sortOrder);
@@ -81,6 +96,27 @@ export const coursesApi = {
 
     const qs = query.toString() ? `?${query.toString()}` : '';
     return fetchWithCredentials<Course[]>(`/courses${qs}`);
+  },
+
+  /**
+   * Get public active courses without authentication
+   */
+  getPublicCourses: async (params: CourseFilterParams = {}) => {
+    const query = new URLSearchParams();
+    if (params.page) query.append('page', params.page.toString());
+    if (params.limit) query.append('limit', params.limit.toString());
+    if (params.search) query.append('search', params.search);
+    if (params.category) query.append('category', params.category);
+    if (params.deliveryMode) query.append('deliveryMode', params.deliveryMode);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return fetchWithCredentials<Course[]>(`/courses/public${qs}`);
+  },
+
+  /**
+   * Get public course statistics without authentication
+   */
+  getPublicStats: async () => {
+    return fetchWithCredentials<{ activeCourses: number; totalAssignments: number }>('/courses/public/stats');
   },
 
   /**
@@ -188,4 +224,7 @@ export const coursesApi = {
     return fetchWithCredentials<Course[]>(`/teachers/${teacherId}/courses`);
   },
 };
+
+export const coursesService = coursesApi;
+
 

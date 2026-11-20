@@ -35,9 +35,9 @@ export function isValidSriLankanPhone(rawPhone: string): boolean {
   const normalized = normalizeSriLankanPhone(rawPhone);
 
   // Must match +94 followed by valid 9 digits
-  // Mobile prefixes: 7[01245678]
+  // Mobile prefixes: 70, 71, 72, 74, 75, 76, 77, 78
   // Landline prefixes: 11, 21, 23, 24, 25, 26, 27, 31, 32, 33, 34, 35, 36, 37, 38, 41, 45, 47, 51, 52, 54, 55, 57, 63, 65, 66, 67
-  const sriLankanPhoneRegex = /^\+94(7[01245678]\d{7}|(11|2[13-7]|3[1-8]|4[157]|5[12457]|6[35-7])\d{7})$/;
+  const sriLankanPhoneRegex = /^\+94(7[0124-8]\d{7}|(11|2[13-7]|3[1-8]|4[157]|5[12457]|6[35-7])\d{7})$/;
 
   return sriLankanPhoneRegex.test(normalized);
 }

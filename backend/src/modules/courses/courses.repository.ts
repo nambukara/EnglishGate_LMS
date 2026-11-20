@@ -1,5 +1,6 @@
 import { FilterQuery, Types } from 'mongoose';
 import { BaseRepository } from '../common/base.repository';
+import { UserModel } from '../users/users.model';
 import {
   ICourseDocument,
   CourseModel,
@@ -22,6 +23,15 @@ export class CourseRepository extends BaseRepository<ICourseDocument> {
   public async findActive(): Promise<ICourseDocument[]> {
     if (this.model.db.readyState !== 1) return [];
     return this.find({ status: 'ACTIVE' });
+  }
+
+  public override async findById(id: string): Promise<ICourseDocument | null> {
+    if (this.model.db.readyState !== 1) return null;
+    return this.model
+      .findById(id)
+      .populate('teacherId', 'firstName lastName email userCode profileImage')
+      .populate('createdBy', 'firstName lastName email userCode')
+      .exec();
   }
 
   public async findWithPagination(
@@ -55,7 +65,12 @@ export class CourseRepository extends BaseRepository<ICourseDocument> {
       mongoFilter.status = filters.status;
     }
 
-    // Category filter
+    // Delivery mode filter
+    if (filters.deliveryMode) {
+      mongoFilter.deliveryMode = filters.deliveryMode.toUpperCase();
+    }
+
+    // Category filter (legacy support)
     if (filters.category) {
       mongoFilter.category = { $regex: new RegExp(`^${filters.category.trim()}$`, 'i') };
     }
@@ -66,7 +81,6 @@ export class CourseRepository extends BaseRepository<ICourseDocument> {
       mongoFilter.$or = [
         { title: searchRegex },
         { code: searchRegex },
-        { category: searchRegex },
         { description: searchRegex },
       ];
     }
@@ -78,6 +92,7 @@ export class CourseRepository extends BaseRepository<ICourseDocument> {
     const [courses, total] = await Promise.all([
       this.model
         .find(mongoFilter)
+        .populate('teacherId', 'firstName lastName email userCode profileImage')
         .populate('createdBy', 'firstName lastName email userCode')
         .sort(sortOptions)
         .skip(skip)
@@ -224,11 +239,19 @@ export class CourseAssignmentRepository extends BaseRepository<ICourseAssignment
     removedBy: string
   ): Promise<ICourseAssignmentDocument | null> {
     if (this.model.db.readyState !== 1) return null;
+    let tObjectId: Types.ObjectId;
+    if (Types.ObjectId.isValid(teacherId)) {
+      tObjectId = new Types.ObjectId(teacherId);
+    } else {
+      const user = await UserModel.findOne({ userCode: teacherId.toUpperCase() }).exec();
+      if (!user) return null;
+      tObjectId = new Types.ObjectId(user._id);
+    }
     return this.model
       .findOneAndUpdate(
         {
           courseId: new Types.ObjectId(courseId),
-          teacherId: new Types.ObjectId(teacherId),
+          teacherId: tObjectId,
           status: 'ACTIVE',
         },
         {

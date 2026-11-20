@@ -42,7 +42,7 @@ export default function AdminCoursesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedDeliveryMode, setSelectedDeliveryMode] = useState<string>('');
   const [selectedStatus, setSelectedStatus] = useState<string>('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -58,7 +58,7 @@ export default function AdminCoursesPage() {
           page,
           limit: 10,
           search: search.trim() || undefined,
-          category: selectedCategory || undefined,
+          deliveryMode: (selectedDeliveryMode as any) || undefined,
           status: (selectedStatus as CourseStatus) || undefined,
         }),
         coursesApi.getCourseStats().catch(() => null),
@@ -77,7 +77,7 @@ export default function AdminCoursesPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, selectedCategory, selectedStatus]);
+  }, [page, search, selectedDeliveryMode, selectedStatus]);
 
   useEffect(() => {
     fetchCoursesAndStats();
@@ -242,24 +242,21 @@ export default function AdminCoursesPage() {
                       setSearch(e.target.value);
                       setPage(1);
                     }}
-                    className="pl-9"
+                    className="pl-9 text-xs"
                   />
                 </div>
 
                 <Select
-                  value={selectedCategory}
+                  value={selectedDeliveryMode}
                   onChange={(e) => {
-                    setSelectedCategory(e.target.value);
+                    setSelectedDeliveryMode(e.target.value);
                     setPage(1);
                   }}
+                  className="text-xs"
                 >
-                  <option value="">All Categories</option>
-                  <option value="Spoken English">Spoken English</option>
-                  <option value="General English">General English</option>
-                  <option value="IELTS">IELTS Preparation</option>
-                  <option value="English Grammar">English Grammar</option>
-                  <option value="Kids English">Kids English</option>
-                  <option value="Business English">Business English</option>
+                  <option value="">All Delivery Modes</option>
+                  <option value="PHYSICAL">Physical Classroom</option>
+                  <option value="ONLINE">Online Virtual</option>
                 </Select>
 
                 <Select
@@ -268,6 +265,7 @@ export default function AdminCoursesPage() {
                     setSelectedStatus(e.target.value);
                     setPage(1);
                   }}
+                  className="text-xs"
                 >
                   <option value="">All Statuses</option>
                   <option value="ACTIVE">Active</option>
@@ -280,13 +278,13 @@ export default function AdminCoursesPage() {
                   variant="outline"
                   onClick={() => {
                     setSearch('');
-                    setSelectedCategory('');
+                    setSelectedDeliveryMode('');
                     setSelectedStatus('');
                     setPage(1);
                   }}
-                  className="flex items-center justify-center gap-2 border-slate-200"
+                  className="flex items-center justify-center gap-2 border-slate-200 text-xs"
                 >
-                  <RefreshCw className="h-4 w-4" />
+                  <RefreshCw className="h-3.5 w-3.5" />
                   Reset Filters
                 </Button>
               </div>
@@ -317,7 +315,7 @@ export default function AdminCoursesPage() {
                   <BookOpen className="mx-auto h-12 w-12 text-slate-300" />
                   <h3 className="mt-2 text-sm font-semibold text-slate-900">No courses found</h3>
                   <p className="mt-1 text-sm text-slate-500">
-                    {search || selectedCategory || selectedStatus
+                    {search || selectedDeliveryMode || selectedStatus
                       ? 'No courses matched your current filter criteria.'
                       : 'Get started by creating your first course.'}
                   </p>
@@ -335,65 +333,88 @@ export default function AdminCoursesPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
+                        <TableHead className="w-16">Cover</TableHead>
                         <TableHead className="w-28">Code</TableHead>
-                        <TableHead>Course Title & Details</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead>Duration & Level</TableHead>
+                        <TableHead>Course Title & Description</TableHead>
+                        <TableHead>Delivery Mode</TableHead>
                         <TableHead>Tuition Fee</TableHead>
-                        <TableHead>Faculty</TableHead>
+                        <TableHead>Assigned Teacher</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {courses.map((course) => (
-                        <TableRow key={course.id} className="hover:bg-slate-50/75">
+                      {courses.map((course, idx) => (
+                        <TableRow key={course.id || (course as any)._id || `crs-${idx}`} className="hover:bg-slate-50/75">
+                          <TableCell>
+                            <div className="h-10 w-16 rounded-md bg-slate-100 overflow-hidden flex items-center justify-center shrink-0 border border-slate-200">
+                              {course.thumbnailUrl ? (
+                                <img
+                                  src={course.thumbnailUrl}
+                                  alt={course.title}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <BookOpen className="h-4 w-4 text-slate-400" />
+                              )}
+                            </div>
+                          </TableCell>
                           <TableCell className="font-mono text-xs font-bold text-blue-900">
                             {course.code}
                           </TableCell>
                           <TableCell>
-                            <div>
+                            <div className="max-w-md">
                               <Link
                                 href={`/admin/courses/${course.id}`}
-                                className="font-semibold text-slate-900 hover:text-blue-900 hover:underline"
+                                className="font-semibold text-xs text-slate-900 hover:text-blue-900 hover:underline block"
                               >
                                 {course.title}
                               </Link>
-                              <p className="line-clamp-1 text-xs text-slate-500 mt-0.5">
+                              <p className="line-clamp-1 text-[11px] text-slate-500 mt-0.5">
                                 {course.description}
                               </p>
                             </div>
                           </TableCell>
                           <TableCell>
-                            <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-                              {course.category}
+                            <span
+                              className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold border ${
+                                course.deliveryMode === 'ONLINE'
+                                  ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              }`}
+                            >
+                              {course.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical'}
                             </span>
                           </TableCell>
-                          <TableCell>
-                            <div className="space-y-1">
-                              <span className="text-xs text-slate-700 font-medium block">
-                                {course.duration}
-                              </span>
-                              <span
-                                className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${getLevelBadgeVariant(
-                                  course.level
-                                )}`}
-                              >
-                                {course.level}
-                              </span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="font-medium text-xs text-slate-900">
+                          <TableCell className="font-semibold text-xs text-slate-900 font-mono">
                             {course.feeLKR ? formatLKR(course.feeLKR) : 'Free / Included'}
                           </TableCell>
                           <TableCell>
-                            <Link
-                              href={`/admin/courses/${course.id}`}
-                              className="inline-flex items-center gap-1 text-xs text-indigo-700 hover:underline font-medium"
-                            >
-                              <Users className="h-3.5 w-3.5" />
-                              <span>{course.assignedTeachersCount ?? 0} Teacher(s)</span>
-                            </Link>
+                            {course.assignedTeacher ? (
+                              <div className="flex items-center gap-2">
+                                <div className="h-7 w-7 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center overflow-hidden shrink-0">
+                                  {course.assignedTeacher.profileImage ? (
+                                    <img
+                                      src={course.assignedTeacher.profileImage}
+                                      alt={course.assignedTeacher.firstName}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : (
+                                    <span>{course.assignedTeacher.firstName?.[0]}</span>
+                                  )}
+                                </div>
+                                <div className="text-left">
+                                  <span className="text-xs font-semibold text-slate-900 block leading-tight">
+                                    {course.assignedTeacher.firstName} {course.assignedTeacher.lastName}
+                                  </span>
+                                  <span className="text-[10px] text-slate-400 font-mono">
+                                    {course.assignedTeacher.userCode || ''}
+                                  </span>
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-slate-400 italic">Not Assigned</span>
+                            )}
                           </TableCell>
                           <TableCell>
                             <Badge variant={getStatusBadgeVariant(course.status)}>

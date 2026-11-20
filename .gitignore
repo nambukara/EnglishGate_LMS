@@ -42,4 +42,5 @@ mongodb_data/
 mongo_data/
 temp/
 tmp/
+backend/storage/
 

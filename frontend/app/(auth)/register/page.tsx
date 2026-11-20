@@ -8,7 +8,8 @@ import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/common/error-message';
 import { useAuth } from '@/hooks/use-auth';
-import { CheckCircle2, Eye, EyeOff, Check, X } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, Check, X, ShieldCheck, Calendar } from 'lucide-react';
+import { calculateAge, isUnder18 } from '@/lib/age';
 
 export default function StudentRegisterPage() {
   const router = useRouter();
@@ -20,9 +21,10 @@ export default function StudentRegisterPage() {
     email: '',
     phoneNumber: '',
     gender: 'MALE' as 'MALE' | 'FEMALE' | 'OTHER',
-    address: '',
     birthday: '',
     isidNumber: '',
+    parentName: '',
+    parentPhone: '',
     password: '',
     confirmPassword: '',
   });
@@ -34,13 +36,6 @@ export default function StudentRegisterPage() {
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
   const [assignedUserCode, setAssignedUserCode] = useState<string | null>(null);
-
-  // Calculate birthday limits (min 5 years old, max 100 years old)
-  const now = new Date();
-  const maxBirthdayDate = new Date(now.getFullYear() - 5, now.getMonth(), now.getDate());
-  const minBirthdayDate = new Date(now.getFullYear() - 100, now.getMonth(), now.getDate());
-  const maxBirthday = maxBirthdayDate.toISOString().split('T')[0];
-  const minBirthday = minBirthdayDate.toISOString().split('T')[0];
 
   // Password requirements checks
   const passwordChecks = {
@@ -66,26 +61,6 @@ export default function StudentRegisterPage() {
         return updated;
       });
     }
-
-    // Live validation for birthday
-    if (name === 'birthday' && value) {
-      const selected = new Date(value);
-      if (isNaN(selected.getTime())) {
-        setFieldErrors((prev) => ({ ...prev, birthday: 'Please select a valid date' }));
-      } else if (selected > now) {
-        setFieldErrors((prev) => ({ ...prev, birthday: 'Date of birth cannot be a future date' }));
-      } else if (selected > maxBirthdayDate) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          birthday: 'Student must be at least 5 years old to register',
-        }));
-      } else if (selected < minBirthdayDate) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          birthday: 'Please enter a realistic birth year (maximum age 100)',
-        }));
-      }
-    }
   };
 
   const validateForm = (): boolean => {
@@ -109,25 +84,29 @@ export default function StudentRegisterPage() {
       errors.phoneNumber = 'Enter a valid Sri Lankan mobile number (e.g. 077 123 4567 or +94771234567)';
     }
 
-    if (!formData.birthday) {
-      errors.birthday = 'Date of birth is required';
-    } else {
-      const selected = new Date(formData.birthday);
-      if (selected > now) {
-        errors.birthday = 'Date of birth cannot be a future date';
-      } else if (selected > maxBirthdayDate) {
-        errors.birthday = 'Student must be at least 5 years old to register';
-      } else if (selected < minBirthdayDate) {
-        errors.birthday = 'Please enter a realistic birth year';
-      }
-    }
-
     if (!formData.isidNumber.trim()) {
       errors.isidNumber = 'ISID number is required (e.g. ISID-2026-001)';
     }
 
-    if (!formData.address.trim() || formData.address.trim().length < 3) {
-      errors.address = 'Permanent address is required (at least 3 characters)';
+    if (!formData.birthday) {
+      errors.birthday = 'Please select your date of birth';
+    } else {
+      const bDate = new Date(formData.birthday);
+      if (isNaN(bDate.getTime()) || bDate >= new Date()) {
+        errors.birthday = 'Please select a valid date of birth in the past';
+      } else {
+        const studentAge = calculateAge(formData.birthday);
+        if (studentAge !== null && studentAge < 18) {
+          if (!formData.parentName.trim() || formData.parentName.trim().length < 2) {
+            errors.parentName = 'Parent or Guardian full name is required for students under 18';
+          }
+          const cleanParentPhone = formData.parentPhone.replace(/[\s\-]/g, '');
+          const isSLParentPhone = /^(?:(?:\+94|0094|94)?7[0-9]{8}|07[0-9]{8}|(?:\+94|0094|94)?(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7}|0(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7})$/.test(cleanParentPhone);
+          if (!formData.parentPhone.trim() || !isSLParentPhone) {
+            errors.parentPhone = 'Valid Sri Lankan contact number for parent/guardian is required (e.g. 077 123 4567)';
+          }
+        }
+      }
     }
 
     if (!formData.password) {
@@ -163,7 +142,20 @@ export default function StudentRegisterPage() {
 
     setLoading(true);
     try {
-      const registeredUser = await registerStudent(formData);
+      const payload = {
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        email: formData.email.trim(),
+        phoneNumber: formData.phoneNumber.trim(),
+        gender: formData.gender,
+        birthday: formData.birthday,
+        isidNumber: formData.isidNumber.trim(),
+        parentName: formData.parentName.trim() || undefined,
+        parentPhone: formData.parentPhone.trim() || undefined,
+        password: formData.password,
+        confirmPassword: formData.confirmPassword,
+      };
+      const registeredUser = await registerStudent(payload);
       setAssignedUserCode(registeredUser.userCode || 'STU-260001');
       setSuccess(true);
       setTimeout(() => {
@@ -194,6 +186,9 @@ export default function StudentRegisterPage() {
     }
   };
 
+  const studentAge = calculateAge(formData.birthday);
+  const isMinor = studentAge !== null && studentAge < 18;
+
   if (success) {
     return (
       <div className="space-y-4 text-center py-6">
@@ -219,107 +214,172 @@ export default function StudentRegisterPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="border-b border-slate-100 pb-3">
         <h2 className="text-xl font-bold tracking-tight text-slate-900">Student Registration</h2>
         <p className="mt-1 text-xs text-slate-500">
-          Enroll with EnglishGate Hybrid Learning Institute (Sri Lanka).
+          Enroll with EnglishGate Hybrid Learning Institute (Sri Lanka). You will receive an official student ID (<span className="font-mono font-semibold text-blue-900">STU-26xxxx</span>) upon registration.
         </p>
       </div>
 
       {generalError && <ErrorMessage message={generalError} />}
 
-      <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
-        <div className="grid grid-cols-2 gap-3">
-          <Input
-            label="First Name"
-            name="firstName"
-            value={formData.firstName}
-            onChange={handleChange}
-            placeholder="e.g. Kasun"
-            error={fieldErrors.firstName}
-            required
-          />
-          <Input
-            label="Last Name"
-            name="lastName"
-            value={formData.lastName}
-            onChange={handleChange}
-            placeholder="e.g. Perera"
-            error={fieldErrors.lastName}
-            required
-          />
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {/* Section 1 */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-blue-900 text-[10px]">1</span>
+            Personal & Academic Information
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="First Name"
+              name="firstName"
+              value={formData.firstName}
+              onChange={handleChange}
+              placeholder="e.g. Kasun"
+              error={fieldErrors.firstName}
+              required
+            />
+            <Input
+              label="Last Name"
+              name="lastName"
+              value={formData.lastName}
+              onChange={handleChange}
+              placeholder="e.g. Perera"
+              error={fieldErrors.lastName}
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Select
+              label="Gender"
+              name="gender"
+              value={formData.gender}
+              onChange={handleChange}
+              options={[
+                { value: 'MALE', label: 'Male' },
+                { value: 'FEMALE', label: 'Female' },
+                { value: 'OTHER', label: 'Other' },
+              ]}
+            />
+            <Input
+              label="ISID Number"
+              name="isidNumber"
+              value={formData.isidNumber}
+              onChange={handleChange}
+              placeholder="e.g. ISID-2026-001"
+              error={fieldErrors.isidNumber}
+              required
+            />
+          </div>
+
+          {/* Birthday Field with Live Age Indicator */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-700">
+                Date of Birth (Birthday) <span className="text-red-500">*</span>
+              </label>
+              {studentAge !== null && (
+                <span
+                  className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                    isMinor
+                      ? 'bg-amber-50 text-amber-800 border-amber-300 animate-pulse'
+                      : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                  }`}
+                >
+                  {isMinor
+                    ? `Age: ${studentAge} yrs • Minor (Under 18)`
+                    : `Age: ${studentAge} yrs • Adult (18+)`}
+                </span>
+              )}
+            </div>
+            <Input
+              type="date"
+              name="birthday"
+              value={formData.birthday}
+              onChange={handleChange}
+              error={fieldErrors.birthday}
+              required
+            />
+          </div>
+
+          {/* Under 18: Mandatory Parent / Guardian Contact Details */}
+          {isMinor && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-3 shadow-xs animate-in fade-in duration-200">
+              <div className="flex items-start gap-2">
+                <ShieldCheck className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                    Parent / Guardian Details (Mandatory for Minor Students)
+                  </h4>
+                  <p className="text-[11px] text-amber-800/90 mt-0.5">
+                    As an applicant under 18 years of age ({studentAge} years old), you must register a parent or legal guardian for institute communications.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label="Parent / Guardian Full Name"
+                  name="parentName"
+                  value={formData.parentName}
+                  onChange={handleChange}
+                  placeholder="e.g. Sunil Silva"
+                  error={fieldErrors.parentName}
+                  required
+                />
+                <Input
+                  label="Parent / Guardian Contact Number"
+                  name="parentPhone"
+                  value={formData.parentPhone}
+                  onChange={handleChange}
+                  placeholder="0771234567"
+                  helperText="Sri Lankan mobile (e.g. 077 123 4567)"
+                  error={fieldErrors.parentPhone}
+                  required
+                />
+              </div>
+            </div>
+          )}
         </div>
 
-        <Input
-          label="Email Address"
-          type="email"
-          name="email"
-          value={formData.email}
-          onChange={handleChange}
-          placeholder="kasun.perera@example.lk"
-          error={fieldErrors.email}
-          required
-        />
+        {/* Section 2 */}
+        <div className="space-y-3 pt-2 border-t border-slate-100">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-blue-900 text-[10px]">2</span>
+            Contact & Communication
+          </div>
+          <Input
+            label="Email Address"
+            type="email"
+            name="email"
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="kasun.perera@example.lk"
+            error={fieldErrors.email}
+            required
+          />
 
-        <div className="grid grid-cols-2 gap-3">
           <Input
             label="Mobile Number (SL)"
             name="phoneNumber"
             value={formData.phoneNumber}
             onChange={handleChange}
             placeholder="0771234567"
-            helperText="Sri Lankan mobile (e.g. 077 123 4567)"
+            helperText="Sri Lankan mobile (e.g. 077 123 4567 or +94771234567)"
             error={fieldErrors.phoneNumber}
             required
           />
-          <Select
-            label="Gender"
-            name="gender"
-            value={formData.gender}
-            onChange={handleChange}
-            options={[
-              { value: 'MALE', label: 'Male' },
-              { value: 'FEMALE', label: 'Female' },
-              { value: 'OTHER', label: 'Other' },
-            ]}
-          />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <Input
-            label="Date of Birth"
-            type="date"
-            name="birthday"
-            value={formData.birthday}
-            onChange={handleChange}
-            max={maxBirthday}
-            min={minBirthday}
-            helperText="Must be at least 5 years old"
-            error={fieldErrors.birthday}
-            required
-          />
-          <Input
-            label="ISID NO"
-            name="isidNumber"
-            value={formData.isidNumber}
-            onChange={handleChange}
-            placeholder="e.g. EG-ISID-2026"
-            error={fieldErrors.isidNumber}
-            required
-          />
-        </div>
-
-        <Input
-          label="Residential Address"
-          name="address"
-          value={formData.address}
-          onChange={handleChange}
-          placeholder="No. 12, Galle Road, Colombo 03"
-          error={fieldErrors.address}
-          required
-        />
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* Section 3 */}
+        <div className="space-y-3 pt-2 border-t border-slate-100">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-blue-900 text-[10px]">3</span>
+            Security & Account Password
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input
             label="Password"
             type={showPassword ? 'text' : 'password'}
@@ -362,6 +422,7 @@ export default function StudentRegisterPage() {
               </button>
             }
           />
+          </div>
         </div>
 
         {/* Live Password Requirements Checklist */}

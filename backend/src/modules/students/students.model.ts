@@ -9,6 +9,8 @@ export interface IStudentDocument extends Document {
   centerLocation?: string;
   guardianName?: string;
   guardianPhone?: string;
+  parentName?: string;
+  parentPhone?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -28,6 +30,8 @@ const studentSchema = new Schema<IStudentDocument>(
     centerLocation: { type: String, trim: true },
     guardianName: { type: String, trim: true },
     guardianPhone: { type: String, trim: true },
+    parentName: { type: String, trim: true },
+    parentPhone: { type: String, trim: true },
   },
   {
     timestamps: true,
