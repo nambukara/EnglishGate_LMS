@@ -36,6 +36,9 @@ import {
   Radio,
   Share2,
   List,
+  ShieldCheck,
+  AlertTriangle,
+  Lock,
 } from 'lucide-react';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
 
@@ -105,6 +108,38 @@ export default function StudentCourseLearningPage() {
 
   // Clipboard copy state
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Zoom Security & Join Verification State
+  const [joiningMeetingId, setJoiningMeetingId] = useState<string | null>(null);
+  const [joinBlockedError, setJoinBlockedError] = useState<string | null>(null);
+  const [joiningSuccessNotice, setJoiningSuccessNotice] = useState<string | null>(null);
+
+  // Secure Server-Verified Join Handler
+  const handleJoinClassroom = async (meetingId: string) => {
+    setJoiningMeetingId(meetingId);
+    setJoinBlockedError(null);
+    setJoiningSuccessNotice(null);
+    try {
+      // Calls protected backend endpoint that checks active enrollment & monthly subscription
+      const res = await zoomService.joinMeeting(meetingId);
+      if (res.joinUrl) {
+        const idLabel = res.displayName || 'Authorized Student';
+        setJoiningSuccessNotice(`Verified: Entering Zoom as "${idLabel}". Opening classroom...`);
+        setTimeout(() => setJoiningSuccessNotice(null), 5000);
+        window.open(res.joinUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        setJoinBlockedError('Unable to generate authorized classroom join credentials.');
+      }
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Access Blocked: Only enrolled students with an active monthly tuition subscription can join this online meeting.';
+      setJoinBlockedError(msg);
+    } finally {
+      setJoiningMeetingId(null);
+    }
+  };
 
   // Loading and error states
   const [loading, setLoading] = useState(true);
@@ -791,6 +826,47 @@ export default function StudentCourseLearningPage() {
               {/* ========================================================= */}
               {activeTab === 'zoom' && (
                 <div className="space-y-6">
+                  {/* Security Access Blocked Alert */}
+                  {joinBlockedError && (
+                    <div className="rounded-2xl border-2 border-red-300 bg-red-50 p-4 text-xs text-red-900 shadow-sm flex items-start justify-between gap-3 animate-in fade-in">
+                      <div className="flex items-start gap-3">
+                        <div className="h-8 w-8 rounded-lg bg-red-100 text-red-700 flex items-center justify-center shrink-0 mt-0.5">
+                          <AlertTriangle className="h-4 w-4" />
+                        </div>
+                        <div className="space-y-1">
+                          <h4 className="font-bold text-red-950 text-sm">Access Denied &bull; Unauthorized Entry Blocked</h4>
+                          <p className="leading-relaxed text-red-800">{joinBlockedError}</p>
+                          <p className="text-[11px] text-red-600">
+                            Only verified students with an active monthly tuition subscription can enter this classroom. Please settle pending payments or contact administration.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => setJoinBlockedError(null)}
+                        className="text-red-400 hover:text-red-700 p-1"
+                        title="Dismiss"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Verification Success Notice */}
+                  {joiningSuccessNotice && (
+                    <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 text-xs text-emerald-900 shadow-xs flex items-center justify-between gap-3 animate-in fade-in">
+                      <div className="flex items-center gap-2.5">
+                        <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                        <span className="font-semibold">{joiningSuccessNotice}</span>
+                      </div>
+                      <button
+                        onClick={() => setJoiningSuccessNotice(null)}
+                        className="text-emerald-500 hover:text-emerald-800 p-0.5"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
+
                   {/* Live Now Alert Banner if ongoing */}
                   {activeLiveMeeting && (
                     <div className="rounded-2xl border-2 border-red-500 bg-gradient-to-r from-red-600 to-rose-700 p-6 text-white shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -808,17 +884,24 @@ export default function StudentCourseLearningPage() {
                       </div>
 
                       <div className="flex items-center gap-3 shrink-0">
-                        <a
-                          href={activeLiveMeeting.joinUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => zoomService.joinMeeting(activeLiveMeeting.id).catch(() => {})}
+                        <Button
+                          size="lg"
+                          onClick={() => handleJoinClassroom(activeLiveMeeting.id)}
+                          disabled={joiningMeetingId === activeLiveMeeting.id}
+                          className="bg-white hover:bg-slate-100 text-red-700 font-extrabold text-sm gap-2 shadow-md"
                         >
-                          <Button size="lg" className="bg-white hover:bg-slate-100 text-red-700 font-extrabold text-sm gap-2 shadow-md">
-                            <Video className="h-5 w-5 text-red-700" />
-                            Launch Zoom Classroom
-                          </Button>
-                        </a>
+                          {joiningMeetingId === activeLiveMeeting.id ? (
+                            <>
+                              <Clock className="h-4 w-4 animate-spin text-red-700" />
+                              Verifying Authorization...
+                            </>
+                          ) : (
+                            <>
+                              <Video className="h-5 w-5 text-red-700" />
+                              Launch Zoom Classroom
+                            </>
+                          )}
+                        </Button>
                       </div>
                     </div>
                   )}
@@ -901,7 +984,7 @@ export default function StudentCourseLearningPage() {
                                 )}
                               </CardHeader>
 
-                              <CardContent className="p-4 space-y-4 text-xs">
+                              <CardContent className="p-4 space-y-3.5 text-xs">
                                 <div className="grid grid-cols-2 gap-2 text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-100">
                                   <div className="space-y-0.5">
                                     <span className="text-[10px] text-slate-400 font-bold uppercase block">Class Date</span>
@@ -913,80 +996,39 @@ export default function StudentCourseLearningPage() {
                                   </div>
                                 </div>
 
-                                {/* Meeting Credentials Box with 1-click copy */}
-                                <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-2">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-slate-500 text-[11px]">Meeting ID:</span>
-                                    <div className="flex items-center gap-1.5 font-mono font-bold text-slate-900">
-                                      <span>{meeting.zoomMeetingId}</span>
-                                      <button
-                                        onClick={() => handleCopy(meeting.zoomMeetingId, `id-${meeting.id}`)}
-                                        className="text-slate-400 hover:text-blue-900 p-0.5 rounded"
-                                        title="Copy Meeting ID"
-                                      >
-                                        {copiedId === `id-${meeting.id}` ? (
-                                          <Check className="h-3 w-3 text-emerald-600" />
-                                        ) : (
-                                          <Copy className="h-3 w-3" />
-                                        )}
-                                      </button>
-                                    </div>
+                                {/* Security Authorization Notice (Credentials kept private) */}
+                                <div className="flex items-start gap-2.5 p-2.5 rounded-lg bg-emerald-50/80 border border-emerald-200 text-[11px] text-emerald-950 font-medium">
+                                  <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                                  <div className="space-y-0.5">
+                                    <span className="font-bold text-emerald-900 block">Verified Student Identity Required</span>
+                                    <span className="text-emerald-800 text-[10px] block leading-snug">
+                                      Your official Student ID & Name will automatically be set as your Zoom display name. Unauthorized attendees without an ID will be blocked by the instructor.
+                                    </span>
                                   </div>
-
-                                  {meeting.passcode && (
-                                    <div className="flex items-center justify-between border-t border-slate-100 pt-1.5">
-                                      <span className="text-slate-500 text-[11px]">Passcode:</span>
-                                      <div className="flex items-center gap-1.5 font-mono font-bold text-slate-900">
-                                        <span>{meeting.passcode}</span>
-                                        <button
-                                          onClick={() => handleCopy(meeting.passcode!, `pass-${meeting.id}`)}
-                                          className="text-slate-400 hover:text-blue-900 p-0.5 rounded"
-                                          title="Copy Passcode"
-                                        >
-                                          {copiedId === `pass-${meeting.id}` ? (
-                                            <Check className="h-3 w-3 text-emerald-600" />
-                                          ) : (
-                                            <Copy className="h-3 w-3" />
-                                          )}
-                                        </button>
-                                      </div>
-                                    </div>
-                                  )}
                                 </div>
 
-                                {/* Join Actions */}
-                                <div className="flex items-center gap-2 pt-1">
-                                  <a
-                                    href={meeting.joinUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={() => zoomService.joinMeeting(meeting.id).catch(() => {})}
-                                    className="flex-1"
-                                  >
-                                    <Button
-                                      size="sm"
-                                      className={`w-full text-xs font-bold gap-1.5 shadow-xs ${
-                                        isLive
-                                          ? 'bg-red-600 hover:bg-red-700 text-white animate-pulse'
-                                          : 'bg-indigo-700 hover:bg-indigo-800 text-white'
-                                      }`}
-                                    >
-                                      <Video className="h-4 w-4" />
-                                      {isLive ? 'Join Live Now' : 'Join Zoom Classroom'}
-                                    </Button>
-                                  </a>
-
+                                {/* Secure Join Action (Direct links & credentials hidden from public view) */}
+                                <div className="pt-1">
                                   <Button
-                                    variant="outline"
                                     size="sm"
-                                    onClick={() => handleCopy(meeting.joinUrl, `link-${meeting.id}`)}
-                                    className="h-8 text-xs border-slate-200"
-                                    title="Copy Direct Join Link"
+                                    onClick={() => handleJoinClassroom(meeting.id)}
+                                    disabled={joiningMeetingId === meeting.id}
+                                    className={`w-full text-xs font-bold gap-1.5 shadow-xs ${
+                                      isLive
+                                        ? 'bg-red-600 hover:bg-red-700 text-white animate-pulse'
+                                        : 'bg-indigo-700 hover:bg-indigo-800 text-white'
+                                    }`}
                                   >
-                                    {copiedId === `link-${meeting.id}` ? (
-                                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                    {joiningMeetingId === meeting.id ? (
+                                      <>
+                                        <Clock className="h-3.5 w-3.5 animate-spin" />
+                                        Verifying Authorization...
+                                      </>
                                     ) : (
-                                      <Share2 className="h-3.5 w-3.5 text-slate-600" />
+                                      <>
+                                        <Video className="h-4 w-4" />
+                                        {isLive ? 'Join Live Now' : 'Join Zoom Classroom'}
+                                      </>
                                     )}
                                   </Button>
                                 </div>

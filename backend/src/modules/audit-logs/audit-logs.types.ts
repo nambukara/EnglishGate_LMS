@@ -25,7 +25,8 @@ export type AuditAction =
   | 'ZOOM_WEBHOOK_PROCESSED'
   | 'ADMIN_ACTION'
   | 'ENROLLMENT_CREATED'
-  | 'ENROLLMENT_CANCELLED';
+  | 'ENROLLMENT_CANCELLED'
+  | 'UNAUTHORIZED_ACCESS_BLOCKED';
 
 export interface CreateAuditLogParams {
   actorId?: string;

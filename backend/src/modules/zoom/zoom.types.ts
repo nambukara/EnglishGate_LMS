@@ -84,6 +84,8 @@ export interface JoinMeetingResponse {
   durationMinutes: number;
   status: ZoomMeetingStatus;
   courseId: string;
+  displayName?: string;
+  studentIdNumber?: string;
 }
 
 export interface RecordingAccessResponse {

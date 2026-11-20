@@ -50,6 +50,7 @@ import {
   GraduationCap,
   Mail,
   Phone,
+  ShieldCheck,
 } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
@@ -967,6 +968,17 @@ export function CourseContentManager({
                   <Plus className="h-3.5 w-3.5" />
                   <span>Create Course Classroom</span>
                 </Button>
+              </div>
+
+              {/* Waiting Room & Display Name Security Callout */}
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 flex items-start gap-3 text-xs text-blue-950">
+                <ShieldCheck className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <span className="font-bold text-blue-900 block">Waiting Room & Student ID Security:</span>
+                  <p className="text-blue-800 text-[11px] leading-relaxed">
+                    Students will automatically enter Zoom with their standardized <strong>Student ID & Name</strong> (e.g., <code className="bg-white/80 px-1 py-0.5 rounded border border-blue-200 font-mono text-[10px]">STU2026001 - Kamal Perera</code>). In your Zoom Waiting Room, verify and admit only students whose names and IDs match your official class roster. Block or remove any unauthorized users without a valid Student ID.
+                  </p>
+                </div>
               </div>
 
               {/* Header Filter & Action Card */}

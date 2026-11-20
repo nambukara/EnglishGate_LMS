@@ -209,9 +209,9 @@ export class ZoomApiService {
       settings: {
         host_video: true,
         participant_video: false,
-        join_before_host: true,
+        join_before_host: false,
         mute_upon_entry: true,
-        waiting_room: false,
+        waiting_room: true,
         audio: 'both',
         auto_recording: 'cloud',
       },
