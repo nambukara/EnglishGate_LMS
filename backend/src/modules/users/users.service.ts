@@ -7,6 +7,7 @@ import { generateUniqueUserCode } from '../../utils/userCode';
 import { StudentModel } from '../students/students.model';
 import { TeacherModel } from '../teachers/teachers.model';
 import { auditLogService } from '../audit-logs/audit-logs.service';
+import { smsService } from '../../services/sms.service';
 import { AccountStatus } from '../../types';
 
 export class UserService {
@@ -109,6 +110,32 @@ export class UserService {
       targetUserId: newUser.id,
       metadata: { role: newUser.role, email: newUser.email },
     });
+
+    // Dispatch Account Registration SMS via oZoneSender (Non-blocking)
+    smsService
+      .sendRegistrationSuccessSms({
+        recipientPhone: newUser.phoneNumber,
+        recipientName: newUser.firstName,
+        userCode: newUser.userCode,
+        role: newUser.role,
+      })
+      .catch((err) => {
+        console.error('❌ Failed to dispatch user account creation SMS:', err);
+      });
+
+    if (data.role === 'STUDENT' && data.studentProfile?.parentPhone) {
+      const parentPhone = normalizeSriLankanPhone(data.studentProfile.parentPhone);
+      smsService
+        .sendParentRegistrationSms({
+          parentPhone,
+          parentName: data.studentProfile.parentName?.trim() || 'Parent / Guardian',
+          studentName: `${newUser.firstName} ${newUser.lastName}`,
+          studentCode: newUser.userCode,
+        })
+        .catch((err) => {
+          console.error('❌ Failed to dispatch parent registration SMS:', err);
+        });
+    }
 
     return {
       ...newUser.toJSON(),

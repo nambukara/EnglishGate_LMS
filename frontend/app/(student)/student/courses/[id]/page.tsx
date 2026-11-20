@@ -217,32 +217,18 @@ export default function StudentCourseLearningPage() {
     setExpandedModules(nextMap);
   };
 
-  // Zoom meetings segregation
-  const now = new Date();
-  const liveOrUpcomingMeetings = useMemo(() => {
-    return zoomMeetings.filter((m) => {
-      const start = new Date(m.startTime).getTime();
-      const end = start + m.durationMinutes * 60000;
-      return end >= now.getTime() && m.status !== 'CANCELLED' && m.status !== 'COMPLETED';
-    });
-  }, [zoomMeetings, now]);
+  // Continuous course classrooms (active and available anytime)
+  const activeClassrooms = useMemo(() => {
+    return zoomMeetings.filter((m) => m.status !== 'CANCELLED');
+  }, [zoomMeetings]);
 
   const activeLiveMeeting = useMemo(() => {
-    return zoomMeetings.find((m) => {
-      if (m.status === 'LIVE') return true;
-      const start = new Date(m.startTime).getTime();
-      const end = start + m.durationMinutes * 60000;
-      return now.getTime() >= start && now.getTime() <= end && m.status !== 'CANCELLED';
-    });
-  }, [zoomMeetings, now]);
+    return zoomMeetings.find((m) => m.status === 'LIVE');
+  }, [zoomMeetings]);
 
   const pastMeetings = useMemo(() => {
-    return zoomMeetings.filter((m) => {
-      const start = new Date(m.startTime).getTime();
-      const end = start + m.durationMinutes * 60000;
-      return end < now.getTime() || m.status === 'COMPLETED';
-    });
-  }, [zoomMeetings, now]);
+    return zoomMeetings.filter((m) => m.status === 'COMPLETED');
+  }, [zoomMeetings]);
 
   // Count total learning resources across all modules
   const totalMaterialsCount = useMemo(() => {
@@ -551,7 +537,7 @@ export default function StudentCourseLearningPage() {
                   }`}
                 >
                   <Video className="h-4 w-4" />
-                  <span>Live Zoom Classes ({liveOrUpcomingMeetings.length} Scheduled)</span>
+                  <span>Live Course Classrooms ({activeClassrooms.length})</span>
                   {activeLiveMeeting && (
                     <span className="flex h-2 w-2 rounded-full bg-red-600 animate-ping ml-1" />
                   )}
@@ -837,35 +823,35 @@ export default function StudentCourseLearningPage() {
                     </div>
                   )}
 
-                  {/* Scheduled & Upcoming Zoom Classes */}
+                  {/* Scheduled & Continuous Zoom Classrooms */}
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Video className="h-5 w-5 text-indigo-700" />
                         <h3 className="text-base font-bold text-slate-900">
-                          Scheduled Live Zoom Sessions ({liveOrUpcomingMeetings.length})
+                          Live Course Classrooms ({activeClassrooms.length})
                         </h3>
                       </div>
                       <span className="text-xs text-slate-500">
-                        Times displayed in local institute timetable (Asia/Colombo)
+                        Continuous Access &bull; Use continuously for all lecture sessions
                       </span>
                     </div>
 
-                    {liveOrUpcomingMeetings.length === 0 ? (
+                    {activeClassrooms.length === 0 ? (
                       <Card className="border-slate-200 shadow-sm">
                         <CardContent className="py-16 text-center">
                           <Video className="mx-auto h-12 w-12 text-slate-300" />
                           <h4 className="mt-3 text-sm font-semibold text-slate-800">
-                            No Live Zoom Classes Scheduled
+                            No Live Classrooms Created Yet
                           </h4>
                           <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
-                            Your faculty instructor has not scheduled any upcoming live Zoom sessions for this course batch. Check back soon for updates.
+                            Your faculty instructor has not created a live Zoom classroom for this course batch yet. Check back soon for updates.
                           </p>
                         </CardContent>
                       </Card>
                     ) : (
                       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        {liveOrUpcomingMeetings.map((meeting) => {
+                        {activeClassrooms.map((meeting) => {
                           const dateObj = new Date(meeting.startTime);
                           const formattedDate = dateObj.toLocaleDateString('en-GB', {
                             weekday: 'short',
@@ -892,16 +878,17 @@ export default function StudentCourseLearningPage() {
                               <CardHeader className="bg-slate-50/70 p-4 border-b border-slate-100">
                                 <div className="flex items-center justify-between gap-2 mb-1.5">
                                   <Badge
-                                    variant={isLive ? 'destructive' : 'default'}
                                     className={`text-[10px] ${
-                                      isLive ? 'animate-pulse bg-red-600' : 'bg-indigo-700'
+                                      isLive
+                                        ? 'animate-pulse bg-red-600 text-white'
+                                        : 'bg-emerald-600 text-white'
                                     }`}
                                   >
-                                    {isLive ? 'LIVE NOW' : 'SCHEDULED'}
+                                    {isLive ? 'LIVE NOW' : 'CONTINUOUS CLASSROOM'}
                                   </Badge>
                                   <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
                                     <Clock className="h-3.5 w-3.5" />
-                                    {meeting.durationMinutes} mins
+                                    Continuous Access
                                   </span>
                                 </div>
                                 <CardTitle className="text-base font-bold text-slate-900 leading-snug">

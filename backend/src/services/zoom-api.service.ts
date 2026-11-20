@@ -89,7 +89,7 @@ export class ZoomApiService {
    * Get valid Server-to-Server OAuth access token, caching until near expiration
    */
   public async getAccessToken(): Promise<string> {
-    if (!this.isConfigured()) {
+    if (!this.isConfigured() || config.NODE_ENV === 'test') {
       // In local dev/test without credentials, return mock token
       return 'mock_zoom_access_token_dev_environment';
     }
@@ -115,6 +115,16 @@ export class ZoomApiService {
 
     if (!response.ok) {
       const errorText = await response.text();
+      if (errorText.includes('disabled by the developer')) {
+        throw new Error(
+          'Your Zoom app is not activated yet. Go to Zoom App Marketplace (marketplace.zoom.us) > Manage > Created Apps > click your app > click the "Activation" tab on the left and click "Activate your app".'
+        );
+      }
+      if (errorText.includes('invalid_client')) {
+        throw new Error(
+          'Invalid Zoom credentials. Please verify your ZOOM_ACCOUNT_ID, ZOOM_CLIENT_ID, and ZOOM_CLIENT_SECRET in backend/.env.'
+        );
+      }
       // Mask any potential sensitive details in error
       throw new Error(`Failed to obtain Zoom OAuth access token (Status: ${response.status}): ${errorText.substring(0, 150)}`);
     }
@@ -170,7 +180,7 @@ export class ZoomApiService {
     const startTimeIso = new Date(payload.startTime).toISOString();
     const timezone = payload.timezone || 'Asia/Colombo';
 
-    if (!this.isConfigured()) {
+    if (!this.isConfigured() || config.NODE_ENV === 'test') {
       // Mock generation for local development / testing without live Zoom account
       const mockMeetingId = Math.floor(1000000000 + Math.random() * 9000000000).toString();
       return {
@@ -199,9 +209,9 @@ export class ZoomApiService {
       settings: {
         host_video: true,
         participant_video: false,
-        join_before_host: false,
+        join_before_host: true,
         mute_upon_entry: true,
-        waiting_room: true,
+        waiting_room: false,
         audio: 'both',
         auto_recording: 'cloud',
       },

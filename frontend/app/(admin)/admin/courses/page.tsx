@@ -32,6 +32,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Layers,
 } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
@@ -451,6 +452,17 @@ export default function AdminCoursesPage() {
                                   Reactivate
                                 </button>
                               )}
+                              <Link href={`/admin/courses/${course.id}/content`}>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 gap-1 px-2.5 text-xs text-indigo-700 border-indigo-200 hover:bg-indigo-50"
+                                  title="Manage Course Curriculum & Zoom Classes"
+                                >
+                                  <Layers className="h-3 w-3" />
+                                  Content
+                                </Button>
+                              </Link>
                               <Link href={`/admin/courses/${course.id}`}>
                                 <Button
                                   variant="outline"

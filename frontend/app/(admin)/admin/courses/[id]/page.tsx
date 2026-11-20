@@ -24,6 +24,7 @@ import { Course, CourseAssignment, TeacherUser, CourseStatus, CourseLevel, Deliv
 import { formatLKR } from '@/lib/utils';
 import {
   ArrowLeft,
+  ArrowRight,
   BookOpen,
   UserPlus,
   Users,
@@ -38,6 +39,7 @@ import {
   GraduationCap,
   Mail,
   Phone,
+  Layers,
 } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
@@ -435,6 +437,13 @@ export default function AdminCourseDetailPage() {
         ]}
         action={
           <div className="flex flex-wrap items-center gap-2">
+            <Link href={`/admin/courses/${courseId}/content`}>
+              <Button className="h-9 gap-1.5 text-xs bg-indigo-700 hover:bg-indigo-800 text-white font-semibold shadow-xs">
+                <Layers className="h-3.5 w-3.5" />
+                Course Content & Zoom
+              </Button>
+            </Link>
+
             <Select
               value={course.status}
               onChange={(e) => handleStatusChange(e.target.value as CourseStatus)}
@@ -478,6 +487,37 @@ export default function AdminCourseDetailPage() {
           )}
 
           {error && <ErrorMessage message={error} />}
+
+          {/* Quick Access to Course Content & Zoom Classes */}
+          <Card className="border-indigo-100 bg-gradient-to-br from-indigo-50/70 via-white to-blue-50/50 shadow-xs overflow-hidden">
+            <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-start gap-3.5">
+                <div className="h-10 w-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+                  <Layers className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    Course Curriculum, Materials & Zoom Classes
+                    <span className="text-[10px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full">
+                      Admin Access
+                    </span>
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    View, organize, and edit weekly curriculum modules, upload lecture PDFs, attach external resources, and create live Zoom classes just like a faculty teacher.
+                  </p>
+                </div>
+              </div>
+              <div className="shrink-0">
+                <Link href={`/admin/courses/${courseId}/content`}>
+                  <Button className="h-9 gap-2 text-xs bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-4 shadow-sm">
+                    <Layers className="h-4 w-4" />
+                    <span>Open Content Manager</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Main Course Hero Card */}
           <Card className="border-slate-200 shadow-sm overflow-hidden">

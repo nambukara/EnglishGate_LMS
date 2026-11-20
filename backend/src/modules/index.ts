@@ -17,6 +17,7 @@ import contentRoutes, {
   resourcesRouter,
 } from './content/content.routes';
 import zoomRoutes from './zoom/zoom.routes';
+import smsRoutes from './sms/sms.routes';
 import publicRoutes from './public/public.routes';
 import { zoomController } from './zoom/zoom.controller';
 import { authenticate, authorize } from '../middleware/auth';
@@ -43,6 +44,7 @@ router.use('/lessons', lessonsRouter);
 router.use('/materials', materialsRouter);
 router.use('/resources', resourcesRouter);
 router.use('/zoom', zoomRoutes);
+router.use('/sms', smsRoutes);
 router.use('/public', publicRoutes);
 router.post('/webhooks/zoom', zoomController.handleWebhook);
 router.get('/admin/integrations/zoom/status', authenticate, authorize('ADMIN'), zoomController.getStatus);

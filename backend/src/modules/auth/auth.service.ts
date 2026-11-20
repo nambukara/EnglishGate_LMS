@@ -22,6 +22,7 @@ import {
 } from '../../utils/token';
 import { generatePasswordResetToken, hashToken } from '../../utils/crypto';
 import { emailService } from '../../services/email.service';
+import { smsService } from '../../services/sms.service';
 import { auditLogService } from '../audit-logs/audit-logs.service';
 
 export class AuthService {
@@ -113,6 +114,32 @@ export class AuthService {
       ipAddress: meta?.ip,
       userAgent: meta?.userAgent,
     });
+
+    // Dispatch Registration Confirmation SMS via oZoneSender (Non-blocking)
+    smsService
+      .sendRegistrationSuccessSms({
+        recipientPhone: user.phoneNumber,
+        recipientName: user.firstName,
+        userCode: user.userCode,
+        role: 'STUDENT',
+      })
+      .catch((err) => {
+        console.error('❌ Failed to dispatch student registration SMS:', err);
+      });
+
+    // If student has parent phone registered, dispatch confirmation SMS to parent as well
+    if (parentPhoneNormalized) {
+      smsService
+        .sendParentRegistrationSms({
+          parentPhone: parentPhoneNormalized,
+          parentName: payload.parentName?.trim() || 'Parent / Guardian',
+          studentName: `${user.firstName} ${user.lastName}`,
+          studentCode: user.userCode,
+        })
+        .catch((err) => {
+          console.error('❌ Failed to dispatch parent registration SMS:', err);
+        });
+    }
 
     return {
       user: {

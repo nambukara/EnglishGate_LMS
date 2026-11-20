@@ -65,14 +65,20 @@ export class ZoomService {
     }
 
     // 4. Create meeting via Zoom API
-    const zoomResult = await this.zoomApi.createMeeting({
-      topic: dto.topic,
-      agenda: dto.agenda,
-      startTime: dto.startTime,
-      durationMinutes: dto.durationMinutes,
-      timezone: dto.timezone || 'Asia/Colombo',
-      passcode: dto.passcode,
-    });
+    let zoomResult;
+    try {
+      zoomResult = await this.zoomApi.createMeeting({
+        topic: dto.topic,
+        agenda: dto.agenda,
+        startTime: dto.startTime,
+        durationMinutes: dto.durationMinutes,
+        timezone: dto.timezone || 'Asia/Colombo',
+        passcode: dto.passcode,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to create meeting on Zoom API';
+      throw ApiError.badRequest(msg);
+    }
 
     // 5. Store meeting record in MongoDB
     const meeting = await this.zoomRepo.createMeeting({
@@ -284,13 +290,25 @@ export class ZoomService {
       throw ApiError.forbidden('You do not have permission to delete this class.');
     }
 
-    await this.zoomApi.deleteMeeting(meeting.zoomMeetingId);
+    try {
+      await this.zoomApi.deleteMeeting(meeting.zoomMeetingId);
+    } catch (err) {
+      console.warn('Zoom API deletion warning (cleaning up local DB record):', err);
+    }
+
+    await this.audit.log({
+      actorId: user.id,
+      action: 'ZOOM_MEETING_DELETED',
+      metadata: { meetingId: meeting._id.toString(), zoomMeetingId: meeting.zoomMeetingId },
+    });
+
     return this.zoomRepo.deleteMeeting(meeting._id.toString());
   }
 
   /**
    * Protected student join endpoint
-   * Validates enrollment, active subscription, cancellation status, and joining window
+   * Validates enrollment and active subscription
+   * Allows continuous, ongoing access for all class sessions
    * NEVER returns startUrl
    */
   public async joinMeeting(id: string, user: AuthenticatedUser): Promise<JoinMeetingResponse> {
@@ -312,29 +330,7 @@ export class ZoomService {
       );
     }
 
-    // 2. Joining window check for students (Staff can join anytime for preparation)
-    if (user.role === 'STUDENT') {
-      const now = Date.now();
-      const startMs = new Date(meeting.startTime).getTime();
-      const endMs = startMs + meeting.durationMinutes * 60 * 1000 + 30 * 60 * 1000; // 30 min grace period
-
-      const windowOpenMs = startMs - 15 * 60 * 1000; // 15 mins before start
-
-      if (meeting.status !== 'LIVE') {
-        if (now < windowOpenMs) {
-          const minutesLeft = Math.ceil((startMs - now) / 60000);
-          throw ApiError.badRequest(
-            `Class has not started yet. The join button will become active 15 minutes before the class starts (${minutesLeft} minutes remaining).`
-          );
-        }
-
-        if (now > endMs && meeting.status === 'COMPLETED') {
-          throw ApiError.badRequest('This class has already ended.');
-        }
-      }
-    }
-
-    // 3. Audit join action
+    // 2. Audit join action
     await this.audit.log({
       actorId: user.id,
       action: 'ZOOM_MEETING_JOINED',
