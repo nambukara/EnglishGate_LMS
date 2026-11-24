@@ -39,7 +39,7 @@ router.get(
 router.post(
   '/meetings',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ body: createZoomMeetingSchema }),
   zoomController.create
 );
@@ -54,7 +54,7 @@ router.get(
 router.patch(
   '/meetings/:id',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: zoomMeetingIdParamSchema, body: updateZoomMeetingSchema }),
   zoomController.update
 );
@@ -62,7 +62,7 @@ router.patch(
 router.delete(
   '/meetings/:id',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: zoomMeetingIdParamSchema }),
   zoomController.delete
 );
@@ -70,7 +70,7 @@ router.delete(
 router.post(
   '/meetings/:id/cancel',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: zoomMeetingIdParamSchema }),
   zoomController.cancel
 );
@@ -94,7 +94,7 @@ router.get(
 router.patch(
   '/recordings/:id/publish',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: zoomRecordingIdParamSchema }),
   zoomController.publishRecording
 );
@@ -102,7 +102,7 @@ router.patch(
 router.patch(
   '/recordings/:id/unpublish',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: zoomRecordingIdParamSchema }),
   zoomController.unpublishRecording
 );
@@ -119,7 +119,7 @@ router.get('/', authenticate, zoomController.getAll);
 router.post(
   '/',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ body: createZoomMeetingSchema }),
   zoomController.create
 );

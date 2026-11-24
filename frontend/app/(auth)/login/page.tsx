@@ -48,9 +48,6 @@ export default function LoginPage() {
         <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
           Sign In to Your Account
         </h2>
-        <p className="text-xs text-slate-500 leading-relaxed">
-          Enter your institutional User ID (e.g. ADM-0001, STU-260001) or registered mobile number.
-        </p>
       </div>
 
       {error && (
@@ -70,7 +67,7 @@ export default function LoginPage() {
             type="text"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="e.g. ADM-0001, STU-260001, or 0771234567"
+            placeholder="e.g. STU-260001"
             required
             rightElement={<User className="h-4 w-4 text-slate-400" />}
           />
@@ -98,35 +95,21 @@ export default function LoginPage() {
           />
         </div>
 
-        {/* Quick Format Help Guide */}
-        <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-[11px] space-y-1.5">
-          <div className="flex items-center gap-1.5 text-blue-950 font-bold">
-            <Lock className="h-3 w-3 text-blue-900" />
-            <span>Format Guidelines:</span>
-          </div>
-          <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-600 font-medium">
-            <span>• <strong className="text-slate-900">ADM-xxxx</strong>: Admin</span>
-            <span>• <strong className="text-slate-900">TCH-xxxx</strong>: Teacher</span>
-            <span>• <strong className="text-slate-900">STU-26xxxx</strong>: Student</span>
-            <span>• <strong className="text-slate-900">MGR-xxxx</strong>: Manager</span>
-          </div>
-        </div>
-
         <div className="flex items-center justify-between text-xs pt-1">
           <label className="flex items-center gap-2 text-slate-600 font-medium cursor-pointer">
             <input
               type="checkbox"
               defaultChecked
-              className="rounded-md border-slate-300 text-blue-900 focus:ring-blue-900 h-4 w-4"
+              className="rounded-md border-slate-300 text-[#0c2340] focus:ring-[#0c2340] h-4 w-4"
             />
             Remember session
           </label>
-          <Link href="/forgot-password" className="font-semibold text-blue-900 hover:underline">
+          <Link href="/forgot-password" className="font-semibold text-[#0c2340] hover:text-[#c9182b] transition-colors">
             Forgot password?
           </Link>
         </div>
 
-        <Button type="submit" isLoading={loading} className="w-full h-11 text-sm font-bold shadow-md shadow-blue-900/20">
+        <Button type="submit" isLoading={loading} className="w-full h-11 text-sm font-bold shadow-md shadow-[#0c2340]/20">
           <span>Sign In to EnglishGate</span>
           <ArrowRight className="h-4 w-4 ml-1.5" />
         </Button>
@@ -134,7 +117,7 @@ export default function LoginPage() {
 
       <div className="border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
         New student at EnglishGate Institute?{' '}
-        <Link href="/register" className="font-bold text-blue-900 hover:underline">
+        <Link href="/register" className="font-bold text-[#0c2340] hover:text-[#c9182b] transition-colors">
           Register Online Now
         </Link>
       </div>

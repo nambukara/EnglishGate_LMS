@@ -216,9 +216,6 @@ export default function StudentRegisterPage() {
     <div className="space-y-6">
       <div className="border-b border-slate-100 pb-3">
         <h2 className="text-xl font-bold tracking-tight text-slate-900">Student Registration</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Enroll with EnglishGate Hybrid Learning Institute (Sri Lanka). You will receive an official student ID (<span className="font-mono font-semibold text-blue-900">STU-26xxxx</span>) upon registration.
-        </p>
       </div>
 
       {generalError && <ErrorMessage message={generalError} />}
@@ -270,7 +267,7 @@ export default function StudentRegisterPage() {
               onChange={handleChange}
               placeholder="e.g. ISID-2026-001"
               error={fieldErrors.isidNumber}
-              required
+
             />
           </div>
 
@@ -282,11 +279,10 @@ export default function StudentRegisterPage() {
               </label>
               {studentAge !== null && (
                 <span
-                  className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                    isMinor
-                      ? 'bg-amber-50 text-amber-800 border-amber-300 animate-pulse'
-                      : 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                  }`}
+                  className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${isMinor
+                    ? 'bg-amber-50 text-amber-800 border-amber-300 animate-pulse'
+                    : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                    }`}
                 >
                   {isMinor
                     ? `Age: ${studentAge} yrs • Minor (Under 18)`
@@ -380,48 +376,48 @@ export default function StudentRegisterPage() {
             Security & Account Password
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input
-            label="Password"
-            type={showPassword ? 'text' : 'password'}
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            placeholder="Create a strong password"
-            error={fieldErrors.password}
-            required
-            rightElement={
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="text-slate-400 hover:text-slate-600 focus:outline-none"
-                tabIndex={-1}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            }
-          />
-          <Input
-            label="Confirm Password"
-            type={showConfirmPassword ? 'text' : 'password'}
-            name="confirmPassword"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            placeholder="Re-enter password"
-            error={fieldErrors.confirmPassword}
-            required
-            rightElement={
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="text-slate-400 hover:text-slate-600 focus:outline-none"
-                tabIndex={-1}
-                aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-              >
-                {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            }
-          />
+            <Input
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="Create a strong password"
+              error={fieldErrors.password}
+              required
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="text-slate-400 hover:text-slate-600 focus:outline-none"
+                  tabIndex={-1}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              }
+            />
+            <Input
+              label="Confirm Password"
+              type={showConfirmPassword ? 'text' : 'password'}
+              name="confirmPassword"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              placeholder="Re-enter password"
+              error={fieldErrors.confirmPassword}
+              required
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="text-slate-400 hover:text-slate-600 focus:outline-none"
+                  tabIndex={-1}
+                  aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              }
+            />
           </div>
         </div>
 

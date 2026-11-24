@@ -1,18 +1,11 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
-import { QRCodeSVG } from '@/lib/qr-code';
+import React, { useRef } from 'react';
+import { QRCodeSVG, encodeQRCode } from '@/lib/qr-code';
 import { UserRole } from '@/types';
 import {
   Printer,
   Download,
-  RotateCw,
-  GraduationCap,
-  ShieldCheck,
-  Building,
-  Briefcase,
-  Sparkles,
-  User as UserIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -33,6 +26,8 @@ export interface IDCardProps {
       studentIdNumber?: string;
       specialization?: string[];
       bio?: string;
+      parentName?: string;
+      parentPhone?: string;
     };
   };
   showActions?: boolean;
@@ -40,370 +35,402 @@ export interface IDCardProps {
   compact?: boolean;
 }
 
+/**
+ * Returns role title matching the card design ("Student", "Teacher", "Admin", etc.)
+ */
+function getDisplayRole(role: UserRole): string {
+  switch (role) {
+    case 'STUDENT':
+      return 'Student';
+    case 'TEACHER':
+      return 'Teacher';
+    case 'ADMIN':
+      return 'Admin';
+    case 'CENTER_MANAGER':
+      return 'Center Manager';
+    default:
+      return 'Student';
+  }
+}
+
 export function IDCard({ user, showActions = true, className = '', compact = false }: IDCardProps) {
-  const [side, setSide] = useState<'front' | 'back'>('front');
   const cardRef = useRef<HTMLDivElement>(null);
 
-  const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Institute Member';
-  const userCode = user.userCode || (user.profile as any)?.studentIdNumber || 'EG-USER';
+  const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Daniel Morton';
+  const userCode = user.userCode || (user.profile as any)?.studentIdNumber || 'STU-260001';
   const role = user.role || 'STUDENT';
-  const isidNumber = user.profile?.isidNumber;
-  const initials = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase() || 'EG';
+  const initials = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase() || 'DM';
   const profileImage = user.profileImage;
-
-  // Role color accents
-  const roleThemes: Record<
-    UserRole,
-    {
-      gradient: string;
-      border: string;
-      accentBg: string;
-      accentText: string;
-      tag: string;
-      icon: React.ComponentType<{ className?: string }>;
-    }
-  > = {
-    STUDENT: {
-      gradient: 'from-slate-950 via-blue-950 to-indigo-950',
-      border: 'border-blue-500/30',
-      accentBg: 'bg-blue-500/15 text-blue-200 border-blue-400/30',
-      accentText: 'text-blue-300',
-      tag: 'STUDENT IDENTITY CARD',
-      icon: GraduationCap,
-    },
-    TEACHER: {
-      gradient: 'from-slate-950 via-emerald-950 to-teal-950',
-      border: 'border-emerald-500/30',
-      accentBg: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30',
-      accentText: 'text-emerald-300',
-      tag: 'FACULTY INSTRUCTOR CREDENTIAL',
-      icon: Briefcase,
-    },
-    CENTER_MANAGER: {
-      gradient: 'from-slate-950 via-amber-950 to-slate-900',
-      border: 'border-amber-500/30',
-      accentBg: 'bg-amber-500/15 text-amber-200 border-amber-400/30',
-      accentText: 'text-amber-300',
-      tag: 'BRANCH OPERATIONS CREDENTIAL',
-      icon: Building,
-    },
-    ADMIN: {
-      gradient: 'from-slate-950 via-indigo-950 to-purple-950',
-      border: 'border-indigo-500/30',
-      accentBg: 'bg-indigo-500/15 text-indigo-200 border-indigo-400/30',
-      accentText: 'text-indigo-300',
-      tag: 'EXECUTIVE ADMINISTRATOR PASS',
-      icon: ShieldCheck,
-    },
-  };
-
-  const currentTheme = roleThemes[role] || roleThemes.STUDENT;
+  const displayRole = getDisplayRole(role);
 
   const handlePrint = () => {
     window.print();
   };
 
+  /**
+   * Generates a 2x high-resolution vertical ID card PNG matching this exact geometric design
+   */
   const handleDownload = () => {
-    const cardEl = cardRef.current;
-    if (!cardEl) return;
-
     const canvas = document.createElement('canvas');
-    const width = 720;
-    const height = 450;
+    const width = 600;
+    const height = 1020;
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Background gradient
-    const gradient = ctx.createLinearGradient(0, 0, width, height);
-    if (role === 'TEACHER') {
-      gradient.addColorStop(0, '#022c22');
-      gradient.addColorStop(1, '#064e3b');
-    } else if (role === 'CENTER_MANAGER') {
-      gradient.addColorStop(0, '#451a03');
-      gradient.addColorStop(1, '#1e293b');
-    } else if (role === 'ADMIN') {
-      gradient.addColorStop(0, '#1e1b4b');
-      gradient.addColorStop(1, '#0f172a');
-    } else {
-      gradient.addColorStop(0, '#0f172a');
-      gradient.addColorStop(0.5, '#172554');
-      gradient.addColorStop(1, '#1e1b4b');
-    }
-    ctx.fillStyle = gradient;
-    ctx.roundRect(0, 0, width, height, 24);
-    ctx.fill();
+    const renderCard = (userImg?: HTMLImageElement, logoImg?: HTMLImageElement) => {
+      ctx.clearRect(0, 0, width, height);
 
-    // Border
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
-    ctx.roundRect(0, 0, width, height, 24);
-    ctx.stroke();
+      // Card outer boundary clip (Rounded rect rx=56)
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(0, 0, width, height, 56);
+      ctx.clip();
 
-    // Institute Header Banner
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 22px system-ui, sans-serif';
-    ctx.fillText('ENGLISHGATE LMS', 40, 52);
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-    ctx.font = '12px system-ui, sans-serif';
-    ctx.fillText('Sri Lanka Hybrid Institute • Official Academic Credential', 40, 74);
-
-    // Role Tag Badge
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
-    ctx.roundRect(40, 95, 230, 28, 8);
-    ctx.fill();
-    ctx.fillStyle = '#60a5fa';
-    ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.fillText(currentTheme.tag, 52, 114);
-
-    // Profile photo placeholder / avatar on canvas
-    if (profileImage && profileImage.startsWith('data:image')) {
-      const userImg = new Image();
-      userImg.src = profileImage;
-      try {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(85, 185, 45, 0, Math.PI * 2, true);
-        ctx.closePath();
-        ctx.clip();
-        ctx.drawImage(userImg, 40, 140, 90, 90);
-        ctx.restore();
-      } catch {
-        // fallback
-      }
-    }
-
-    // User Details
-    const textStartX = profileImage ? 150 : 40;
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 24px system-ui, sans-serif';
-    ctx.fillText(fullName, textStartX, 175);
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-    ctx.font = '11px monospace';
-    ctx.fillText('UNIQUE USER ID', textStartX, 205);
-
-    ctx.fillStyle = '#93c5fd';
-    ctx.font = 'bold 22px monospace';
-    ctx.fillText(userCode, textStartX, 230);
-
-    // ISID
-    if (isidNumber) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-      ctx.font = '11px monospace';
-      ctx.fillText('ISID NUMBER', 40, 275);
+      // 1. Pure White Card Background
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 17px monospace';
-      ctx.fillText(isidNumber, 40, 298);
-    }
+      ctx.fillRect(0, 0, width, height);
 
-    // Email & Phone
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-    ctx.font = '12px system-ui, sans-serif';
-    ctx.fillText(user.email, 40, 345);
-    if (user.phoneNumber) {
-      ctx.fillText(user.phoneNumber, 40, 368);
-    }
+      // 2. Geometric Accents Matching English Gate Branded Design (Image 2)
+      // Continuous Navy Arc (swoops down from left edge behind the avatar and up to right edge)
+      ctx.fillStyle = '#0c2340';
+      ctx.beginPath();
+      ctx.moveTo(0, 310);
+      ctx.bezierCurveTo(105, 360, 210, 420, 300, 420);
+      ctx.bezierCurveTo(390, 420, 495, 360, 600, 310);
+      ctx.lineTo(600, 380);
+      ctx.bezierCurveTo(495, 435, 390, 490, 300, 490);
+      ctx.bezierCurveTo(210, 490, 105, 435, 0, 380);
+      ctx.closePath();
+      ctx.fill();
 
-    // QR Container
-    ctx.fillStyle = '#ffffff';
-    ctx.roundRect(width - 220, 110, 180, 180, 16);
-    ctx.fill();
+      // Left Red Side Wedge
+      ctx.fillStyle = '#c9182b';
+      ctx.beginPath();
+      ctx.moveTo(0, 380);
+      ctx.lineTo(32, 405);
+      ctx.lineTo(32, 845);
+      ctx.lineTo(0, 870);
+      ctx.closePath();
+      ctx.fill();
 
-    const svgEl = cardEl.querySelector('svg');
-    if (svgEl) {
-      const svgData = new XMLSerializer().serializeToString(svgEl);
-      const img = new Image();
-      img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
-      img.onload = () => {
-        ctx.drawImage(img, width - 205, 125, 150, 150);
+      // Right Red Side Wedge
+      ctx.beginPath();
+      ctx.moveTo(600, 380);
+      ctx.lineTo(568, 405);
+      ctx.lineTo(568, 845);
+      ctx.lineTo(600, 870);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bottom Left Navy Corner
+      ctx.fillStyle = '#0c2340';
+      ctx.beginPath();
+      ctx.moveTo(0, 870);
+      ctx.lineTo(32, 845);
+      ctx.bezierCurveTo(38, 940, 52, 990, 115, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bottom Right Navy Corner
+      ctx.beginPath();
+      ctx.moveTo(width, 870);
+      ctx.lineTo(width - 32, 845);
+      ctx.bezierCurveTo(width - 38, 940, width - 52, 990, width - 115, height);
+      ctx.lineTo(width, height);
+      ctx.closePath();
+      ctx.fill();
+
+      // 3. Official Logo at Top Center
+      if (logoImg) {
+        try {
+          const logoW = 150;
+          const logoH = 130;
+          ctx.drawImage(logoImg, (width - logoW) / 2, 28, logoW, logoH);
+        } catch {
+          // fallback
+        }
+      } else {
+        ctx.fillStyle = '#c9182b';
+        ctx.font = 'bold 24px Poppins, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('English Gate', width / 2, 100);
+      }
+
+      // 4. Centered Circular Avatar
+      const avatarCenterX = width / 2;
+      const avatarCenterY = 360;
+      const avatarRadius = 90;
+
+      // Outer White Border & Soft Halo
+      ctx.save();
+      ctx.shadowColor = 'rgba(12, 35, 64, 0.2)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 6;
+      ctx.beginPath();
+      ctx.arc(avatarCenterX, avatarCenterY, avatarRadius + 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.restore();
+
+      // Avatar Content (User Image or Initials)
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(avatarCenterX, avatarCenterY, avatarRadius, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+
+      if (userImg) {
+        ctx.drawImage(
+          userImg,
+          avatarCenterX - avatarRadius,
+          avatarCenterY - avatarRadius,
+          avatarRadius * 2,
+          avatarRadius * 2
+        );
+      } else {
+        const avatarGrad = ctx.createLinearGradient(
+          avatarCenterX - avatarRadius,
+          avatarCenterY - avatarRadius,
+          avatarCenterX + avatarRadius,
+          avatarCenterY + avatarRadius
+        );
+        avatarGrad.addColorStop(0, '#0c2340');
+        avatarGrad.addColorStop(1, '#1e3a5f');
+        ctx.fillStyle = avatarGrad;
+        ctx.fillRect(
+          avatarCenterX - avatarRadius,
+          avatarCenterY - avatarRadius,
+          avatarRadius * 2,
+          avatarRadius * 2
+        );
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 11px monospace';
-        ctx.fillText('SCAN TO VERIFY CREDENTIAL', width - 215, 315);
+        ctx.font = 'bold 50px Poppins, system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(initials, avatarCenterX, avatarCenterY);
+      }
+      ctx.restore();
 
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-        ctx.font = '10px system-ui, sans-serif';
-        ctx.fillText('Valid Academic Session 2026/27', width - 210, 335);
+      // 5. Name: Bold Navy Blue
+      const nameY = 515;
+      ctx.fillStyle = '#0c2340';
+      ctx.font = 'bold 36px Poppins, system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(fullName, width / 2, nameY);
 
-        // Security Strip
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-        ctx.fillRect(0, height - 36, width, 36);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-        ctx.font = '10px monospace';
-        ctx.fillText(`VERIFIED SECURE CREDENTIAL • ID: ${userCode} • ENGLISHGATE SRI LANKA`, 40, height - 14);
+      // 6. Role: "Student" (Navy/Slate)
+      const roleY = nameY + 38;
+      ctx.fillStyle = '#1e3a5f';
+      ctx.font = '500 24px Poppins, system-ui, -apple-system, sans-serif';
+      ctx.fillText(displayRole, width / 2, roleY);
 
-        const a = document.createElement('a');
-        a.download = `${userCode}-EnglishGate-IDCard.png`;
-        a.href = canvas.toDataURL('image/png');
-        a.click();
-      };
-      return;
+      // 7. Large Centered Scannable QR Code
+      const qrBoxSize = 250;
+      const qrBoxX = (width - qrBoxSize) / 2;
+      const qrBoxY = roleY + 30;
+
+      // Draw QR modules directly with pixel precision
+      try {
+        const matrix = encodeQRCode(userCode);
+        const n = matrix.length;
+        const margin = 1;
+        const totalCells = n + margin * 2;
+        const cellSize = qrBoxSize / totalCells;
+
+        ctx.fillStyle = '#000000';
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (matrix[r][c]) {
+              ctx.fillRect(
+                qrBoxX + (c + margin) * cellSize,
+                qrBoxY + (r + margin) * cellSize,
+                Math.ceil(cellSize),
+                Math.ceil(cellSize)
+              );
+            }
+          }
+        }
+      } catch {
+        // Fallback placeholder
+      }
+
+      // 8. ID Number: Italic Monospace
+      const idY = qrBoxY + qrBoxSize + 48;
+      ctx.font = 'italic 600 24px Poppins, monospace, system-ui';
+      ctx.fillStyle = '#0c2340';
+      ctx.fillText(userCode, width / 2, idY);
+
+      // Card Outline Border
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.roundRect(1, 1, width - 2, height - 2, 56);
+      ctx.stroke();
+
+      ctx.restore(); // Restore outer card clip
+
+      // Trigger Download
+      const a = document.createElement('a');
+      a.download = `${userCode}-EnglishGate-IDCard.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    };
+
+    // Preload Logo and Profile Image
+    const logoImg = new Image();
+    logoImg.src = '/logo.png';
+
+    const loadAndRender = () => {
+      if (profileImage && (profileImage.startsWith('data:image') || profileImage.startsWith('http') || profileImage.startsWith('/'))) {
+        const userImg = new Image();
+        userImg.crossOrigin = 'anonymous';
+        userImg.onload = () => renderCard(userImg, logoImg.complete ? logoImg : undefined);
+        userImg.onerror = () => renderCard(undefined, logoImg.complete ? logoImg : undefined);
+        userImg.src = profileImage;
+      } else {
+        renderCard(undefined, logoImg.complete ? logoImg : undefined);
+      }
+    };
+
+    if (logoImg.complete) {
+      loadAndRender();
+    } else {
+      logoImg.onload = loadAndRender;
+      logoImg.onerror = loadAndRender;
     }
-
-    const a = document.createElement('a');
-    a.download = `${userCode}-EnglishGate-IDCard.png`;
-    a.href = canvas.toDataURL('image/png');
-    a.click();
   };
 
   return (
     <div className={`flex flex-col items-center ${className}`}>
-      {/* Printable ID Card */}
+      {/* Light Theme, Single-Sided Portrait ID Card Matching Reference */}
       <div
         ref={cardRef}
-        className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${currentTheme.gradient} text-white shadow-xl ${currentTheme.border} border p-5 sm:p-6 transition-all duration-300 ${compact ? 'w-full max-w-sm text-xs' : 'w-full max-w-md'
-          }`}
+        className={`relative overflow-hidden rounded-[32px] bg-white text-slate-900 shadow-2xl border border-slate-200/90 transition-all duration-300 ${
+          compact ? 'w-full max-w-[270px]' : 'w-full max-w-[330px]'
+        }`}
         style={{
-          aspectRatio: '1.586 / 1', // ISO/IEC 7810 ID-1 standard ratio
+          aspectRatio: '1 / 1.7', // Standard vertical ID badge ratio
         }}
       >
-        <div className="absolute inset-0 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px] opacity-5 pointer-events-none" />
+        {/* GEOMETRIC ACCENTS SVG Matching English Gate Branded Design (Image 2) */}
+        <svg
+          className="absolute inset-0 h-full w-full pointer-events-none"
+          viewBox="0 0 340 580"
+          preserveAspectRatio="none"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          {/* Continuous Navy Arc (Curves across behind the avatar) */}
+          <path
+            d="M 0 175 C 60 205, 120 238, 170 238 C 220 238, 280 205, 340 175 L 340 215 C 280 248, 220 278, 170 278 C 120 278, 60 248, 0 215 Z"
+            fill="#0c2340"
+          />
 
-        {side === 'front' ? (
-          /* FRONT SIDE */
-          <div className="relative flex flex-col justify-between h-full z-10">
-            {/* Header: Official Website Logo & Institute Brand */}
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 border border-white/20 shadow-sm overflow-hidden shrink-0">
-                  <img src="/images/logo.png" alt="EnglishGate Logo" className="h-full w-full object-contain" />
+          {/* Left Red Side Wedge */}
+          <path
+            d="M 0 215 L 18 230 L 18 480 L 0 495 Z"
+            fill="#c9182b"
+          />
+          {/* Right Red Side Wedge */}
+          <path
+            d="M 340 215 L 322 230 L 322 480 L 340 495 Z"
+            fill="#c9182b"
+          />
+
+          {/* Bottom Left Navy Corner */}
+          <path
+            d="M 0 495 L 18 480 C 22 535, 30 565, 65 580 L 0 580 Z"
+            fill="#0c2340"
+          />
+          {/* Bottom Right Navy Corner */}
+          <path
+            d="M 340 495 L 322 480 C 318 535, 310 565, 275 580 L 340 580 Z"
+            fill="#0c2340"
+          />
+        </svg>
+
+        {/* CARD FOREGROUND CONTENT */}
+        <div className="relative z-10 flex flex-col items-center h-full px-5 pt-4 pb-3 justify-between">
+          {/* 1. Official English Gate Logo */}
+          <div className="flex flex-col items-center justify-center pt-2">
+            <img
+              src="/logo.png"
+              alt="English Gate"
+              className={`object-contain ${compact ? 'h-13 w-auto' : 'h-16 sm:h-20 w-auto'}`}
+            />
+          </div>
+
+          {/* 2. Overlapping Circular Avatar */}
+          <div className="relative my-auto flex justify-center">
+            <div
+              className={`rounded-full border-[5px] border-white ring-1 ring-slate-200/60 shadow-xl overflow-hidden bg-slate-100 flex items-center justify-center ${
+                compact ? 'h-24 w-24' : 'h-28 w-28 sm:h-32 sm:w-32'
+              }`}
+            >
+              {profileImage ? (
+                <img
+                  src={profileImage}
+                  alt={fullName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="h-full w-full bg-gradient-to-br from-[#0c2340] to-[#1e3a5f] flex items-center justify-center text-white font-extrabold text-3xl sm:text-4xl">
+                  {initials}
                 </div>
-                <div>
-                  <h4 className="text-xs font-black tracking-wider uppercase text-white leading-none">EnglishGate LMS</h4>
-                  <p className="text-[9px] text-white/70 font-medium">Sri Lanka Hybrid Institute</p>
-                </div>
-              </div>
-
-              <div className={`px-2 py-0.5 rounded-md text-[9px] font-bold tracking-wider uppercase border ${currentTheme.accentBg}`}>
-                {role}
-              </div>
-            </div>
-
-            {/* Middle: Profile Image, Details & QR Code */}
-            <div className="grid grid-cols-12 gap-3 items-center my-auto py-2">
-              {/* Left Side: Avatar / Photo & Details */}
-              <div className="col-span-7 sm:col-span-8 flex items-start gap-3">
-                {/* Profile Picture */}
-                <div className="shrink-0">
-                  <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl bg-white/10 border-2 border-white/30 shadow-md overflow-hidden flex items-center justify-center">
-                    {profileImage ? (
-                      <img src={profileImage} alt={fullName} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex items-center justify-center font-bold text-white text-lg">
-                        {initials}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Details */}
-                <div className="space-y-1 min-w-0 flex-1">
-                  <div>
-                    <span className="text-[8px] font-semibold text-white/60 uppercase tracking-wider block">Full Name</span>
-                    <p className="text-xs sm:text-sm font-extrabold text-white tracking-tight line-clamp-1">{fullName}</p>
-                  </div>
-
-                  <div>
-                    <span className="text-[8px] font-semibold text-white/60 uppercase tracking-wider block">Unique User ID</span>
-                    <span className={`font-mono text-xs sm:text-sm font-black tracking-wider ${currentTheme.accentText}`}>
-                      {userCode}
-                    </span>
-                  </div>
-
-                  {isidNumber && (
-                    <div>
-                      <span className="text-[8px] font-semibold text-white/60 uppercase tracking-wider block">ISID Number</span>
-                      <span className="font-mono text-[10px] font-bold text-white tracking-wide">
-                        {isidNumber}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="pt-0.5 text-[9px] text-white/70 truncate font-sans">
-                    {user.email}
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Side: QR Code */}
-              <div className="col-span-5 sm:col-span-4 flex flex-col items-center justify-center">
-                <div className="p-1.5 rounded-xl bg-white shadow-lg border border-white/20 flex flex-col items-center">
-                  <QRCodeSVG value={userCode} size={compact ? 76 : 88} />
-                  <span className="text-[7px] font-mono font-bold text-slate-800 mt-0.5 uppercase tracking-wider">
-                    SCAN TO VERIFY
-                  </span>
-                </div>
-                <div className="mt-1 flex items-center gap-1 text-[8px] text-white/60 font-mono">
-                  <Sparkles className="h-2.5 w-2.5 text-amber-300" />
-                  <span>2026/27 Verified</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom Security Strip */}
-            <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[8px] text-white/60 font-mono">
-              <span className="truncate">AUTH ID: {userCode}</span>
-              <span className="flex items-center gap-1">
-                <ShieldCheck className="h-2.5 w-2.5 text-emerald-400" />
-                OFFICIAL CREDENTIAL
-              </span>
+              )}
             </div>
           </div>
-        ) : (
-          /* BACK SIDE */
-          <div className="relative flex flex-col justify-between h-full z-10 text-[10px] text-white/80">
-            <div className="border-b border-white/10 pb-2 flex items-center justify-between">
-              <span className="font-bold text-white text-xs">Credential Terms & Usage</span>
-              <span className="font-mono text-[9px] text-white/60">ID: {userCode}</span>
-            </div>
 
-            <div className="space-y-2 text-[10px] text-white/70 my-auto py-2 leading-relaxed">
-              <p>
-                1. This identification card is issued by EnglishGate LMS Sri Lanka and is mandatory for attending on-premise classes, branch facilities, and examination halls.
-              </p>
-              <p>
-                2. The QR code on this card encodes the verified unique student ID used for automated barcode attendance and portal access.
-              </p>
-              <p>
-                3. If found, please return to EnglishGate Academic Headquarters: 100 Galle Road, Colombo 03 or contact <span className="text-white font-mono">+94 11 234 5678</span>.
-              </p>
-            </div>
+          {/* 3. Member Name & Role */}
+          <div className="text-center my-auto">
+            <h3 className={`font-bold text-[#0c2340] tracking-tight leading-tight line-clamp-1 ${
+              compact ? 'text-lg' : 'text-xl sm:text-2xl'
+            }`}>
+              {fullName}
+            </h3>
+            <p className={`font-medium text-[#1e3a5f] mt-0.5 ${
+              compact ? 'text-xs' : 'text-sm sm:text-base'
+            }`}>
+              {displayRole}
+            </p>
+          </div>
 
-            <div className="border-t border-white/10 pt-2 flex items-center justify-between text-[9px]">
-              <div>
-                <span className="text-white/50 block text-[8px]">Authorized Signatory</span>
-                <span className="font-serif italic text-white/80">Registrar Office</span>
-              </div>
-              <div className="text-right">
-                <span className="text-white/50 block text-[8px]">Issue Year</span>
-                <span className="font-mono text-white/90">2026/2027</span>
-              </div>
+          {/* 4. Large Centered Scannable QR Code */}
+          <div className="my-auto flex justify-center">
+            <div className="p-2 bg-white rounded-xl shadow-xs flex items-center justify-center">
+              <QRCodeSVG
+                value={userCode}
+                size={compact ? 120 : 155}
+                fgColor="#000000"
+                bgColor="#ffffff"
+                includeMargin={false}
+              />
             </div>
           </div>
-        )}
+
+          {/* 5. ID Number (Italic) */}
+          <div className="text-center pb-2">
+            <p className={`font-mono italic font-semibold text-[#0c2340] tracking-wider ${
+              compact ? 'text-xs' : 'text-sm sm:text-base'
+            }`}>
+              {userCode}
+            </p>
+          </div>
+        </div>
       </div>
 
-      {/* Control Buttons */}
+      {/* Action Buttons (Download PNG, Print Card) */}
       {showActions && (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setSide(side === 'front' ? 'back' : 'front')}
-            className="text-xs gap-1.5 h-8 border-slate-300"
-          >
-            <RotateCw className="h-3.5 w-3.5" />
-            {side === 'front' ? 'View Back' : 'View Front'}
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
             onClick={handleDownload}
-            className="text-xs gap-1.5 h-8 text-blue-900 border-blue-200 hover:bg-blue-50"
+            className="text-xs gap-1.5 h-8 text-blue-900 border-blue-200 hover:bg-blue-50 font-medium"
           >
             <Download className="h-3.5 w-3.5" />
             Download PNG
@@ -413,7 +440,7 @@ export function IDCard({ user, showActions = true, className = '', compact = fal
             variant="outline"
             size="sm"
             onClick={handlePrint}
-            className="text-xs gap-1.5 h-8 text-slate-700 border-slate-300 hover:bg-slate-50"
+            className="text-xs gap-1.5 h-8 text-slate-700 border-slate-300 hover:bg-slate-50 font-medium"
           >
             <Printer className="h-3.5 w-3.5" />
             Print Card
@@ -423,4 +450,3 @@ export function IDCard({ user, showActions = true, className = '', compact = fal
     </div>
   );
 }
-

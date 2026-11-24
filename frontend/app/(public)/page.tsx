@@ -246,7 +246,7 @@ export default function ProfessionalPublicLandingPage() {
           <div className="hidden sm:flex items-center gap-3">
             {currentUser ? (
               <Link href={getDashboardHref(currentUser.role)}>
-                <Button size="sm" className="bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold gap-2 shadow-sm h-10 px-4">
+                <Button size="sm" className="bg-[#0c2340] hover:bg-[#132e54] text-white text-xs font-bold gap-2 shadow-sm h-10 px-4">
                   <span>Dashboard ({currentUser.firstName})</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
@@ -254,12 +254,12 @@ export default function ProfessionalPublicLandingPage() {
             ) : (
               <>
                 <Link href="/login">
-                  <Button variant="outline" size="sm" className="text-xs font-bold border-slate-300 hover:border-blue-900 hover:text-blue-900 h-10 px-4">
+                  <Button variant="outline" size="sm" className="text-xs font-bold border-slate-300 hover:border-[#0c2340] hover:text-[#0c2340] h-10 px-4">
                     Student Login
                   </Button>
                 </Link>
                 <Link href="/register">
-                  <Button size="sm" className="bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold gap-1.5 shadow-sm h-10 px-4">
+                  <Button size="sm" className="bg-[#c9182b] hover:bg-[#b91c1c] text-white text-xs font-bold gap-1.5 shadow-sm shadow-red-900/20 h-10 px-4">
                     Register Now
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
@@ -364,7 +364,7 @@ export default function ProfessionalPublicLandingPage() {
       ======================================================== */}
       <section
         id="home"
-        className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-blue-950 to-slate-900 py-24 sm:py-32 text-white"
+        className="relative overflow-hidden bg-gradient-to-b from-[#0c2340] via-[#091b31] to-[#061222] py-24 sm:py-32 text-white"
       >
         {/* Subtle ambient lighting */}
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-blue-500/15 blur-[140px] pointer-events-none rounded-full" />

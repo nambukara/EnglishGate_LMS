@@ -1,7 +1,7 @@
 import React from 'react';
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
-  return <div className="min-h-screen bg-white">{children}</div>;
+  return <div className="min-h-screen bg-white font-sans">{children}</div>;
 }
 
 

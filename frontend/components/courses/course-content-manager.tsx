@@ -56,13 +56,15 @@ import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
 
 export interface CourseContentManagerProps {
-  role?: 'ADMIN' | 'TEACHER';
+  role?: 'ADMIN' | 'TEACHER' | 'CENTER_MANAGER';
   courseId?: string;
+  embedded?: boolean;
 }
 
 export function CourseContentManager({
   role = 'TEACHER',
   courseId: propCourseId,
+  embedded = false,
 }: CourseContentManagerProps) {
   const params = useParams();
   const courseId = propCourseId || (params?.id as string);
@@ -406,17 +408,36 @@ export function CourseContentManager({
           { label: course?.code || 'Course', href: `/admin/courses/${courseId}` },
           { label: 'Course Content & Zoom' },
         ]
+      : role === 'CENTER_MANAGER'
+      ? [
+          { label: 'Courses', href: '/center-manager/courses' },
+          { label: course?.code || 'Course', href: `/center-manager/courses/${courseId}` },
+          { label: 'Course Content & Zoom' },
+        ]
       : [
           { label: 'My Courses', href: '/teacher/courses' },
           { label: course?.code || 'Course' },
         ];
 
-  const backLink = role === 'ADMIN' ? `/admin/courses/${courseId}` : '/teacher/courses';
-  const backLabel = role === 'ADMIN' ? 'Course Overview' : 'All Courses';
+  const backLink =
+    role === 'ADMIN'
+      ? `/admin/courses/${courseId}`
+      : role === 'CENTER_MANAGER'
+      ? `/center-manager/courses/${courseId}`
+      : '/teacher/courses';
+  const backLabel =
+    role === 'ADMIN' || role === 'CENTER_MANAGER' ? 'Course Overview' : 'All Courses';
 
   if (loading && !course) {
+    if (embedded) {
+      return (
+        <div className="py-20 text-center">
+          <LoadingIndicator message="Loading course curriculum and Zoom sessions..." />
+        </div>
+      );
+    }
     return (
-      <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
+      <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN', 'CENTER_MANAGER']}>
         <DashboardLayout
           currentRole={role}
           title="Course Content & Live Classes"
@@ -431,51 +452,53 @@ export function CourseContentManager({
     );
   }
 
-  return (
-    <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
-      <DashboardLayout
-        currentRole={role}
-        title={course ? `${course.code} • ${course.title}` : 'Course Management'}
-        subtitle="Manage curriculum modules, upload PDFs, attach external links, and create live Zoom classes."
-        breadcrumbs={breadcrumbs}
-        action={
-          <div className="flex items-center gap-2">
-            <Link href={backLink}>
-              <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs text-slate-700">
-                <ArrowLeft className="h-3.5 w-3.5" />
-                {backLabel}
+  const mainContent = (
+    <>
+      <div className="space-y-6">
+        {/* Action Header in Embedded Mode */}
+        {embedded && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-lg bg-blue-50 flex items-center justify-center text-blue-900 border border-blue-100">
+                <Layers className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Course Curriculum & Zoom Classes</h3>
+                <p className="text-[11px] text-slate-500">
+                  Manage curriculum modules, lesson content, study materials, and Live Zoom sessions
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                onClick={() => {
+                  setEditingModule(null);
+                  setModuleForm({ title: '', description: '', status: 'DRAFT' });
+                  setIsModuleModalOpen(true);
+                }}
+                className="h-8 gap-1.5 text-xs bg-[#0c2340] hover:bg-[#132e54] text-white"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Module
               </Button>
-            </Link>
-            <Button
-              size="sm"
-              onClick={() => {
-                setEditingModule(null);
-                setModuleForm({ title: '', description: '', status: 'DRAFT' });
-                setIsModuleModalOpen(true);
-              }}
-              className="h-9 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
-            >
-              <Plus className="h-4 w-4" />
-              Add Module
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                setZoomTopic('');
-                setZoomAgenda('');
-                setZoomStartDate(new Date().toISOString().split('T')[0]);
-                setZoomStartTime('10:00');
-                setIsZoomModalOpen(true);
-              }}
-              className="h-9 gap-1.5 text-xs bg-indigo-700 hover:bg-indigo-800 text-white shadow-xs"
-            >
-              <Video className="h-4 w-4" />
-              Create Zoom Class
-            </Button>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setZoomTopic('');
+                  setZoomAgenda('');
+                  setZoomStartDate(new Date().toISOString().split('T')[0]);
+                  setZoomStartTime('10:00');
+                  setIsZoomModalOpen(true);
+                }}
+                className="h-8 gap-1.5 text-xs bg-indigo-700 hover:bg-indigo-800 text-white shadow-xs"
+              >
+                <Video className="h-3.5 w-3.5" />
+                Create Zoom Class
+              </Button>
+            </div>
           </div>
-        }
-      >
-        <div className="space-y-6">
+        )}
           {successMessage && (
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs font-semibold text-emerald-800 flex items-center gap-2 shadow-xs">
               <CheckCircle className="h-4 w-4 text-emerald-600 shrink-0" />
@@ -487,7 +510,7 @@ export function CourseContentManager({
 
           {/* Course Summary Banner */}
           {course && (
-            <Card className="border-slate-200 shadow-sm bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white overflow-hidden">
+            <Card className="border-slate-200 shadow-md bg-gradient-to-r from-[#0c2340] via-[#102d52] to-[#1e3a8a] text-white overflow-hidden">
               <CardContent className="p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -1867,6 +1890,58 @@ export function CourseContentManager({
             </div>
           </div>
         )}
+      </>
+    );
+
+  if (embedded) {
+    return mainContent;
+  }
+
+  return (
+    <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN', 'CENTER_MANAGER']}>
+      <DashboardLayout
+        currentRole={role}
+        title={course ? `${course.code} • ${course.title}` : 'Course Management'}
+        subtitle="Manage curriculum modules, upload PDFs, attach external links, and create live Zoom classes."
+        breadcrumbs={breadcrumbs}
+        action={
+          <div className="flex items-center gap-2">
+            <Link href={backLink}>
+              <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs text-slate-700">
+                <ArrowLeft className="h-3.5 w-3.5" />
+                {backLabel}
+              </Button>
+            </Link>
+            <Button
+              size="sm"
+              onClick={() => {
+                setEditingModule(null);
+                setModuleForm({ title: '', description: '', status: 'DRAFT' });
+                setIsModuleModalOpen(true);
+              }}
+              className="h-9 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+            >
+              <Plus className="h-4 w-4" />
+              Add Module
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                setZoomTopic('');
+                setZoomAgenda('');
+                setZoomStartDate(new Date().toISOString().split('T')[0]);
+                setZoomStartTime('10:00');
+                setIsZoomModalOpen(true);
+              }}
+              className="h-9 gap-1.5 text-xs bg-indigo-700 hover:bg-indigo-800 text-white shadow-xs"
+            >
+              <Video className="h-4 w-4" />
+              Create Zoom Class
+            </Button>
+          </div>
+        }
+      >
+        {mainContent}
       </DashboardLayout>
     </ProtectedRoute>
   );

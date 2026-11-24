@@ -258,6 +258,41 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
     setHasUnsavedChanges(true);
   };
 
+  // Auto-mark all other students as ABSENT (preserving already marked Present/Late/Excused students)
+  const handleAutoMarkOtherAbsent = () => {
+    if (!sheetData) return;
+    let autoMarkedCount = 0;
+    let preservedCount = 0;
+    const updated: Record<string, { status: AttendanceStatus; notes: string }> = {};
+
+    sheetData.students.forEach((s) => {
+      const current = studentRecords[s.studentId];
+      const curStatus = current?.status || s.status;
+
+      if (curStatus === 'PRESENT' || curStatus === 'LATE' || curStatus === 'EXCUSED') {
+        // Keep existing attended status
+        updated[s.studentId] = {
+          status: curStatus,
+          notes: current?.notes || s.notes || '',
+        };
+        preservedCount++;
+      } else {
+        // Auto mark absent other student!
+        updated[s.studentId] = {
+          status: 'ABSENT',
+          notes: current?.notes || s.notes || '',
+        };
+        autoMarkedCount++;
+      }
+    });
+
+    setStudentRecords(updated);
+    setHasUnsavedChanges(true);
+    setActionSuccess(
+      `Auto-marked ${autoMarkedCount} other student(s) as ABSENT (${preservedCount} kept Present/Late). Click "Save Sheet" to finalize.`
+    );
+  };
+
   // Save attendance sheet
   const handleSaveSheet = async () => {
     if (!selectedCourseId || !sheetData) return;
@@ -416,16 +451,34 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
     <ProtectedRoute allowedRoles={['TEACHER', 'CENTER_MANAGER', 'ADMIN']}>
       <DashboardLayout
         currentRole={role}
-        title={role === 'TEACHER' ? 'Student Attendance Management' : 'Branch Attendance Operations'}
+        title={
+          role === 'TEACHER'
+            ? 'Student Attendance Management'
+            : role === 'ADMIN'
+            ? 'Institute Attendance Management'
+            : 'Branch Attendance Operations'
+        }
         subtitle={
           role === 'TEACHER'
             ? 'Record and track student attendance for your assigned academic courses and zoom classes.'
+            : role === 'ADMIN'
+            ? 'Institute-wide attendance management: mark, verify, and track attendance for all enrolled students across all courses.'
             : 'Oversee, verify, and mark physical and online class attendance for enrolled students.'
         }
         breadcrumbs={[
           {
-            label: role === 'TEACHER' ? 'Teacher Dashboard' : 'Center Operations',
-            href: role === 'TEACHER' ? '/teacher/dashboard' : '/center-manager/dashboard',
+            label:
+              role === 'TEACHER'
+                ? 'Teacher Dashboard'
+                : role === 'ADMIN'
+                ? 'Admin Dashboard'
+                : 'Center Operations',
+            href:
+              role === 'TEACHER'
+                ? '/teacher/dashboard'
+                : role === 'ADMIN'
+                ? '/admin/dashboard'
+                : '/center-manager/dashboard',
           },
           { label: 'Attendance Management' },
         ]}
@@ -740,13 +793,25 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
 
                     <Button
                       type="button"
+                      variant="default"
+                      size="sm"
+                      onClick={handleAutoMarkOtherAbsent}
+                      className="text-xs font-bold bg-gradient-to-r from-[#c9182b] to-[#dc2626] hover:from-[#b91c1c] hover:to-[#be123c] text-white shadow-sm shadow-red-900/20 gap-1.5 cursor-pointer"
+                      title="Auto-marks all other students who are not Present/Late as ABSENT"
+                    >
+                      <XCircle className="h-3.5 w-3.5" />
+                      <span>MARK ABSENT</span>
+                    </Button>
+
+                    <Button
+                      type="button"
                       variant="outline"
                       size="sm"
                       onClick={() => handleMarkAll('ABSENT')}
-                      className="text-xs font-semibold text-rose-700 hover:bg-rose-50 border-rose-200"
+                      className="text-xs font-semibold text-slate-600 hover:bg-slate-100 border-slate-200"
+                      title="Mark every student on sheet as Absent"
                     >
-                      <XCircle className="h-3.5 w-3.5 mr-1 text-rose-600" />
-                      Mark All Absent
+                      <span>Mark All Absent</span>
                     </Button>
 
                     <Button
@@ -754,7 +819,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                       variant="outline"
                       size="sm"
                       onClick={() => handleMarkAll('NOT_MARKED')}
-                      className="text-xs text-slate-600"
+                      className="text-xs text-slate-500 hover:text-slate-700"
                     >
                       Clear All
                     </Button>
@@ -764,10 +829,14 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                       size="sm"
                       onClick={handleSaveSheet}
                       disabled={saving}
-                      className="text-xs bg-blue-900 hover:bg-blue-800 text-white font-bold gap-1.5"
+                      className={`text-xs font-bold gap-1.5 shadow-sm ${
+                        hasUnsavedChanges
+                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                          : 'bg-[#0c2340] hover:bg-[#132e54] text-white'
+                      }`}
                     >
                       <Save className="h-3.5 w-3.5" />
-                      <span>{saving ? 'Saving...' : 'Save Sheet'}</span>
+                      <span>{saving ? 'Saving...' : hasUnsavedChanges ? 'Save Changes' : 'Save Sheet'}</span>
                     </Button>
                   </div>
                 </div>

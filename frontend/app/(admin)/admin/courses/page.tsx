@@ -33,6 +33,7 @@ import {
   ChevronRight,
   ExternalLink,
   Layers,
+  ClipboardCheck,
 } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
@@ -452,7 +453,18 @@ export default function AdminCoursesPage() {
                                   Reactivate
                                 </button>
                               )}
-                              <Link href={`/admin/courses/${course.id}/content`}>
+                              <Link href={`/admin/courses/${course.id}?tab=attendance`}>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 gap-1 px-2.5 text-xs text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                                  title="Mark & View Course Attendance"
+                                >
+                                  <ClipboardCheck className="h-3 w-3 text-emerald-600" />
+                                  Attendance
+                                </Button>
+                              </Link>
+                              <Link href={`/admin/courses/${course.id}?tab=content`}>
                                 <Button
                                   variant="outline"
                                   size="sm"

@@ -8,6 +8,10 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Poppins', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        poppins: ['Poppins', 'sans-serif'],
+      },
       colors: {
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
@@ -15,20 +19,34 @@ const config: Config = {
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         primary: {
-          DEFAULT: '#1E3A8A', // deep sapphire institute navy
+          DEFAULT: '#0c2340', // English Gate Signature Deep Navy
+          light: '#1e3a8a',
+          dark: '#081728',
+          hover: '#132e54',
           foreground: '#FFFFFF',
-          hover: '#1D4ED8',
         },
         secondary: {
           DEFAULT: '#F1F5F9',
           foreground: '#0F172A',
         },
         accent: {
-          DEFAULT: '#0284C7',
+          DEFAULT: '#c9182b', // English Gate Signature Crimson Red
+          hover: '#b91c1c',
           foreground: '#FFFFFF',
         },
+        brand: {
+          navy: '#0c2340',
+          navyMid: '#1e3a8a',
+          navyLight: '#3b82f6',
+          red: '#c9182b',
+          redLight: '#e11d48',
+          redDark: '#991b1b',
+          gold: '#d97706',
+          emerald: '#059669',
+          sky: '#0284c7',
+        },
         destructive: {
-          DEFAULT: '#EF4444',
+          DEFAULT: '#c9182b',
           foreground: '#FFFFFF',
         },
         muted: {
@@ -41,9 +59,16 @@ const config: Config = {
         },
       },
       borderRadius: {
+        '2xl': '1rem',
+        xl: '0.75rem',
         lg: '0.625rem',
         md: '0.5rem',
         sm: '0.375rem',
+      },
+      boxShadow: {
+        'brand': '0 4px 20px -2px rgba(12, 35, 64, 0.12)',
+        'brand-lg': '0 10px 30px -4px rgba(12, 35, 64, 0.18)',
+        'accent': '0 4px 16px -2px rgba(201, 24, 43, 0.25)',
       },
     },
   },
@@ -51,4 +76,3 @@ const config: Config = {
 };
 
 export default config;
-

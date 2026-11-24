@@ -162,11 +162,11 @@ export function BulkStudentIDCardsModal({
               <p className="text-xs text-slate-400 mt-0.5">Try adjusting your search criteria.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:grid-cols-2 print:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 print:grid-cols-3 print:gap-4">
               {filteredStudents.map((s, idx) => (
                 <div
                   key={s.id || (s as any)._id || `student-card-${idx}`}
-                  className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col items-center print:border-none print:shadow-none print:p-0 print:break-inside-avoid"
+                  className="bg-white rounded-3xl p-3 border border-slate-200/80 shadow-xs flex flex-col items-center print:border-none print:shadow-none print:p-0 print:break-inside-avoid"
                 >
                   <IDCard user={s} compact showActions={true} className="w-full" />
                 </div>

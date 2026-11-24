@@ -100,7 +100,7 @@ router.get('/:courseId/modules', authenticate, contentController.getModulesByCou
 router.post(
   '/:courseId/modules',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ body: createModuleSchema }),
   contentController.createModule
 );

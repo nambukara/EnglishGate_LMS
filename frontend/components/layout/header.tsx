@@ -8,7 +8,6 @@ import {
   Menu,
   User as UserIcon,
   LogOut,
-  GraduationCap,
   ChevronDown,
   Video,
   FileText,
@@ -63,7 +62,7 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
     {
       id: 'n-3',
       title: 'Monthly Subscription Active',
-      description: 'Billing cycle (8th - 7th) tuition status is verified active.',
+      description: 'Billing cycle tuition status is verified active.',
       time: '1d ago',
       read: true,
       type: 'payment',
@@ -93,19 +92,19 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
   const roleConfigs: Record<UserRole, { title: string; badgeClass: string }> = {
     ADMIN: {
       title: 'Administrator',
-      badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
+      badgeClass: 'bg-blue-50 text-[#0c2340] border-blue-200/90 font-bold',
     },
     TEACHER: {
       title: 'Faculty Teacher',
-      badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+      badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/90 font-bold',
     },
     STUDENT: {
       title: 'Enrolled Student',
-      badgeClass: 'bg-blue-50 text-blue-800 border-blue-200/80',
+      badgeClass: 'bg-sky-50 text-sky-900 border-sky-200/90 font-bold',
     },
     CENTER_MANAGER: {
       title: 'Branch Manager',
-      badgeClass: 'bg-amber-50 text-amber-800 border-amber-200/80',
+      badgeClass: 'bg-amber-50 text-amber-900 border-amber-200/90 font-bold',
     },
   };
 
@@ -131,7 +130,7 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
     : 'EG';
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 sm:px-6 backdrop-blur-xl shadow-2xs">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 sm:px-6 backdrop-blur-xl shadow-2xs font-sans">
       {/* Left side: Mobile Toggle & Institute Logo */}
       <div className="flex items-center gap-3">
         <button
@@ -143,13 +142,13 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
         </button>
 
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 border border-slate-200 shadow-sm shadow-blue-900/10 group-hover:scale-105 transition-transform overflow-hidden">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 border border-slate-200 shadow-xs shadow-[#0c2340]/10 group-hover:scale-105 transition-transform overflow-hidden">
             <img src="/images/logo.png" alt="EnglishGate Logo" className="h-full w-full object-contain" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="font-bold text-base tracking-tight text-slate-900">{instituteName}</span>
-              <span className="text-[10px] font-semibold tracking-wider uppercase text-blue-900 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200/60 hidden xs:inline-block">
+              <span className="font-bold text-base tracking-tight text-[#0c2340]">{instituteName}</span>
+              <span className="text-[10px] font-bold tracking-wider uppercase text-[#c9182b] bg-red-50 px-1.5 py-0.2 rounded border border-red-200/70 hidden xs:inline-block">
                 LMS
               </span>
             </div>
@@ -158,7 +157,7 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
         </Link>
 
         <span
-          className={`hidden sm:inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${roleConfigs[currentRole].badgeClass}`}
+          className={`hidden sm:inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] ${roleConfigs[currentRole].badgeClass}`}
         >
           {roleConfigs[currentRole].title}
         </span>
@@ -167,8 +166,8 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
       {/* Right side: Role Switcher & User Profile */}
       <div className="flex items-center gap-3">
         {/* Modern Segmented Role Switcher */}
-        <div className="hidden lg:flex items-center p-1 rounded-xl bg-slate-100/80 border border-slate-200/60 text-xs">
-          <span className="text-[11px] font-semibold text-slate-500 px-2">Portal:</span>
+        <div className="hidden lg:flex items-center p-1 rounded-xl bg-slate-100/90 border border-slate-200/70 text-xs">
+          <span className="text-[11px] font-bold text-slate-400 px-2 uppercase tracking-wider">Portal:</span>
           {[
             { label: 'Admin', href: '/admin/dashboard' },
             { label: 'Teacher', href: '/teacher/dashboard' },
@@ -180,10 +179,10 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
               <Link
                 key={r.label}
                 href={r.href}
-                className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
                   isCurr
-                    ? 'bg-white text-blue-950 font-semibold shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                    ? 'bg-[#0c2340] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                 }`}
               >
                 {r.label}
@@ -202,8 +201,8 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
             <Bell className="h-5 w-5" />
             {unreadCount > 0 && (
               <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-500 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-700"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#c9182b] opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#c9182b]"></span>
               </span>
             )}
           </button>
@@ -218,7 +217,7 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
                 {unreadCount > 0 && (
                   <button
                     onClick={markAllAsRead}
-                    className="text-[11px] font-semibold text-blue-900 hover:underline"
+                    className="text-[11px] font-semibold text-[#0c2340] hover:underline"
                   >
                     Mark all read
                   </button>
@@ -233,7 +232,7 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
                       !n.read ? 'bg-blue-50/50' : 'hover:bg-slate-50'
                     }`}
                   >
-                    <div className="mt-0.5 rounded-lg p-1.5 bg-white border border-slate-200 text-blue-900 shrink-0">
+                    <div className="mt-0.5 rounded-lg p-1.5 bg-white border border-slate-200 text-[#0c2340] shrink-0">
                       {n.type === 'zoom' && <Video className="h-3.5 w-3.5 text-blue-700" />}
                       {n.type === 'material' && <FileText className="h-3.5 w-3.5 text-emerald-700" />}
                       {n.type === 'payment' && <CreditCard className="h-3.5 w-3.5 text-purple-700" />}
@@ -258,7 +257,7 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
             onClick={() => setProfileOpen(!profileOpen)}
             className="flex items-center gap-2 rounded-xl p-1.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-900 to-indigo-700 text-white font-bold text-xs shadow-2xs overflow-hidden">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-[#0c2340] to-[#1e3a8a] text-white font-bold text-xs shadow-2xs overflow-hidden">
               {user?.profileImage ? (
                 <img src={user.profileImage} alt={displayName} className="h-full w-full object-cover" />
               ) : (
@@ -269,7 +268,7 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
               <p className="text-xs font-bold text-slate-900 leading-tight">{displayName}</p>
               <div className="flex items-center gap-1.5 mt-0.5">
                 {user?.userCode ? (
-                  <span className="font-mono text-[10px] font-bold text-blue-900 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200/70">
+                  <span className="font-mono text-[10px] font-bold text-[#0c2340] bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200/70">
                     {user.userCode}
                   </span>
                 ) : (
@@ -287,7 +286,7 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
               <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/60 rounded-xl mb-1">
                 <p className="text-xs font-bold text-slate-900 truncate">{displayName}</p>
                 {user?.userCode && (
-                  <p className="text-[11px] font-mono font-bold text-blue-900 mt-0.5">ID: {user.userCode}</p>
+                  <p className="text-[11px] font-mono font-bold text-[#0c2340] mt-0.5">ID: {user.userCode}</p>
                 )}
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">{displayEmail}</p>
                 <div className="mt-2 flex items-center gap-1.5 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full w-fit border border-emerald-200">

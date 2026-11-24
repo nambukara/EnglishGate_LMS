@@ -7,16 +7,11 @@ import {
   LayoutDashboard,
   Users,
   GraduationCap,
-  Briefcase,
-  Building,
   UserPlus,
   UserCheck,
   BookOpen,
   Video,
   X,
-  Compass,
-  Headphones,
-  CheckCircle,
   CreditCard,
   ClipboardCheck,
 } from 'lucide-react';
@@ -45,9 +40,6 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
       { label: 'Courses Management', href: '/admin/courses', icon: BookOpen },
       { label: 'Online Zoom Classes', href: '/admin/zoom', icon: Video, badge: 'Live' },
       { label: 'All Users Roster', href: '/admin/users', icon: Users },
-      { label: 'Students Roster', href: '/admin/users/students', icon: GraduationCap },
-      { label: 'Teachers Faculty', href: '/admin/users/teachers', icon: Briefcase },
-      { label: 'Center Managers', href: '/admin/users/center-managers', icon: Building },
       { label: 'Create New User', href: '/admin/users/create', icon: UserPlus },
       { label: 'Admin Profile', href: '/admin/profile', icon: UserCheck },
     ],
@@ -83,7 +75,7 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
       {/* Mobile Backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm lg:hidden transition-opacity"
+          className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden transition-opacity"
           onClick={onClose}
         />
       )}
@@ -91,19 +83,19 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
       {/* Sidebar container */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-68 flex-col border-r border-slate-200/90 bg-white transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 shadow-sm',
+          'fixed inset-y-0 left-0 z-50 flex w-68 flex-col border-r border-slate-200/90 bg-white transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 shadow-xs font-sans',
           isOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
         {/* Brand header */}
-        <div className="flex h-16 items-center justify-between border-b border-slate-200/80 px-6 bg-slate-50/50">
+        <div className="flex h-16 items-center justify-between border-b border-slate-200/80 px-6 bg-slate-50/60">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 border border-slate-200 shadow-sm shadow-blue-900/10 overflow-hidden shrink-0">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 border border-slate-200 shadow-xs shadow-[#0c2340]/10 overflow-hidden shrink-0">
               <img src="/images/logo.png" alt="EnglishGate Logo" className="h-full w-full object-contain" />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold text-slate-900 tracking-tight">EnglishGate</h2>
-              <p className="text-[10px] text-blue-900 font-semibold tracking-wider uppercase">Sri Lanka LMS</p>
+              <h2 className="text-sm font-extrabold text-[#0c2340] tracking-tight">EnglishGate</h2>
+              <p className="text-[10px] text-[#c9182b] font-bold tracking-wider uppercase">Sri Lanka LMS</p>
             </div>
           </Link>
           <button
@@ -117,7 +109,7 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
         {/* Navigation list */}
         <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-1">
           <div className="px-3 pb-2 flex items-center justify-between">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-sans">
               {currentRole.replace('_', ' ')} MENU
             </p>
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -135,15 +127,15 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
                 className={cn(
                   'group flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-semibold transition-all duration-150',
                   isActive
-                    ? 'bg-gradient-to-r from-blue-900 via-blue-900 to-indigo-900 text-white shadow-sm shadow-blue-900/25'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-gradient-to-r from-[#0c2340] via-[#102d52] to-[#1e3a8a] text-white shadow-sm shadow-[#0c2340]/25'
+                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-[#0c2340]'
                 )}
               >
                 <div className="flex items-center gap-2.5">
                   <Icon
                     className={cn(
                       'h-4 w-4 flex-shrink-0 transition-transform group-hover:scale-110',
-                      isActive ? 'text-white' : 'text-slate-500 group-hover:text-blue-900'
+                      isActive ? 'text-white' : 'text-slate-500 group-hover:text-[#0c2340]'
                     )}
                   />
                   <span>{item.label}</span>
@@ -152,7 +144,13 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
                   <span
                     className={cn(
                       'text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider',
-                      isActive ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-900'
+                      isActive
+                        ? 'bg-white/20 text-white'
+                        : item.badge === 'Live'
+                        ? 'bg-red-50 text-[#c9182b] border border-red-200/80'
+                        : item.badge === 'Zoom'
+                        ? 'bg-sky-50 text-sky-800 border border-sky-200/80'
+                        : 'bg-blue-50 text-[#0c2340] border border-blue-200/80'
                     )}
                   >
                     {item.badge}
@@ -161,31 +159,6 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
               </Link>
             );
           })}
-        </div>
-
-        {/* Footer info in sidebar */}
-        <div className="border-t border-slate-200/80 p-3.5 bg-slate-50/50 space-y-2">
-          <div className="rounded-xl border border-slate-200/90 bg-white p-3 shadow-2xs space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-900 flex items-center gap-1">
-                <Compass className="h-3 w-3 text-blue-900" />
-                Hybrid Campus
-              </span>
-              <span className="text-[9px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                Term 1 • 2026
-              </span>
-            </div>
-            <p className="text-[10px] text-slate-500 leading-relaxed">
-              Colombo, Kandy & Gampaha Centers + Live Zoom Virtual Classroom.
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between px-1 text-[11px] text-slate-400">
-            <span className="text-[10px]">EnglishGate v2.4</span>
-            <Link href="/" className="text-[10px] text-blue-900 font-semibold hover:underline">
-              Public Portal →
-            </Link>
-          </div>
         </div>
       </aside>
     </>

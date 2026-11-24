@@ -44,11 +44,11 @@ export function DashboardLayout({
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200/80 pb-5">
               <div className="space-y-1">
                 <Breadcrumbs items={breadcrumbs} />
-                <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl font-sans">
                   {title}
                 </h1>
                 {subtitle && (
-                  <p className="text-xs sm:text-sm text-slate-500 font-medium max-w-2xl leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-500 font-medium max-w-2xl leading-relaxed font-sans">
                     {subtitle}
                   </p>
                 )}

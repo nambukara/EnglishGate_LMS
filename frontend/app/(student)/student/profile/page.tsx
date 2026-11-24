@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { ChangePasswordCard } from '@/components/common/change-password-card';
 import { UpdateProfilePictureModal } from '@/components/common/update-profile-picture-modal';
+import { UserIDCardModal } from '@/components/common/user-id-card-modal';
 import { useAuth } from '@/hooks/use-auth';
 import {
   Mail,
@@ -17,11 +18,13 @@ import {
   ShieldAlert,
   GraduationCap,
   Camera,
+  CreditCard,
 } from 'lucide-react';
 
 function StudentProfileContent() {
   const { user } = useAuth();
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
+  const [idCardModalOpen, setIdCardModalOpen] = useState(false);
 
   const studentProfile = user?.profile as {
     isidNumber?: string;
@@ -86,16 +89,29 @@ function StudentProfileContent() {
                 {userCode !== '—' && <Badge variant="outline">{userCode}</Badge>}
               </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setPhotoModalOpen(true)}
-                className="mt-4 text-xs font-semibold gap-1.5 w-full border-slate-200 hover:bg-slate-50 text-slate-700"
-              >
-                <Camera className="h-3.5 w-3.5 text-blue-900" />
-                <span>Update Profile Picture</span>
-              </Button>
+              <div className="mt-4 flex flex-col gap-2">
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  onClick={() => setIdCardModalOpen(true)}
+                  className="text-xs font-semibold gap-1.5 w-full bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs"
+                >
+                  <CreditCard className="h-3.5 w-3.5" />
+                  <span>View Student ID Card</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPhotoModalOpen(true)}
+                  className="text-xs font-semibold gap-1.5 w-full border-slate-200 hover:bg-slate-50 text-slate-700"
+                >
+                  <Camera className="h-3.5 w-3.5 text-blue-900" />
+                  <span>Update Profile Picture</span>
+                </Button>
+              </div>
 
               <div className="mt-6 border-t border-slate-100 pt-4 text-left space-y-3 text-xs text-slate-600">
                 <div className="flex items-center gap-2.5">
@@ -198,6 +214,12 @@ function StudentProfileContent() {
         onClose={() => setPhotoModalOpen(false)}
         currentImage={user?.profileImage || ''}
         userName={`${firstName} ${lastName}`}
+      />
+
+      <UserIDCardModal
+        isOpen={idCardModalOpen}
+        onClose={() => setIdCardModalOpen(false)}
+        user={user}
       />
     </DashboardLayout>
   );

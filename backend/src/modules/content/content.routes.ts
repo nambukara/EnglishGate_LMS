@@ -31,7 +31,7 @@ modulesRouter.get(
 modulesRouter.patch(
   '/:id',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: idParamSchema, body: updateModuleSchema }),
   contentController.updateModule
 );
@@ -39,7 +39,7 @@ modulesRouter.patch(
 modulesRouter.patch(
   '/:id/reorder',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: idParamSchema, body: reorderSchema }),
   contentController.reorderModule
 );
@@ -47,7 +47,7 @@ modulesRouter.patch(
 modulesRouter.patch(
   '/:id/publish',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: idParamSchema }),
   contentController.publishModule
 );
@@ -55,7 +55,7 @@ modulesRouter.patch(
 modulesRouter.patch(
   '/:id/unpublish',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: idParamSchema }),
   contentController.unpublishModule
 );
@@ -63,7 +63,7 @@ modulesRouter.patch(
 modulesRouter.delete(
   '/:id',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: idParamSchema }),
   contentController.deleteModule
 );
@@ -79,7 +79,7 @@ modulesRouter.get(
 modulesRouter.post(
   '/:moduleId/lessons',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: moduleIdParamSchema, body: createLessonSchema }),
   contentController.createLesson
 );
@@ -95,7 +95,7 @@ modulesRouter.get(
 modulesRouter.post(
   '/:moduleId/materials',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: moduleIdParamSchema }),
   uploadPdf.single('file'),
   contentController.uploadModuleMaterial
@@ -112,7 +112,7 @@ modulesRouter.get(
 modulesRouter.post(
   '/:moduleId/resources',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: moduleIdParamSchema, body: createResourceSchema }),
   contentController.createModuleResource
 );
@@ -132,7 +132,7 @@ lessonsRouter.get(
 lessonsRouter.patch(
   '/:id',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: idParamSchema, body: updateLessonSchema }),
   contentController.updateLesson
 );
@@ -140,7 +140,7 @@ lessonsRouter.patch(
 lessonsRouter.patch(
   '/:id/reorder',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: idParamSchema, body: reorderSchema }),
   contentController.reorderLesson
 );
@@ -148,7 +148,7 @@ lessonsRouter.patch(
 lessonsRouter.patch(
   '/:id/publish',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: idParamSchema }),
   contentController.publishLesson
 );
@@ -156,7 +156,7 @@ lessonsRouter.patch(
 lessonsRouter.patch(
   '/:id/unpublish',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: idParamSchema }),
   contentController.unpublishLesson
 );
@@ -164,7 +164,7 @@ lessonsRouter.patch(
 lessonsRouter.delete(
   '/:id',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: idParamSchema }),
   contentController.deleteLesson
 );
@@ -180,7 +180,7 @@ lessonsRouter.get(
 lessonsRouter.post(
   '/:lessonId/materials',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: lessonIdParamSchema }),
   uploadPdf.single('file'),
   contentController.uploadMaterial
@@ -197,7 +197,7 @@ lessonsRouter.get(
 lessonsRouter.post(
   '/:lessonId/resources',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: lessonIdParamSchema, body: createResourceSchema }),
   contentController.createResource
 );
@@ -231,7 +231,7 @@ materialsRouter.get(
 materialsRouter.delete(
   '/:id',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: idParamSchema }),
   contentController.deleteMaterial
 );
@@ -244,7 +244,7 @@ export const resourcesRouter = Router();
 resourcesRouter.patch(
   '/:id',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: idParamSchema, body: updateResourceSchema }),
   contentController.updateResource
 );
@@ -252,7 +252,7 @@ resourcesRouter.patch(
 resourcesRouter.delete(
   '/:id',
   authenticate,
-  authorize('ADMIN', 'TEACHER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
   validateRequest({ params: idParamSchema }),
   contentController.deleteResource
 );
