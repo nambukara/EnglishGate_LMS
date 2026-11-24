@@ -1,10 +1,15 @@
+import crypto from 'crypto';
+import { config } from '../../config/env';
 import { authRepository } from './auth.repository';
 import { userRepository } from '../users/users.repository';
 import { StudentModel } from '../students/students.model';
 import { TeacherModel } from '../teachers/teachers.model';
 import { CenterManagerModel } from '../center-managers/center-managers.model';
+import { OtpVerificationModel } from './otp.model';
 import {
   StudentRegisterPayload,
+  SendRegistrationOtpPayload,
+  VerifyRegistrationOtpPayload,
   LoginPayload,
   ResetPasswordPayload,
   ChangePasswordPayload,
@@ -29,12 +34,146 @@ export class AuthService {
   private authRepo = authRepository;
   private userRepo = userRepository;
 
+  /**
+   * Generates and dispatches a 6-digit OTP to the student's email and Sri Lankan mobile number.
+   */
+  public async sendRegistrationOtp(payload: SendRegistrationOtpPayload) {
+    const email = payload.email.toLowerCase().trim();
+    const normalizedPhone = normalizeSriLankanPhone(payload.phoneNumber);
+
+    // 1. Check duplicate email
+    const existingEmail = await this.userRepo.findByEmail(email);
+    if (existingEmail) {
+      throw ApiError.conflict('This email address is already registered. Please sign in or use another email.');
+    }
+
+    // 2. Check duplicate phone
+    const existingPhone = await this.userRepo.findByPhone(normalizedPhone);
+    if (existingPhone) {
+      throw ApiError.conflict('This mobile number is already registered with an EnglishGate account. Please sign in or use another number.');
+    }
+
+    // 3. Generate secure 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
+
+    // 4. Save/upsert OTP record with 10-minute validity
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    await OtpVerificationModel.findOneAndUpdate(
+      { email, phoneNumber: normalizedPhone, purpose: 'STUDENT_REGISTRATION' },
+      {
+        email,
+        phoneNumber: normalizedPhone,
+        otpHash,
+        purpose: 'STUDENT_REGISTRATION',
+        attempts: 0,
+        verified: false,
+        expiresAt,
+      },
+      { upsert: true, new: true }
+    );
+
+    const recipientName = payload.firstName?.trim() || 'Student';
+
+    // 5. Dispatch via Email (non-blocking)
+    emailService
+      .sendRegistrationOtpEmail({
+        toEmail: email,
+        recipientName,
+        otp,
+      })
+      .catch((err) => {
+        console.error('❌ Failed to dispatch registration OTP email:', err);
+      });
+
+    // 6. Dispatch via SMS (non-blocking)
+    smsService
+      .sendRegistrationOtpSms({
+        recipientPhone: normalizedPhone,
+        recipientName,
+        otp,
+      })
+      .catch((err) => {
+        console.error('❌ Failed to dispatch registration OTP SMS:', err);
+      });
+
+    return {
+      success: true,
+      message: 'Verification code sent successfully to your email and phone number.',
+      expiresInSeconds: 600,
+      ...(config.NODE_ENV !== 'production' ? { devOtp: otp } : {}),
+    };
+  }
+
+  /**
+   * Verifies the 6-digit OTP code against the pending registration request.
+   */
+  public async verifyRegistrationOtp(payload: VerifyRegistrationOtpPayload) {
+    const email = payload.email.toLowerCase().trim();
+    const normalizedPhone = normalizeSriLankanPhone(payload.phoneNumber);
+    const code = payload.otp.trim();
+
+    const record = await OtpVerificationModel.findOne({
+      email,
+      phoneNumber: normalizedPhone,
+      purpose: 'STUDENT_REGISTRATION',
+    });
+
+    if (!record) {
+      throw ApiError.badRequest('No active verification request found. Please request a new OTP code.');
+    }
+
+    if (record.expiresAt < new Date()) {
+      await OtpVerificationModel.deleteOne({ _id: record._id });
+      throw ApiError.badRequest('The verification code has expired. Please request a new one.');
+    }
+
+    if (record.attempts >= 5) {
+      await OtpVerificationModel.deleteOne({ _id: record._id });
+      throw ApiError.badRequest('Too many failed attempts. Please request a new verification code.');
+    }
+
+    const inputHash = crypto.createHash('sha256').update(code).digest('hex');
+    if (record.otpHash !== inputHash) {
+      record.attempts += 1;
+      await record.save();
+      const remaining = 5 - record.attempts;
+      throw ApiError.badRequest(
+        `Incorrect verification code. ${remaining > 0 ? `${remaining} attempts remaining.` : 'Please request a new code.'}`
+      );
+    }
+
+    record.verified = true;
+    await record.save();
+
+    return {
+      success: true,
+      verified: true,
+      message: 'Verification code verified successfully.',
+    };
+  }
+
   public async registerStudent(
     payload: StudentRegisterPayload,
     meta?: { ip?: string; userAgent?: string }
   ): Promise<AuthResult> {
     const email = payload.email.toLowerCase().trim();
     const normalizedPhone = normalizeSriLankanPhone(payload.phoneNumber);
+
+    // If OTP is provided, verify it before creating user
+    if (payload.otp) {
+      await this.verifyRegistrationOtp({
+        email,
+        phoneNumber: normalizedPhone,
+        otp: payload.otp,
+      });
+      // Invalidate used OTP so it cannot be reused
+      await OtpVerificationModel.deleteOne({
+        email,
+        phoneNumber: normalizedPhone,
+        purpose: 'STUDENT_REGISTRATION',
+      });
+    }
 
     // 1. Check duplicate email
     const existingEmail = await this.userRepo.findByEmail(email);

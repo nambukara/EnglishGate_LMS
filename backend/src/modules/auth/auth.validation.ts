@@ -37,6 +37,7 @@ export const studentRegisterSchema = z
           'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
       }),
     confirmPassword: z.string(),
+    otp: z.string().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match. Please ensure both password fields are identical.',
@@ -114,5 +115,27 @@ export const changePasswordSchema = z
 
 export const updateProfilePictureSchema = z.object({
   profileImage: z.string(),
+});
+
+export const sendRegistrationOtpSchema = z.object({
+  email: z.string().email('Please enter a valid email address (e.g. student@example.com)'),
+  phoneNumber: z
+    .string()
+    .refine(isValidSriLankanPhone, {
+      message: 'Invalid Sri Lankan phone number format (e.g. 0771234567 or +94771234567)',
+    })
+    .transform(normalizeSriLankanPhone),
+  firstName: z.string().optional(),
+});
+
+export const verifyRegistrationOtpSchema = z.object({
+  email: z.string().email('Please enter a valid email address'),
+  phoneNumber: z
+    .string()
+    .refine(isValidSriLankanPhone, {
+      message: 'Invalid Sri Lankan phone number format',
+    })
+    .transform(normalizeSriLankanPhone),
+  otp: z.string().length(6, 'Verification code must be exactly 6 digits'),
 });
 

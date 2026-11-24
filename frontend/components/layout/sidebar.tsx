@@ -54,7 +54,6 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
       { label: 'Student Hub', href: '/student/dashboard', icon: LayoutDashboard },
       { label: 'My Enrolled Courses', href: '/student/courses', icon: BookOpen },
       { label: 'My Attendance', href: '/student/attendance', icon: ClipboardCheck },
-      { label: 'Online Zoom Classes', href: '/student/classes', icon: Video, badge: 'Live' },
       { label: 'My Student Profile', href: '/student/profile', icon: UserCheck },
     ],
     CENTER_MANAGER: [

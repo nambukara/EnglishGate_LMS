@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
@@ -8,7 +8,23 @@ import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/common/error-message';
 import { useAuth } from '@/hooks/use-auth';
-import { CheckCircle2, Eye, EyeOff, Check, X, ShieldCheck, Calendar } from 'lucide-react';
+import { authApi } from '@/services/auth';
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Check,
+  X,
+  ShieldCheck,
+  Calendar,
+  Mail,
+  Phone,
+  RotateCw,
+  ArrowLeft,
+  KeyRound,
+  Clock,
+  Sparkles,
+} from 'lucide-react';
 import { calculateAge, isUnder18 } from '@/lib/age';
 
 export default function StudentRegisterPage() {
@@ -29,6 +45,14 @@ export default function StudentRegisterPage() {
     confirmPassword: '',
   });
 
+  const [step, setStep] = useState<'FORM' | 'OTP'>('FORM');
+  const [otp, setOtp] = useState('');
+  const [otpTimer, setOtpTimer] = useState(600); // 10 minutes
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [devOtp, setDevOtp] = useState<string | null>(null);
+  const [otpSentMessage, setOtpSentMessage] = useState<string | null>(null);
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -36,6 +60,26 @@ export default function StudentRegisterPage() {
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
   const [assignedUserCode, setAssignedUserCode] = useState<string | null>(null);
+
+  // Timer countdown effect for OTP expiry and resend cooldown
+  useEffect(() => {
+    let interval: NodeJS.Timeout | null = null;
+    if (step === 'OTP' && (otpTimer > 0 || resendCooldown > 0)) {
+      interval = setInterval(() => {
+        setOtpTimer((prev) => (prev > 0 ? prev - 1 : 0));
+        setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+      }, 1000);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [step, otpTimer, resendCooldown]);
+
+  const formatTime = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
 
   // Password requirements checks
   const passwordChecks = {
@@ -131,7 +175,10 @@ export default function StudentRegisterPage() {
     return Object.keys(errors).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  /**
+   * Step 1 Submission: Validate registration form and request 6-digit OTP
+   */
+  const handleInitiateVerification = async (e: React.FormEvent) => {
     e.preventDefault();
     setGeneralError(null);
 
@@ -142,28 +189,21 @@ export default function StudentRegisterPage() {
 
     setLoading(true);
     try {
-      const payload = {
-        firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
+      const res = await authApi.sendRegistrationOtp({
         email: formData.email.trim(),
         phoneNumber: formData.phoneNumber.trim(),
-        gender: formData.gender,
-        birthday: formData.birthday,
-        isidNumber: formData.isidNumber.trim(),
-        parentName: formData.parentName.trim() || undefined,
-        parentPhone: formData.parentPhone.trim() || undefined,
-        password: formData.password,
-        confirmPassword: formData.confirmPassword,
-      };
-      const registeredUser = await registerStudent(payload);
-      setAssignedUserCode(registeredUser.userCode || 'STU-260001');
-      setSuccess(true);
-      setTimeout(() => {
-        router.push('/student/dashboard');
-      }, 3000);
+        firstName: formData.firstName.trim(),
+      });
+
+      setStep('OTP');
+      setOtp('');
+      setOtpTimer(res.data?.expiresInSeconds || 600);
+      setResendCooldown(60);
+      setDevOtp(res.data?.devOtp || null);
+      setOtpSentMessage(res.message || 'A 6-digit verification code has been dispatched.');
     } catch (err: unknown) {
       const errorObj = err as { message?: string; errors?: Array<{ field?: string; message?: string }> };
-      const message = errorObj?.message || 'Registration failed. Please review your details and try again.';
+      const message = errorObj?.message || 'Failed to send verification code. Please check your details and try again.';
       setGeneralError(message);
 
       const serverFieldErrors: Record<string, string> = {};
@@ -181,6 +221,76 @@ export default function StudentRegisterPage() {
       }
 
       setFieldErrors((prev) => ({ ...prev, ...serverFieldErrors }));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /**
+   * Resends OTP code with a 60-second cooldown
+   */
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0 || resendLoading) return;
+
+    setResendLoading(true);
+    setGeneralError(null);
+    try {
+      const res = await authApi.sendRegistrationOtp({
+        email: formData.email.trim(),
+        phoneNumber: formData.phoneNumber.trim(),
+        firstName: formData.firstName.trim(),
+      });
+      setOtpTimer(res.data?.expiresInSeconds || 600);
+      setResendCooldown(60);
+      setDevOtp(res.data?.devOtp || null);
+      setOtpSentMessage('A new verification code has been sent to your email and phone.');
+    } catch (err: unknown) {
+      const errorObj = err as { message?: string };
+      setGeneralError(errorObj?.message || 'Failed to resend verification code. Please try again.');
+    } finally {
+      setResendLoading(false);
+    }
+  };
+
+  /**
+   * Step 2 Submission: Verify OTP and finalize account registration
+   */
+  const handleVerifyOtpAndRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGeneralError(null);
+
+    const cleanOtp = otp.trim();
+    if (!cleanOtp || cleanOtp.length !== 6 || !/^\d{6}$/.test(cleanOtp)) {
+      setGeneralError('Please enter a valid 6-digit numeric verification code.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const payload = {
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        email: formData.email.trim(),
+        phoneNumber: formData.phoneNumber.trim(),
+        gender: formData.gender,
+        birthday: formData.birthday,
+        isidNumber: formData.isidNumber.trim(),
+        parentName: formData.parentName.trim() || undefined,
+        parentPhone: formData.parentPhone.trim() || undefined,
+        password: formData.password,
+        confirmPassword: formData.confirmPassword,
+        otp: cleanOtp,
+      };
+
+      const registeredUser = await registerStudent(payload);
+      setAssignedUserCode(registeredUser.userCode || 'STU-260001');
+      setSuccess(true);
+      setTimeout(() => {
+        router.push('/student/dashboard');
+      }, 3000);
+    } catch (err: unknown) {
+      const errorObj = err as { message?: string };
+      setGeneralError(errorObj?.message || 'Verification failed. Please check your code or request a new one.');
     } finally {
       setLoading(false);
     }
@@ -212,15 +322,152 @@ export default function StudentRegisterPage() {
     );
   }
 
+  if (step === 'OTP') {
+    return (
+      <div className="space-y-6">
+        <div className="border-b border-slate-100 pb-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold tracking-tight text-slate-900">Verify Your Identity</h2>
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-900 border border-blue-200">
+              Step 2 of 2
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 mt-1">
+            We have sent a 6-digit one-time verification code to confirm your registration.
+          </p>
+        </div>
+
+        {generalError && <ErrorMessage message={generalError} />}
+
+        {otpSentMessage && !generalError && (
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+            <span>{otpSentMessage}</span>
+          </div>
+        )}
+
+        {/* Dispatch Targets Summary */}
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2 text-xs">
+          <p className="font-semibold text-slate-700">Code dispatched to:</p>
+          <div className="flex flex-col gap-1.5 text-slate-600">
+            <div className="flex items-center gap-2 font-mono">
+              <Mail className="h-3.5 w-3.5 text-[#0c2340] shrink-0" />
+              <span>{formData.email}</span>
+            </div>
+            <div className="flex items-center gap-2 font-mono">
+              <Phone className="h-3.5 w-3.5 text-[#0c2340] shrink-0" />
+              <span>{formData.phoneNumber}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Development Quick-Fill Helper */}
+        {devOtp && (
+          <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/90 p-3 text-xs text-amber-900 flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Sparkles className="h-4 w-4 text-amber-600 shrink-0" />
+              <span>
+                <strong>Test/Dev OTP:</strong> <code className="font-mono font-bold text-amber-950 px-1.5 py-0.5 bg-amber-100 rounded">{devOtp}</code>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOtp(devOtp)}
+              className="text-[11px] font-bold text-amber-800 underline hover:text-amber-950 cursor-pointer"
+            >
+              Autofill
+            </button>
+          </div>
+        )}
+
+        <form onSubmit={handleVerifyOtpAndRegister} className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-slate-700 block text-center">
+              Enter 6-Digit Verification Code
+            </label>
+            <div className="flex justify-center">
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="000000"
+                className="w-full max-w-[260px] text-center font-mono text-3xl font-extrabold tracking-[0.45em] h-14 rounded-2xl border-2 border-slate-300 bg-white text-slate-900 shadow-xs focus:border-[#0c2340] focus:ring-4 focus:ring-[#0c2340]/15 transition-all outline-none"
+                autoFocus
+                required
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between text-xs pt-1">
+            <span className="flex items-center gap-1.5 text-slate-500 font-medium">
+              <Clock className="h-3.5 w-3.5 text-slate-400" />
+              Expires in: <strong className={otpTimer <= 60 ? 'text-rose-600' : 'text-slate-800'}>{formatTime(otpTimer)}</strong>
+            </span>
+
+            <button
+              type="button"
+              onClick={handleResendOtp}
+              disabled={resendCooldown > 0 || resendLoading}
+              className={`flex items-center gap-1 font-semibold transition-colors ${
+                resendCooldown > 0 || resendLoading
+                  ? 'text-slate-400 cursor-not-allowed'
+                  : 'text-[#0c2340] hover:underline cursor-pointer'
+              }`}
+            >
+              <RotateCw className={`h-3 w-3 ${resendLoading ? 'animate-spin' : ''}`} />
+              {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
+            </button>
+          </div>
+
+          <div className="space-y-2 pt-2">
+            <Button
+              type="submit"
+              isLoading={loading}
+              className="w-full bg-[#0c2340] hover:bg-blue-900 text-white font-semibold h-11 text-xs gap-2"
+              disabled={otp.length !== 6 || otpTimer === 0}
+            >
+              <ShieldCheck className="h-4 w-4" />
+              Verify & Complete Registration
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setStep('FORM');
+                setGeneralError(null);
+              }}
+              className="w-full text-xs text-slate-700 h-9 gap-1.5"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Edit Registration Details
+            </Button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="border-b border-slate-100 pb-3">
-        <h2 className="text-xl font-bold tracking-tight text-slate-900">Student Registration</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-bold tracking-tight text-slate-900">Student Registration</h2>
+          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+            Step 1 of 2
+          </span>
+        </div>
+        <p className="text-xs text-slate-500 mt-1">
+          Complete the form below to receive your one-time verification code.
+        </p>
       </div>
 
       {generalError && <ErrorMessage message={generalError} />}
 
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form onSubmit={handleInitiateVerification} className="space-y-4" noValidate>
         {/* Section 1 */}
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
@@ -448,8 +695,13 @@ export default function StudentRegisterPage() {
           </div>
         </div>
 
-        <Button type="submit" isLoading={loading} className="w-full mt-2">
-          Complete Registration
+        <Button
+          type="submit"
+          isLoading={loading}
+          className="w-full mt-2 bg-[#0c2340] hover:bg-blue-900 text-white font-semibold h-11 text-xs gap-2"
+        >
+          <ShieldCheck className="h-4 w-4" />
+          Verify Details & Send OTP
         </Button>
       </form>
 

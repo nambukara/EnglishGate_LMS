@@ -22,6 +22,12 @@ export interface RegistrationSmsOptions {
   role?: string;
 }
 
+export interface RegistrationOtpSmsOptions {
+  recipientPhone: string;
+  recipientName: string;
+  otp: string;
+}
+
 export interface ParentRegistrationSmsOptions {
   parentPhone: string;
   parentName: string;
@@ -240,6 +246,20 @@ export class SmsService {
 
     return this.sendSms({
       recipientPhone: parentPhone,
+      message,
+    });
+  }
+
+  /**
+   * Dispatches a 6-digit OTP verification SMS for public registration.
+   */
+  public async sendRegistrationOtpSms(options: RegistrationOtpSmsOptions): Promise<SmsSendResult> {
+    const { recipientPhone, recipientName, otp } = options;
+
+    const message = `EnglishGate: Hello ${recipientName}, your verification OTP is ${otp}. Valid for 10 mins. Do not share this code.`;
+
+    return this.sendSms({
+      recipientPhone,
       message,
     });
   }

@@ -12,6 +12,19 @@ export interface StudentRegisterPayload {
   parentPhone?: string;
   password: string;
   confirmPassword?: string;
+  otp?: string;
+}
+
+export interface SendRegistrationOtpPayload {
+  email: string;
+  phoneNumber: string;
+  firstName?: string;
+}
+
+export interface VerifyRegistrationOtpPayload {
+  email: string;
+  phoneNumber: string;
+  otp: string;
 }
 
 export interface LoginPayload {

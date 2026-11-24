@@ -49,6 +49,19 @@ export interface StudentRegistrationData {
   parentPhone?: string;
   password: string;
   confirmPassword: string;
+  otp?: string;
+}
+
+export interface SendRegistrationOtpData {
+  email: string;
+  phoneNumber: string;
+  firstName?: string;
+}
+
+export interface VerifyRegistrationOtpData {
+  email: string;
+  phoneNumber: string;
+  otp: string;
 }
 
 export interface LoginCredentials {
@@ -57,6 +70,18 @@ export interface LoginCredentials {
 }
 
 export const authApi = {
+  sendRegistrationOtp: (data: SendRegistrationOtpData) =>
+    fetchWithCredentials<{ message: string; expiresInSeconds: number; devOtp?: string }>('/auth/register/send-otp', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  verifyRegistrationOtp: (data: VerifyRegistrationOtpData) =>
+    fetchWithCredentials<{ verified: boolean; message: string }>('/auth/register/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
   registerStudent: (data: StudentRegistrationData) =>
     fetchWithCredentials<{ user: User; accessToken: string }>('/auth/register', {
       method: 'POST',

@@ -6,6 +6,16 @@ import { setAuthCookies, clearAuthCookies, REFRESH_TOKEN_COOKIE } from '../../ut
 import { AuthenticatedRequest } from '../../types';
 
 export class AuthController {
+  public sendRegistrationOtp = asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.sendRegistrationOtp(req.body);
+    ApiResponse.success(res, result.message, result);
+  });
+
+  public verifyRegistrationOtp = asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.verifyRegistrationOtp(req.body);
+    ApiResponse.success(res, result.message, result);
+  });
+
   public register = asyncHandler(async (req: Request, res: Response) => {
     const meta = {
       ip: req.ip,

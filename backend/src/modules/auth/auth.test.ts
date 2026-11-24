@@ -1,11 +1,17 @@
 import { authService } from './auth.service';
-import { studentRegisterSchema } from './auth.validation';
+import {
+  studentRegisterSchema,
+  sendRegistrationOtpSchema,
+  verifyRegistrationOtpSchema,
+} from './auth.validation';
 import { calculateAge, isUnder18 } from '../../utils/age';
 
 describe('Auth Module - Service Tests', () => {
   it('should have authService initialized with all authentication workflows', () => {
     expect(authService).toBeDefined();
     expect(typeof authService.registerStudent).toBe('function');
+    expect(typeof authService.sendRegistrationOtp).toBe('function');
+    expect(typeof authService.verifyRegistrationOtp).toBe('function');
     expect(typeof authService.login).toBe('function');
     expect(typeof authService.logout).toBe('function');
     expect(typeof authService.getCurrentUser).toBe('function');
@@ -13,6 +19,45 @@ describe('Auth Module - Service Tests', () => {
     expect(typeof authService.resetPassword).toBe('function');
     expect(typeof authService.changePassword).toBe('function');
     expect(typeof authService.refreshTokens).toBe('function');
+  });
+
+  describe('Registration OTP Schema Validation Tests', () => {
+    it('should validate sendRegistrationOtpSchema correctly', () => {
+      const valid = sendRegistrationOtpSchema.safeParse({
+        email: 'student@example.com',
+        phoneNumber: '0771234567',
+        firstName: 'Kasun',
+      });
+      expect(valid.success).toBe(true);
+
+      const invalidEmail = sendRegistrationOtpSchema.safeParse({
+        email: 'invalid-email',
+        phoneNumber: '0771234567',
+      });
+      expect(invalidEmail.success).toBe(false);
+
+      const invalidPhone = sendRegistrationOtpSchema.safeParse({
+        email: 'student@example.com',
+        phoneNumber: '123',
+      });
+      expect(invalidPhone.success).toBe(false);
+    });
+
+    it('should validate verifyRegistrationOtpSchema correctly', () => {
+      const valid = verifyRegistrationOtpSchema.safeParse({
+        email: 'student@example.com',
+        phoneNumber: '0771234567',
+        otp: '123456',
+      });
+      expect(valid.success).toBe(true);
+
+      const shortOtp = verifyRegistrationOtpSchema.safeParse({
+        email: 'student@example.com',
+        phoneNumber: '0771234567',
+        otp: '123',
+      });
+      expect(shortOtp.success).toBe(false);
+    });
   });
 
   describe('Age & Under-18 Parent Validation Tests', () => {

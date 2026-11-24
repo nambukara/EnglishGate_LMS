@@ -118,17 +118,17 @@ function StudentDashboardContent() {
       currentRole="STUDENT"
       breadcrumbs={[{ label: 'Student Hub' }]}
       title={`Welcome back, ${user ? user.firstName : 'Student'}!`}
-      subtitle="Access your registered EnglishGate hybrid classes, live Zoom rooms, course PDF library, and tuition history."
+      subtitle="Access your registered EnglishGate courses, learning materials, attendance history, and verified tuition receipts."
       action={
         <div className="flex items-center gap-2">
-          <Link href="/student/classes">
-            <Button size="sm" className="bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5 shadow-sm">
-              <Video className="h-3.5 w-3.5" />
-              Join Online Classes
+          <Link href="/student/courses">
+            <Button size="sm" className="bg-[#0c2340] hover:bg-blue-900 text-white text-xs gap-1.5 shadow-xs font-semibold">
+              <BookOpen className="h-3.5 w-3.5" />
+              My Enrolled Courses
             </Button>
           </Link>
           <Link href="/student/profile">
-            <Button variant="outline" size="sm" className="text-xs gap-1.5">
+            <Button variant="outline" size="sm" className="text-xs gap-1.5 font-medium">
               <UserCheck className="h-3.5 w-3.5" />
               My Profile
             </Button>
@@ -138,7 +138,7 @@ function StudentDashboardContent() {
     >
       {/* Live Class Highlight Banner */}
       {nextMeeting ? (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 p-6 text-white shadow-md">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0c2340] via-[#102d52] to-[#1e3a8a] p-6 text-white shadow-md">
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
@@ -171,30 +171,39 @@ function StudentDashboardContent() {
               </div>
             </div>
 
-            <Link href="/student/classes">
-              <Button size="md" className="bg-white text-blue-950 hover:bg-slate-100 font-bold text-xs gap-1.5 shadow-md shrink-0">
-                <Video className="h-4 w-4 text-blue-900" />
-                Enter Class Studio
-              </Button>
-            </Link>
+            {nextMeeting.joinUrl ? (
+              <a href={nextMeeting.joinUrl} target="_blank" rel="noopener noreferrer">
+                <Button size="md" className="bg-white text-[#0c2340] hover:bg-slate-100 font-bold text-xs gap-1.5 shadow-md shrink-0">
+                  <Video className="h-4 w-4 text-[#0c2340]" />
+                  Join Live Zoom Session
+                </Button>
+              </a>
+            ) : (
+              <Link href="/student/courses">
+                <Button size="md" className="bg-white text-[#0c2340] hover:bg-slate-100 font-bold text-xs gap-1.5 shadow-md shrink-0">
+                  <BookOpen className="h-4 w-4 text-[#0c2340]" />
+                  View Course
+                </Button>
+              </Link>
+            )}
           </div>
         </div>
       ) : (
         <div className="rounded-2xl border border-slate-200 bg-white p-5 text-xs text-slate-600 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-blue-50 text-blue-900">
-              <Video className="h-5 w-5" />
+            <div className="p-2 rounded-xl bg-blue-50 text-[#0c2340]">
+              <BookOpen className="h-5 w-5" />
             </div>
             <div>
-              <p className="font-bold text-slate-800">No Live Classes Scheduled for Today</p>
+              <p className="font-bold text-slate-800">Your Learning Dashboard</p>
               <p className="text-slate-500">
-                You can review previously recorded lectures or browse your curriculum materials below.
+                Browse your enrolled courses, download PDF materials, and view lecture updates.
               </p>
             </div>
           </div>
-          <Link href="/student/classes">
-            <Button size="sm" variant="outline" className="text-xs">
-              View Class Timetable
+          <Link href="/student/courses">
+            <Button size="sm" variant="outline" className="text-xs font-medium">
+              Browse Courses
             </Button>
           </Link>
         </div>
@@ -275,17 +284,11 @@ function StudentDashboardContent() {
                     <span className="font-bold text-slate-900">{c.duration}</span>
                   </div>
 
-                  <div className="flex gap-2 pt-1">
-                    <Link href="/student/classes" className="flex-1">
-                      <Button size="sm" className="w-full bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5">
-                        <Video className="h-3.5 w-3.5" />
-                        Live Classes
-                      </Button>
-                    </Link>
-                    <Link href={`/student/courses/${c.id}`} className="flex-1">
-                      <Button size="sm" variant="outline" className="w-full text-xs gap-1.5">
-                        <FileText className="h-3.5 w-3.5 text-slate-500" />
-                        Curriculum & PDFs
+                  <div className="pt-1">
+                    <Link href={`/student/courses/${c.id}`} className="w-full">
+                      <Button size="sm" className="w-full bg-[#0c2340] hover:bg-blue-900 text-white text-xs gap-1.5 font-semibold">
+                        <BookOpen className="h-3.5 w-3.5" />
+                        Enter Course Classroom
                       </Button>
                     </Link>
                   </div>

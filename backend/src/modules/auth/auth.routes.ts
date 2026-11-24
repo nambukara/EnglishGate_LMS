@@ -3,6 +3,8 @@ import { authController } from './auth.controller';
 import { validateRequest } from '../../middleware/validate';
 import {
   studentRegisterSchema,
+  sendRegistrationOtpSchema,
+  verifyRegistrationOtpSchema,
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -14,7 +16,21 @@ import { loginRateLimiter, passwordResetRateLimiter } from '../../middleware/rat
 
 const router = Router();
 
-// Public student registration
+// Send registration OTP for public student registration
+router.post(
+  '/register/send-otp',
+  validateRequest({ body: sendRegistrationOtpSchema }),
+  authController.sendRegistrationOtp
+);
+
+// Verify registration OTP code
+router.post(
+  '/register/verify-otp',
+  validateRequest({ body: verifyRegistrationOtpSchema }),
+  authController.verifyRegistrationOtp
+);
+
+// Public student registration (with verified OTP)
 router.post(
   '/register',
   validateRequest({ body: studentRegisterSchema }),
