@@ -101,15 +101,27 @@ describe('Auth Module - Integration Tests', () => {
       expect(res.body.success).toBe(false);
     });
 
-    it('should accept identifier (Student ID / phone) for SMS OTP dispatch', async () => {
+    it('should accept mobile number (phoneNumber) for SMS OTP dispatch', async () => {
       const res = await request(app).post('/api/v1/auth/forgot-password').send({
-        identifier: 'STU-260001',
+        phoneNumber: '0771234567',
       });
 
       expect([200, 500]).toContain(res.status);
       if (res.status === 200) {
         expect(res.body.success).toBe(true);
-        expect(res.body.message).toContain('If an account exists');
+        expect(res.body.message).toContain('verification code');
+      }
+    });
+
+    it('should accept identifier (phone) for SMS OTP dispatch', async () => {
+      const res = await request(app).post('/api/v1/auth/forgot-password').send({
+        identifier: '0771234567',
+      });
+
+      expect([200, 500]).toContain(res.status);
+      if (res.status === 200) {
+        expect(res.body.success).toBe(true);
+        expect(res.body.message).toContain('verification code');
       }
     });
   });

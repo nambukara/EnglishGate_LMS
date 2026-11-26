@@ -73,12 +73,12 @@ export class AuthController {
       userAgent: req.headers['user-agent'],
     };
 
-    const identifier = req.body.identifier || req.body.email;
-    const result = await authService.forgotPassword(identifier, meta);
+    const phoneOrIdentifier = req.body.phoneNumber || req.body.identifier || req.body.email;
+    const result = await authService.forgotPassword(phoneOrIdentifier, meta);
 
     ApiResponse.success(
       res,
-      result.message || 'If an account exists, password reset instructions and OTP have been sent.',
+      result.message || 'If an account exists, password reset OTP has been sent via SMS.',
       result
     );
   });

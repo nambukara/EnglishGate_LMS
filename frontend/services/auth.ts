@@ -101,26 +101,34 @@ export const authApi = {
 
   getMe: () => fetchWithCredentials<User>('/auth/me'),
 
-  forgotPassword: (identifierOrEmail: string) =>
+  forgotPassword: (phoneNumber: string) =>
     fetchWithCredentials<{
       message: string;
       maskedPhone?: string;
+      phoneNumber?: string;
       identifier?: string;
       expiresInSeconds?: number;
     }>('/auth/forgot-password', {
       method: 'POST',
-      body: JSON.stringify({ identifier: identifierOrEmail, email: identifierOrEmail }),
+      body: JSON.stringify({ phoneNumber, identifier: phoneNumber }),
     }),
 
   resetPasswordWithOtp: (payload: {
-    identifier: string;
+    phoneNumber?: string;
+    identifier?: string;
     otp: string;
     password: string;
     confirmPassword?: string;
   }) =>
     fetchWithCredentials<null>('/auth/reset-password', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        phoneNumber: payload.phoneNumber || payload.identifier,
+        identifier: payload.phoneNumber || payload.identifier,
+        otp: payload.otp,
+        password: payload.password,
+        confirmPassword: payload.confirmPassword,
+      }),
     }),
 
   resetPassword: (token: string, password: string, confirmPassword: string) =>

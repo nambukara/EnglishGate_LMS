@@ -42,7 +42,6 @@ import {
   AlertCircle,
   Save,
   CheckCircle2,
-  CreditCard,
   Printer,
   Camera,
   ShieldCheck,
@@ -50,9 +49,6 @@ import {
 import { calculateAge, isUnder18 } from '@/lib/age';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
-import { IDCard } from '@/components/common/id-card';
-import { UserIDCardModal } from '@/components/common/user-id-card-modal';
-import { BulkStudentIDCardsModal } from '@/components/admin/bulk-student-id-cards-modal';
 import { ProfilePictureUploader } from '@/components/common/profile-picture-uploader';
 
 interface UserListViewProps {
@@ -84,12 +80,6 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
   const [editSubmitting, setEditSubmitting] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [editFieldErrors, setEditFieldErrors] = useState<Record<string, string>>({});
-
-  // User ID Card Modal State
-  const [cardModalUser, setCardModalUser] = useState<User | null>(null);
-
-  // Bulk Student ID Cards Modal State
-  const [bulkCardsModalOpen, setBulkCardsModalOpen] = useState(false);
 
   const activeLayoutRole = layoutRole || 'ADMIN';
 
@@ -358,18 +348,6 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
       subtitle={subtitle}
       action={
         <div className="flex flex-wrap items-center gap-2">
-          {(fixedRole === 'STUDENT' || selectedRole === 'STUDENT' || activeLayoutRole === 'CENTER_MANAGER' || activeLayoutRole === 'ADMIN') && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setBulkCardsModalOpen(true)}
-              className="text-xs text-blue-900 border-blue-200 hover:bg-blue-50"
-            >
-              <CreditCard className="h-4 w-4 mr-1.5" />
-              Download All Student ID Cards
-            </Button>
-          )}
-
           {activeLayoutRole === 'ADMIN' && (
             <Link href="/admin/users/create">
               <Button size="sm">
@@ -599,18 +577,6 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1.5">
-                          {/* ID Card with QR Option */}
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-7 text-xs text-indigo-700 border-indigo-200 hover:bg-indigo-50 px-2"
-                            onClick={() => setCardModalUser(u)}
-                            title="View and download unique ID card with QR code"
-                          >
-                            <CreditCard className="h-3.5 w-3.5 mr-1" />
-                            ID Card
-                          </Button>
-
                           {/* View All User Data Option */}
                           <Button
                             variant="outline"
@@ -777,15 +743,6 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                   <span>Loading full user profile details...</span>
                 </div>
               )}
-
-              {/* Official Credential ID Card Preview */}
-              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 flex flex-col items-center">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
-                  <CreditCard className="h-3.5 w-3.5 text-blue-900" />
-                  Official Credential ID Card & QR Code
-                </span>
-                <IDCard user={viewingUser} compact showActions={true} />
-              </div>
 
               {/* Personal Information */}
               <div className="space-y-3">
@@ -1374,20 +1331,6 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
           </div>
         </div>
       )}
-
-      {/* Individual User ID Card Modal */}
-      <UserIDCardModal
-        isOpen={!!cardModalUser}
-        onClose={() => setCardModalUser(null)}
-        user={cardModalUser}
-      />
-
-      {/* Bulk Student ID Cards Modal */}
-      <BulkStudentIDCardsModal
-        isOpen={bulkCardsModalOpen}
-        onClose={() => setBulkCardsModalOpen(false)}
-        initialStudents={fixedRole === 'STUDENT' ? users : undefined}
-      />
     </DashboardLayout>
   );
 }

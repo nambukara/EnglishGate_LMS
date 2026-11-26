@@ -29,12 +29,10 @@ import {
   CheckCircle2,
   Edit,
   Eye,
-  CreditCard,
 } from 'lucide-react';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { ProfilePictureUploader } from '@/components/common/profile-picture-uploader';
-import { IDCard } from '@/components/common/id-card';
 import { calculateAge, isUnder18 } from '@/lib/age';
 
 export default function AdminUserDetailPage() {
@@ -45,7 +43,7 @@ export default function AdminUserDetailPage() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'view' | 'edit' | 'idcard'>('view');
+  const [activeTab, setActiveTab] = useState<'view' | 'edit'>('view');
 
   // Edit form state
   const [formData, setFormData] = useState<UpdateUserPayload>({});
@@ -439,18 +437,6 @@ export default function AdminUserDetailPage() {
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('idcard')}
-                  className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
-                    activeTab === 'idcard'
-                      ? 'bg-blue-900 text-white shadow-xs'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  <CreditCard className="h-3.5 w-3.5" />
-                  <span>Digital ID Card</span>
-                </button>
-
-                <button
                   onClick={() => setActiveTab('edit')}
                   className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
                     activeTab === 'edit'
@@ -628,22 +614,7 @@ export default function AdminUserDetailPage() {
             </div>
           )}
 
-          {/* TAB 2: DIGITAL ID CARD */}
-          {activeTab === 'idcard' && (
-            <Card className="border-slate-200 bg-white">
-              <CardHeader className="text-center pb-2">
-                <CardTitle className="text-base font-bold">Official Digital ID Card & QR Code</CardTitle>
-                <CardDescription className="text-xs">
-                  Institute credentials with verified scannable QR code. You can download or print this card.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-4 pb-8 flex justify-center">
-                <IDCard user={user} showActions={true} />
-              </CardContent>
-            </Card>
-          )}
-
-          {/* TAB 3: UPDATE USER DATA FORM */}
+          {/* TAB 2: UPDATE USER DATA FORM */}
           {activeTab === 'edit' && (
             <Card className="border-slate-200 bg-white">
               <CardHeader>

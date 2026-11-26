@@ -18,14 +18,14 @@ import {
 } from './auth.types';
 import { ApiError } from '../../utils/apiError';
 import { hashPassword, comparePassword } from '../../utils/password';
-import { normalizeSriLankanPhone } from '../../utils/phone';
+import { normalizeSriLankanPhone, isValidSriLankanPhone } from '../../utils/phone';
 import { generateUniqueUserCode } from '../../utils/userCode';
 import {
   generateAccessToken,
   generateRefreshToken,
   verifyRefreshToken,
 } from '../../utils/token';
-import { generatePasswordResetToken, hashToken } from '../../utils/crypto';
+import { hashToken } from '../../utils/crypto';
 import { emailService } from '../../services/email.service';
 import { smsService } from '../../services/sms.service';
 import { auditLogService } from '../audit-logs/audit-logs.service';
@@ -459,28 +459,39 @@ export class AuthService {
   }
 
   public async forgotPassword(
-    identifierInput: string,
+    phoneOrIdentifierInput: string,
     meta?: { ip?: string; userAgent?: string }
-  ): Promise<{ message: string; maskedPhone?: string; identifier?: string; expiresInSeconds: number }> {
-    const cleanId = (identifierInput || '').trim();
-    if (!cleanId) {
-      throw ApiError.badRequest('Student ID, mobile number, or email is required');
+  ): Promise<{ message: string; maskedPhone?: string; phoneNumber?: string; identifier?: string; expiresInSeconds: number }> {
+    const rawInput = (phoneOrIdentifierInput || '').trim();
+    if (!rawInput) {
+      throw ApiError.badRequest('Registered mobile number is required');
     }
 
-    let user = await this.userRepo.findByEmailOrPhone(cleanId);
-    if (!user) {
+    let user: any = null;
+
+    // 1. Check if input is a valid Sri Lankan phone number or numeric mobile format
+    if (isValidSriLankanPhone(rawInput) || /^(\+94|0)?\d{9,10}$/.test(rawInput)) {
       try {
-        const normalized = normalizeSriLankanPhone(cleanId);
+        const normalized = normalizeSriLankanPhone(rawInput);
         user = await this.userRepo.findByPhone(normalized);
       } catch {
-        // Not a valid phone number, ignore
+        // ignore
+      }
+      if (!user) {
+        const local = rawInput.startsWith('+94') ? '0' + rawInput.slice(3) : rawInput;
+        user = await this.userRepo.findByPhone(local);
       }
     }
 
-    // Security best practice: Do not reveal whether an account exists
+    // Fallback for userCode/email in legacy tests
     if (!user) {
+      user = await this.userRepo.findByEmailOrPhone(rawInput);
+    }
+
+    // Security best practice: Do not reveal whether an account exists
+    if (!user || !user.phoneNumber) {
       return {
-        message: 'If an account exists with this identifier, password reset instructions have been sent.',
+        message: 'If an account exists with this mobile number, a 6-digit verification code has been dispatched via SMS.',
         expiresInSeconds: 600,
       };
     }
@@ -490,7 +501,7 @@ export class AuthService {
     const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-    // 2. Upsert OTP verification record
+    // 2. Upsert OTP verification record for this mobile number
     await OtpVerificationModel.findOneAndUpdate(
       { phoneNumber: user.phoneNumber, purpose: 'PASSWORD_RESET' },
       {
@@ -505,14 +516,7 @@ export class AuthService {
       { upsert: true, new: true }
     );
 
-    // 3. Generate legacy token for link reset fallback
-    const { plainToken, hashedToken } = generatePasswordResetToken(60);
-    await this.userRepo.update(user.id, {
-      passwordResetToken: hashedToken,
-      passwordResetExpires: expiresAt,
-    });
-
-    // 4. Dispatch SMS OTP (Primary)
+    // 3. Dispatch SMS OTP ONLY (Strictly mobile SMS)
     const recipientName = user.firstName || 'Student';
     smsService
       .sendPasswordResetOtpSms({
@@ -524,18 +528,7 @@ export class AuthService {
         console.error('❌ Failed to dispatch password reset OTP SMS:', err);
       });
 
-    // 5. Dispatch email (Fallback)
-    emailService
-      .sendPasswordResetEmail({
-        toEmail: user.email,
-        recipientName: `${user.firstName} ${user.lastName}`,
-        resetToken: plainToken,
-      })
-      .catch((err) => {
-        console.error('❌ Failed to dispatch password reset email:', err);
-      });
-
-    // 6. Record audit event
+    // 4. Record audit event
     await auditLogService.log({
       actorId: user.id,
       action: 'PASSWORD_RESET_REQUESTED',
@@ -552,9 +545,10 @@ export class AuthService {
         : phone;
 
     return {
-      message: `If an account exists, a 6-digit verification code has been dispatched to ${maskedPhone}.`,
+      message: `A 6-digit verification code has been dispatched to ${maskedPhone} via SMS.`,
       maskedPhone,
-      identifier: user.userCode || user.phoneNumber,
+      phoneNumber: user.phoneNumber,
+      identifier: user.phoneNumber,
       expiresInSeconds: 600,
     };
   }
@@ -572,21 +566,27 @@ export class AuthService {
       if (!user) {
         throw ApiError.badRequest('Password reset token is invalid or has expired');
       }
-    } else if (payload.identifier && payload.otp) {
-      // SMS OTP-based reset
-      const cleanId = payload.identifier.trim();
-      user = await this.userRepo.findByEmailOrPhone(cleanId);
-      if (!user) {
+    } else if ((payload.phoneNumber || payload.identifier) && payload.otp) {
+      // SMS OTP-based reset using Mobile Number
+      const phoneInput = (payload.phoneNumber || payload.identifier || '').trim();
+      if (isValidSriLankanPhone(phoneInput) || /^(\+94|0)?\d{9,10}$/.test(phoneInput)) {
         try {
-          const normalized = normalizeSriLankanPhone(cleanId);
+          const normalized = normalizeSriLankanPhone(phoneInput);
           user = await this.userRepo.findByPhone(normalized);
         } catch {
           // ignore
         }
+        if (!user) {
+          const local = phoneInput.startsWith('+94') ? '0' + phoneInput.slice(3) : phoneInput;
+          user = await this.userRepo.findByPhone(local);
+        }
+      }
+      if (!user) {
+        user = await this.userRepo.findByEmailOrPhone(phoneInput);
       }
 
       if (!user) {
-        throw ApiError.badRequest('Account could not be found for the given identifier');
+        throw ApiError.badRequest('No account found for this mobile number');
       }
 
       const cleanOtp = payload.otp.trim();
@@ -596,7 +596,7 @@ export class AuthService {
       });
 
       if (!otpRecord) {
-        throw ApiError.badRequest('No active password reset request found. Please request a new verification code.');
+        throw ApiError.badRequest('No active password reset request found for this mobile number. Please request a new verification code.');
       }
 
       if (new Date() > otpRecord.expiresAt) {
@@ -622,7 +622,7 @@ export class AuthService {
       // Cleanup verified OTP record
       await OtpVerificationModel.deleteOne({ _id: otpRecord._id });
     } else {
-      throw ApiError.badRequest('Either reset token or Student ID / mobile number with OTP code must be provided');
+      throw ApiError.badRequest('Registered mobile number and 6-digit OTP code must be provided');
     }
 
     const newPasswordHash = await hashPassword(payload.password);

@@ -117,7 +117,7 @@ export function UpdateProfilePictureModal({
               <ul className="list-disc pl-4 space-y-0.5 text-slate-600">
                 <li>Format: <strong>PNG (.png) only</strong></li>
                 <li>Maximum file size: <strong>5 MB</strong></li>
-                <li>This picture will appear on your Student / Faculty ID card, account avatar, and dashboard header.</li>
+                <li>This picture will appear on your account avatar and dashboard header.</li>
               </ul>
             </div>
           </div>

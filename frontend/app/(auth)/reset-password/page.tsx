@@ -25,13 +25,13 @@ function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryToken = searchParams.get('token') || '';
-  const queryIdentifier = searchParams.get('identifier') || '';
+  const queryPhone = searchParams.get('phone') || searchParams.get('phoneNumber') || searchParams.get('identifier') || '';
 
-  // Mode: 'OTP' (default for institute SMS flow) or 'TOKEN' (legacy / direct link)
+  // Mode: 'OTP' (primary mobile SMS flow) or 'TOKEN' (legacy / token link fallback)
   const [mode, setMode] = useState<'OTP' | 'TOKEN'>(queryToken ? 'TOKEN' : 'OTP');
 
   // Fields
-  const [identifier, setIdentifier] = useState(queryIdentifier);
+  const [phoneNumber, setPhoneNumber] = useState(queryPhone);
   const [otp, setOtp] = useState('');
   const [token, setToken] = useState(queryToken);
   const [password, setPassword] = useState('');
@@ -53,10 +53,10 @@ function ResetPasswordForm() {
   }, [queryToken]);
 
   useEffect(() => {
-    if (queryIdentifier && !identifier) {
-      setIdentifier(queryIdentifier);
+    if (queryPhone && !phoneNumber) {
+      setPhoneNumber(queryPhone);
     }
-  }, [queryIdentifier, identifier]);
+  }, [queryPhone, phoneNumber]);
 
   // Password requirements checklist
   const passwordChecks = {
@@ -74,17 +74,18 @@ function ResetPasswordForm() {
 
     if (mode === 'TOKEN') {
       if (!token.trim()) {
-        setError('Missing security reset token. Please request a new password reset link.');
+        setError('Missing security reset token. Please request a new password reset OTP via SMS.');
         return;
       }
     } else {
-      if (!identifier.trim()) {
-        setError('Please enter your Student ID, mobile number, or email address.');
+      const cleanPhone = phoneNumber.trim().replace(/[\s\-()]/g, '');
+      if (!cleanPhone) {
+        setError('Please enter your registered mobile number.');
         return;
       }
       const cleanOtp = otp.trim();
       if (!cleanOtp || cleanOtp.length !== 6 || !/^\d{6}$/.test(cleanOtp)) {
-        setError('Please enter the 6-digit numeric verification code received on your phone.');
+        setError('Please enter the 6-digit numeric verification code received on your phone via SMS.');
         return;
       }
     }
@@ -104,8 +105,10 @@ function ResetPasswordForm() {
       if (mode === 'TOKEN') {
         await authApi.resetPassword(token.trim(), password, confirmPassword);
       } else {
+        const cleanPhone = phoneNumber.trim().replace(/[\s\-()]/g, '');
         await authApi.resetPasswordWithOtp({
-          identifier: identifier.trim(),
+          phoneNumber: cleanPhone,
+          identifier: cleanPhone,
           otp: otp.trim(),
           password,
           confirmPassword,
@@ -160,44 +163,46 @@ function ResetPasswordForm() {
         <h2 className="text-2xl font-bold tracking-tight text-slate-900">Set New Password</h2>
         <p className="mt-1 text-sm text-slate-500">
           {mode === 'OTP'
-            ? 'Verify your 6-digit SMS OTP code and create a new secure password.'
+            ? 'Enter your mobile number, 6-digit SMS OTP, and new secure password.'
             : 'Enter your security reset token and new password.'}
         </p>
       </div>
 
-      {/* Mode Switcher Tabs */}
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
-        <button
-          type="button"
-          onClick={() => {
-            setMode('OTP');
-            setError(null);
-          }}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 transition-all ${
-            mode === 'OTP'
-              ? 'bg-white text-[#0c2340] shadow-sm font-bold'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <Smartphone className="h-3.5 w-3.5" />
-          SMS OTP Code
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMode('TOKEN');
-            setError(null);
-          }}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 transition-all ${
-            mode === 'TOKEN'
-              ? 'bg-white text-[#0c2340] shadow-sm font-bold'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <KeyRound className="h-3.5 w-3.5" />
-          Security Token
-        </button>
-      </div>
+      {/* Mode Switcher Tabs (Only if token is provided) */}
+      {queryToken && (
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('OTP');
+              setError(null);
+            }}
+            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 transition-all ${
+              mode === 'OTP'
+                ? 'bg-white text-[#0c2340] shadow-sm font-bold'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Smartphone className="h-3.5 w-3.5" />
+            SMS OTP Code
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('TOKEN');
+              setError(null);
+            }}
+            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 transition-all ${
+              mode === 'TOKEN'
+                ? 'bg-white text-[#0c2340] shadow-sm font-bold'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            Security Token
+          </button>
+        </div>
+      )}
 
       {error && <ErrorMessage message={error} />}
 
@@ -206,14 +211,15 @@ function ResetPasswordForm() {
           <>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Student ID, Mobile, or Email
+                Registered Mobile Number
               </label>
               <Input
-                type="text"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="e.g. STU-260001 or 0771234567"
+                type="tel"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                placeholder="e.g. 077 123 4567 or +94771234567"
                 required
+                rightElement={<Smartphone className="h-4 w-4 text-slate-400" />}
               />
             </div>
 
@@ -223,10 +229,10 @@ function ResetPasswordForm() {
                   6-Digit SMS Verification Code
                 </label>
                 <Link
-                  href={`/forgot-password${identifier ? `?identifier=${encodeURIComponent(identifier)}` : ''}`}
+                  href={`/forgot-password${phoneNumber ? `?phone=${encodeURIComponent(phoneNumber)}` : ''}`}
                   className="text-xs font-semibold text-[#c9182b] hover:underline"
                 >
-                  Send OTP SMS
+                  Send OTP via SMS
                 </Link>
               </div>
               <div className="relative">
@@ -251,7 +257,7 @@ function ResetPasswordForm() {
               type="text"
               value={token}
               onChange={(e) => setToken(e.target.value)}
-              placeholder="Paste the reset token from your email"
+              placeholder="Paste the reset token"
               required
             />
           </div>
@@ -346,7 +352,7 @@ function ResetPasswordForm() {
       {/* Helpful links */}
       <div className="space-y-2 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
         <div>
-          Didn&apos;t request an OTP code yet?{' '}
+          Didn&apos;t receive the SMS OTP code?{' '}
           <Link href="/forgot-password" className="font-semibold text-[#c9182b] hover:underline">
             Request OTP SMS
           </Link>

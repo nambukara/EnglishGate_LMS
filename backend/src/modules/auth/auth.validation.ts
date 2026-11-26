@@ -77,17 +77,19 @@ export const loginSchema = z.object({
 
 export const forgotPasswordSchema = z
   .object({
-    identifier: z.string().min(1, 'Student ID, mobile number, or email is required').optional(),
+    phoneNumber: z.string().optional(),
+    identifier: z.string().optional(),
     email: z.string().email('Please provide a valid email address').optional(),
   })
-  .refine((data) => Boolean(data.identifier || data.email), {
-    message: 'Please provide your Student ID, mobile number, or email address',
-    path: ['identifier'],
+  .refine((data) => Boolean(data.phoneNumber || data.identifier || data.email), {
+    message: 'Please provide your registered mobile number (e.g. 0771234567 or +94771234567)',
+    path: ['phoneNumber'],
   });
 
 export const resetPasswordSchema = z
   .object({
     token: z.string().optional(),
+    phoneNumber: z.string().optional(),
     identifier: z.string().optional(),
     otp: z.string().regex(/^\d{6}$/, 'OTP must be a 6-digit numeric verification code').optional(),
     password: z
@@ -99,8 +101,8 @@ export const resetPasswordSchema = z
       }),
     confirmPassword: z.string(),
   })
-  .refine((data) => Boolean(data.token || (data.identifier && data.otp)), {
-    message: 'Either reset token or Student ID/mobile number with 6-digit OTP code must be provided',
+  .refine((data) => Boolean(data.token || ((data.phoneNumber || data.identifier) && data.otp)), {
+    message: 'Registered mobile number and 6-digit OTP code must be provided',
     path: ['otp'],
   })
   .refine((data) => data.password === data.confirmPassword, {

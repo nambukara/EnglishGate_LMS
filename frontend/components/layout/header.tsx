@@ -140,34 +140,8 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
 
       {/* Right side: Role Switcher & User Profile */}
       <div className="flex items-center gap-3">
-        {/* Modern Segmented Role Switcher */}
-        <div className="hidden lg:flex items-center p-1 rounded-xl bg-slate-100/90 border border-slate-200/70 text-xs">
-          <span className="text-[11px] font-bold text-slate-400 px-2 uppercase tracking-wider">Portal:</span>
-          {[
-            { label: 'Admin', href: '/admin/dashboard' },
-            { label: 'Teacher', href: '/teacher/dashboard' },
-            { label: 'Student', href: '/student/dashboard' },
-            { label: 'Manager', href: '/center-manager/dashboard' },
-          ].map((r) => {
-            const isCurr = pathname.startsWith(r.href.replace('/dashboard', ''));
-            return (
-              <Link
-                key={r.label}
-                href={r.href}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                  isCurr
-                    ? 'bg-[#0c2340] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-                }`}
-              >
-                {r.label}
-              </Link>
-            );
-          })}
-        </div>
-
         {/* Notifications Dropdown */}
-        <div className="relative" ref={notifRef}>
+        < div className="relative" ref={notifRef}>
           <button
             onClick={() => setNotificationsOpen(!notificationsOpen)}
             className="relative rounded-xl p-2 text-slate-500 hover:bg-slate-100/80 hover:text-slate-900 transition-colors"
@@ -208,9 +182,8 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
                   notifications.map((n) => (
                     <div
                       key={n.id}
-                      className={`p-2.5 rounded-xl transition-colors flex items-start gap-2.5 ${
-                        !n.read ? 'bg-blue-50/50' : 'hover:bg-slate-50'
-                      }`}
+                      className={`p-2.5 rounded-xl transition-colors flex items-start gap-2.5 ${!n.read ? 'bg-blue-50/50' : 'hover:bg-slate-50'
+                        }`}
                     >
                       <div className="mt-0.5 rounded-lg p-1.5 bg-white border border-slate-200 text-[#0c2340] shrink-0">
                         {n.type === 'zoom' && <Video className="h-3.5 w-3.5 text-blue-700" />}
@@ -302,6 +275,6 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
           )}
         </div>
       </div>
-    </header>
+    </header >
   );
 }

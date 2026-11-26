@@ -21,13 +21,14 @@ import {
   X,
   MessageSquare,
   ArrowRight,
+  Smartphone,
 } from 'lucide-react';
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
 
   const [step, setStep] = useState<'REQUEST' | 'VERIFY_AND_RESET' | 'SUCCESS'>('REQUEST');
-  const [identifier, setIdentifier] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [maskedPhone, setMaskedPhone] = useState<string | null>(null);
 
   // OTP & Form State
@@ -77,46 +78,54 @@ export default function ForgotPasswordPage() {
   const isPasswordValid = Object.values(passwordChecks).every(Boolean);
 
   /**
-   * Step 1: Send OTP via SMS
+   * Step 1: Send OTP via SMS to Mobile Number ONLY
    */
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSuccessNotice(null);
 
-    const cleanId = identifier.trim();
-    if (!cleanId) {
-      setError('Please enter your Student ID, mobile number, or email address.');
+    const cleanPhone = phoneNumber.trim().replace(/[\s\-()]/g, '');
+    if (!cleanPhone) {
+      setError('Please enter your registered mobile number.');
+      return;
+    }
+
+    // Sri Lankan mobile number validation (e.g. 0771234567 or +94771234567)
+    const phoneRegex = /^(\+94|0)?7[0124-8]\d{7}$/;
+    if (!phoneRegex.test(cleanPhone)) {
+      setError('Please enter a valid 10-digit Sri Lankan mobile number (e.g. 077 123 4567 or +94771234567).');
       return;
     }
 
     setLoading(true);
     try {
-      const res = await authApi.forgotPassword(cleanId);
+      const res = await authApi.forgotPassword(cleanPhone);
       setMaskedPhone(res.data?.maskedPhone || null);
       setOtpTimer(res.data?.expiresInSeconds || 600);
       setResendCooldown(60);
-      setSuccessNotice(res.message || 'Verification code dispatched via SMS.');
+      setSuccessNotice(res.message || 'A 6-digit verification code has been dispatched via SMS to your mobile.');
       setStep('VERIFY_AND_RESET');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to request password reset code.');
+      setError(err instanceof Error ? err.message : 'Failed to send verification code. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   /**
-   * Resend OTP with cooldown
+   * Resend OTP via SMS with cooldown
    */
   const handleResendOtp = async () => {
     if (resendCooldown > 0 || resendLoading) return;
     setResendLoading(true);
     setError(null);
     try {
-      const res = await authApi.forgotPassword(identifier.trim());
+      const cleanPhone = phoneNumber.trim().replace(/[\s\-()]/g, '');
+      const res = await authApi.forgotPassword(cleanPhone);
       setOtpTimer(res.data?.expiresInSeconds || 600);
       setResendCooldown(60);
-      setSuccessNotice('A new verification code has been dispatched to your mobile number via SMS.');
+      setSuccessNotice('A new 6-digit verification code has been dispatched to your mobile number via SMS.');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to resend code. Please try again.');
     } finally {
@@ -125,7 +134,7 @@ export default function ForgotPasswordPage() {
   };
 
   /**
-   * Step 2: Verify OTP and Reset Password
+   * Step 2: Verify SMS OTP and Reset Password
    */
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,7 +142,7 @@ export default function ForgotPasswordPage() {
 
     const cleanOtp = otp.trim();
     if (!cleanOtp || cleanOtp.length !== 6 || !/^\d{6}$/.test(cleanOtp)) {
-      setError('Please enter the 6-digit numeric verification code received on your phone.');
+      setError('Please enter the 6-digit numeric verification code received on your phone via SMS.');
       return;
     }
 
@@ -149,8 +158,10 @@ export default function ForgotPasswordPage() {
 
     setLoading(true);
     try {
+      const cleanPhone = phoneNumber.trim().replace(/[\s\-()]/g, '');
       await authApi.resetPasswordWithOtp({
-        identifier: identifier.trim(),
+        phoneNumber: cleanPhone,
+        identifier: cleanPhone,
         otp: cleanOtp,
         password,
         confirmPassword,
@@ -170,7 +181,7 @@ export default function ForgotPasswordPage() {
   // SUCCESS VIEW
   if (step === 'SUCCESS') {
     return (
-      <div className="space-y-4 text-center py-6 animate-in fade-in zoom-in-95 duration-200">
+      <div className="space-y-4 text-center py-6 animate-in fade-in zoom-in-95 duration-200 font-['Poppins',sans-serif]">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-sm">
           <CheckCircle2 className="h-9 w-9" />
         </div>
@@ -180,7 +191,7 @@ export default function ForgotPasswordPage() {
         </p>
         <div className="pt-2">
           <Link href="/login">
-            <Button className="w-full bg-[#0c2340] hover:bg-[#1e3a8a] text-white font-bold h-11 text-xs gap-1.5 shadow-md">
+            <Button className="w-full bg-[#0c2340] hover:bg-[#163b66] text-white font-bold h-11 text-xs gap-1.5 shadow-md">
               <span>Proceed to Sign In</span>
               <ArrowRight className="h-4 w-4" />
             </Button>
@@ -191,16 +202,16 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-6 font-['Poppins',sans-serif]">
       {/* Header */}
       <div>
         <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
-          {step === 'REQUEST' ? 'Recover Your Password' : 'Verify Code & Set Password'}
+          {step === 'REQUEST' ? 'Reset Password via SMS' : 'Verify Mobile OTP'}
         </h2>
         <p className="mt-1 text-xs text-slate-500 leading-relaxed">
           {step === 'REQUEST'
-            ? 'Enter your registered Student ID, Mobile Number, or Email to receive a 6-digit recovery OTP via SMS.'
-            : 'Enter the 6-digit verification code sent to your phone and create your new secure password.'}
+            ? 'Enter your registered mobile number to receive a 6-digit password reset OTP code via SMS.'
+            : 'Enter the 6-digit verification code sent to your mobile phone and create your new secure password.'}
         </p>
       </div>
 
@@ -213,26 +224,26 @@ export default function ForgotPasswordPage() {
         </div>
       )}
 
-      {/* STEP 1: REQUEST SMS OTP */}
+      {/* STEP 1: REQUEST SMS OTP (MOBILE NUMBER ONLY) */}
       {step === 'REQUEST' && (
         <form onSubmit={handleRequestOtp} className="space-y-4">
           <Input
-            label="User ID, Mobile Number or Email"
-            type="text"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="e.g. STU-260001 or 0771234567"
-            helperText="Enter your official Student ID (STU-XXXXXX) or Sri Lankan mobile"
+            label="Registered Mobile Number"
+            type="tel"
+            value={phoneNumber}
+            onChange={(e) => setPhoneNumber(e.target.value)}
+            placeholder="e.g. 077 123 4567 or +94771234567"
+            helperText="We will send a 6-digit OTP code directly to this mobile number via SMS"
             required
-            rightElement={<Phone className="h-4 w-4 text-slate-400" />}
+            rightElement={<Smartphone className="h-4 w-4 text-slate-400" />}
           />
 
           <Button
             type="submit"
             isLoading={loading}
-            className="w-full h-11 text-sm font-bold bg-[#0c2340] hover:bg-[#1e3a8a] text-white shadow-md shadow-[#0c2340]/20"
+            className="w-full h-11 text-sm font-bold bg-[#0c2340] hover:bg-[#163b66] text-white shadow-md shadow-[#0c2340]/20"
           >
-            <span>Send Reset Code via SMS</span>
+            <span>Send OTP via SMS</span>
             <ArrowRight className="h-4 w-4 ml-1.5" />
           </Button>
         </form>
@@ -246,7 +257,7 @@ export default function ForgotPasswordPage() {
             <div className="flex items-center gap-2">
               <MessageSquare className="h-4 w-4 text-[#0c2340] shrink-0" />
               <span>
-                Code sent to: <strong>{maskedPhone || identifier}</strong>
+                OTP sent to: <strong>{maskedPhone || phoneNumber}</strong>
               </span>
             </div>
             <button
@@ -257,144 +268,142 @@ export default function ForgotPasswordPage() {
                 setError(null);
                 setSuccessNotice(null);
               }}
-              className="text-[11px] font-bold text-[#0c2340] hover:underline cursor-pointer"
+              className="text-[11px] font-bold text-[#c9182b] hover:underline cursor-pointer"
             >
-              Change
+              Change Mobile
             </button>
           </div>
 
-          {/* 6-Digit OTP Field */}
-          <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-700 block text-center">
-              Enter 6-Digit SMS Verification Code
-            </label>
-            <div className="flex justify-center">
-              <input
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="000000"
-                className="w-full max-w-[260px] text-center font-mono text-3xl font-extrabold tracking-[0.45em] h-14 rounded-2xl border-2 border-slate-300 bg-white text-slate-900 shadow-xs focus:border-[#0c2340] focus:ring-4 focus:ring-[#0c2340]/15 transition-all outline-none"
-                autoFocus
-                required
-              />
-            </div>
-            <div className="flex items-center justify-between text-xs pt-1 px-1">
-              <span className="flex items-center gap-1.5 text-slate-500 font-medium">
+          {/* 6-Digit SMS OTP Input */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <label className="font-bold text-slate-700">6-Digit Verification Code</label>
+              <div className="flex items-center gap-1 font-mono text-[11px] text-slate-500">
                 <Clock className="h-3.5 w-3.5 text-slate-400" />
-                Expires in: <strong className={otpTimer <= 60 ? 'text-rose-600' : 'text-slate-800'}>{formatTime(otpTimer)}</strong>
-              </span>
-
+                <span>Expires in: {formatTime(otpTimer)}</span>
+              </div>
+            </div>
+            <Input
+              type="text"
+              maxLength={6}
+              value={otp}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+              placeholder="• • • • • •"
+              className="tracking-[0.4em] text-center font-mono text-lg font-bold h-12"
+              required
+            />
+            <div className="flex justify-end pt-1">
               <button
                 type="button"
-                onClick={handleResendOtp}
                 disabled={resendCooldown > 0 || resendLoading}
-                className={`flex items-center gap-1 font-semibold transition-colors ${
-                  resendCooldown > 0 || resendLoading
-                    ? 'text-slate-400 cursor-not-allowed'
-                    : 'text-[#0c2340] hover:underline cursor-pointer'
-                }`}
+                onClick={handleResendOtp}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#c9182b] hover:text-[#9e1020] disabled:text-slate-400 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
                 <RotateCw className={`h-3 w-3 ${resendLoading ? 'animate-spin' : ''}`} />
-                <span>{resendCooldown > 0 ? `Resend SMS (${resendCooldown}s)` : 'Resend Code'}</span>
+                {resendCooldown > 0 ? `Resend SMS OTP in ${resendCooldown}s` : 'Resend SMS Code'}
               </button>
             </div>
           </div>
 
-          {/* New Password Inputs */}
-          <div className="space-y-4 pt-2 border-t border-slate-100">
-            <div>
-              <Input
-                label="New Password"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                required
-                rightElement={
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="text-slate-400 hover:text-slate-700 transition-colors focus:outline-none p-1"
-                    tabIndex={-1}
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                }
-              />
-            </div>
+          {/* New Password */}
+          <div className="space-y-2">
+            <Input
+              label="New Secure Password"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Create a strong password"
+              required
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="text-slate-400 hover:text-slate-600 focus:outline-none"
+                  tabIndex={-1}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              }
+            />
 
-            {/* Password Security Rules */}
-            <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 space-y-1.5 text-[11px] text-slate-600">
-              <span className="font-bold text-slate-700 block">Password Requirements:</span>
-              <div className="grid grid-cols-2 gap-1.5">
-                <div className={`flex items-center gap-1.5 ${passwordChecks.length ? 'text-emerald-700 font-semibold' : 'text-slate-400'}`}>
-                  {passwordChecks.length ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <X className="h-3.5 w-3.5" />}
-                  <span>8+ Characters</span>
+            {/* Password Security Checklist */}
+            <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#0c2340]" />
+                <span>Password Requirements:</span>
+              </div>
+              <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px]">
+                <div className={`flex items-center gap-1 ${passwordChecks.length ? 'text-emerald-700' : 'text-slate-500'}`}>
+                  {passwordChecks.length ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3 text-slate-400" />}
+                  <span>8+ characters</span>
                 </div>
-                <div className={`flex items-center gap-1.5 ${passwordChecks.hasUpper ? 'text-emerald-700 font-semibold' : 'text-slate-400'}`}>
-                  {passwordChecks.hasUpper ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <X className="h-3.5 w-3.5" />}
+                <div className={`flex items-center gap-1 ${passwordChecks.hasUpper ? 'text-emerald-700' : 'text-slate-500'}`}>
+                  {passwordChecks.hasUpper ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3 text-slate-400" />}
                   <span>Uppercase (A-Z)</span>
                 </div>
-                <div className={`flex items-center gap-1.5 ${passwordChecks.hasLower ? 'text-emerald-700 font-semibold' : 'text-slate-400'}`}>
-                  {passwordChecks.hasLower ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <X className="h-3.5 w-3.5" />}
+                <div className={`flex items-center gap-1 ${passwordChecks.hasLower ? 'text-emerald-700' : 'text-slate-500'}`}>
+                  {passwordChecks.hasLower ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3 text-slate-400" />}
                   <span>Lowercase (a-z)</span>
                 </div>
-                <div className={`flex items-center gap-1.5 ${passwordChecks.hasNumber ? 'text-emerald-700 font-semibold' : 'text-slate-400'}`}>
-                  {passwordChecks.hasNumber ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <X className="h-3.5 w-3.5" />}
+                <div className={`flex items-center gap-1 ${passwordChecks.hasNumber ? 'text-emerald-700' : 'text-slate-500'}`}>
+                  {passwordChecks.hasNumber ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3 text-slate-400" />}
                   <span>Number (0-9)</span>
                 </div>
-                <div className={`col-span-2 flex items-center gap-1.5 ${passwordChecks.hasSpecial ? 'text-emerald-700 font-semibold' : 'text-slate-400'}`}>
-                  {passwordChecks.hasSpecial ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <X className="h-3.5 w-3.5" />}
-                  <span>Special symbol (@$!%*?&_-#)</span>
+                <div className={`col-span-2 flex items-center gap-1 ${passwordChecks.hasSpecial ? 'text-emerald-700' : 'text-slate-500'}`}>
+                  {passwordChecks.hasSpecial ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3 text-slate-400" />}
+                  <span>Special character (@$!%*?&_-#)</span>
                 </div>
               </div>
             </div>
 
-            <div>
-              <Input
-                label="Confirm New Password"
-                type={showConfirmPassword ? 'text' : 'password'}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••••••"
-                required
-                rightElement={
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="text-slate-400 hover:text-slate-700 transition-colors focus:outline-none p-1"
-                    tabIndex={-1}
-                  >
-                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                }
-              />
-            </div>
+            <Input
+              label="Confirm New Password"
+              type={showConfirmPassword ? 'text' : 'password'}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Re-enter your new password"
+              required
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="text-slate-400 hover:text-slate-600 focus:outline-none"
+                  tabIndex={-1}
+                  aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              }
+            />
+
+            {confirmPassword && password !== confirmPassword && (
+              <p className="text-[11px] text-[#c9182b] flex items-center gap-1 font-medium">
+                <X className="h-3 w-3" /> Passwords do not match
+              </p>
+            )}
           </div>
 
           <Button
             type="submit"
             isLoading={loading}
-            className="w-full h-11 text-sm font-bold bg-[#0c2340] hover:bg-[#1e3a8a] text-white shadow-md shadow-[#0c2340]/20"
+            disabled={!password || !confirmPassword || !isPasswordValid || password !== confirmPassword || otp.length !== 6}
+            className="w-full h-11 text-sm font-bold bg-[#0c2340] hover:bg-[#163b66] text-white shadow-md shadow-[#0c2340]/20"
           >
-            <span>Reset Password & Sign In</span>
-            <ShieldCheck className="h-4 w-4 ml-1.5" />
+            <span>Reset Password</span>
+            <ArrowRight className="h-4 w-4 ml-1.5" />
           </Button>
         </form>
       )}
 
-      {/* Footer link back to Login */}
+      {/* Back to Login */}
       <div className="border-t border-slate-100 pt-4 text-center">
         <Link
           href="/login"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0c2340] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0c2340] hover:text-[#c9182b] transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Sign In
+          <span>Back to Sign In</span>
         </Link>
       </div>
     </div>

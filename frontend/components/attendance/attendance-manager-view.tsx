@@ -1088,7 +1088,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                       Rapid QR Code & Barcode Scanner
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      Scan digital/printed ID card QR codes, barcodes, or manually type student IDs
+                      Scan QR codes, barcodes, or manually type student IDs
                       for instant attendance registration.
                     </CardDescription>
                   </CardHeader>
@@ -1207,7 +1207,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                         <QrCode className="h-8 w-8 mx-auto text-slate-300" />
                         <p className="text-xs font-semibold">No students scanned yet</p>
                         <p className="text-[10px]">
-                          Scan any student ID card QR to see live updates.
+                          Scan any student QR or barcode to see live updates.
                         </p>
                       </div>
                     ) : (

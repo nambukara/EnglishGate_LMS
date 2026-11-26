@@ -144,31 +144,27 @@ describe('Auth Module - Service Tests', () => {
   });
 
   describe('SMS OTP Forgot Password & Reset Password Validation Tests', () => {
-    it('should validate forgotPasswordSchema with identifier (userCode, phone, or email)', () => {
-      // With userCode
-      const withUserCode = forgotPasswordSchema.safeParse({ identifier: 'STU-260001' });
-      expect(withUserCode.success).toBe(true);
-
-      // With phone
-      const withPhone = forgotPasswordSchema.safeParse({ identifier: '0771234567' });
+    it('should validate forgotPasswordSchema with mobile number', () => {
+      // With mobile number (phoneNumber)
+      const withPhone = forgotPasswordSchema.safeParse({ phoneNumber: '0771234567' });
       expect(withPhone.success).toBe(true);
 
-      // With email
-      const withEmail = forgotPasswordSchema.safeParse({ identifier: 'student@example.com' });
-      expect(withEmail.success).toBe(true);
+      // With normalized mobile number
+      const withNormalizedPhone = forgotPasswordSchema.safeParse({ phoneNumber: '+94771234567' });
+      expect(withNormalizedPhone.success).toBe(true);
 
-      // With legacy email field
-      const withLegacyEmail = forgotPasswordSchema.safeParse({ email: 'student@example.com' });
-      expect(withLegacyEmail.success).toBe(true);
+      // With identifier field
+      const withIdentifierPhone = forgotPasswordSchema.safeParse({ identifier: '0771234567' });
+      expect(withIdentifierPhone.success).toBe(true);
 
       // Empty payload should fail
       const empty = forgotPasswordSchema.safeParse({});
       expect(empty.success).toBe(false);
     });
 
-    it('should validate resetPasswordSchema with SMS OTP', () => {
+    it('should validate resetPasswordSchema with SMS OTP and mobile number', () => {
       const validOtpReset = resetPasswordSchema.safeParse({
-        identifier: 'STU-260001',
+        phoneNumber: '0771234567',
         otp: '123456',
         password: 'Password@EG2026!',
         confirmPassword: 'Password@EG2026!',
