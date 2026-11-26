@@ -33,11 +33,14 @@ export interface LoginPayload {
 }
 
 export interface ForgotPasswordPayload {
-  email: string;
+  identifier?: string;
+  email?: string;
 }
 
 export interface ResetPasswordPayload {
-  token: string;
+  token?: string;
+  identifier?: string;
+  otp?: string;
   password: string;
   confirmPassword?: string;
 }

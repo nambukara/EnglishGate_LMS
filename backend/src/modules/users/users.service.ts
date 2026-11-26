@@ -88,6 +88,8 @@ export class UserService {
         userId: newUser._id,
         studentIdNumber,
         isidNumber: data.studentProfile?.isidNumber?.trim(),
+        learningMode: (data.studentProfile as any)?.learningMode || 'physical',
+        registrationType: 'PHYSICAL',
         parentName,
         parentPhone,
         guardianName: parentName,

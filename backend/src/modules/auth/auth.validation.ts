@@ -75,13 +75,21 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-export const forgotPasswordSchema = z.object({
-  email: z.string().email('Please provide a valid email address'),
-});
+export const forgotPasswordSchema = z
+  .object({
+    identifier: z.string().min(1, 'Student ID, mobile number, or email is required').optional(),
+    email: z.string().email('Please provide a valid email address').optional(),
+  })
+  .refine((data) => Boolean(data.identifier || data.email), {
+    message: 'Please provide your Student ID, mobile number, or email address',
+    path: ['identifier'],
+  });
 
 export const resetPasswordSchema = z
   .object({
-    token: z.string().min(1, 'Password reset token is required'),
+    token: z.string().optional(),
+    identifier: z.string().optional(),
+    otp: z.string().regex(/^\d{6}$/, 'OTP must be a 6-digit numeric verification code').optional(),
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters long')
@@ -90,6 +98,10 @@ export const resetPasswordSchema = z
           'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
       }),
     confirmPassword: z.string(),
+  })
+  .refine((data) => Boolean(data.token || (data.identifier && data.otp)), {
+    message: 'Either reset token or Student ID/mobile number with 6-digit OTP code must be provided',
+    path: ['otp'],
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match',

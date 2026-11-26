@@ -242,7 +242,7 @@ export default function PublicCourseDetailsPage() {
                   <span className="text-xs text-slate-500 font-medium">/ month</span>
                 </div>
                 <p className="text-[11px] text-slate-500">
-                  Standard 8th to 7th monthly billing cycle in Sri Lankan Rupees (LKR).
+                  Monthly billing cycle starts on the 1st of each month. Free access in 1st week of each month.
                 </p>
               </CardHeader>
 

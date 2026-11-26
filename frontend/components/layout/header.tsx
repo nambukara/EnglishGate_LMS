@@ -41,33 +41,8 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
   const profileRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
 
-  // Sample realistic notifications for Sri Lankan hybrid LMS
-  const [notifications, setNotifications] = useState<NotificationItem[]>([
-    {
-      id: 'n-1',
-      title: 'Live Zoom Class in 15 Minutes',
-      description: 'IELTS Academic - Interactive Speaking Drill begins at 6:00 PM.',
-      time: '10m ago',
-      read: false,
-      type: 'zoom',
-    },
-    {
-      id: 'n-2',
-      title: 'New Study Material Uploaded',
-      description: 'Module 3: Advanced Phrasal Verbs PDF is now accessible.',
-      time: '1h ago',
-      read: false,
-      type: 'material',
-    },
-    {
-      id: 'n-3',
-      title: 'Monthly Subscription Active',
-      description: 'Billing cycle tuition status is verified active.',
-      time: '1d ago',
-      read: true,
-      type: 'payment',
-    },
-  ]);
+  // Notifications loaded from server (empty by default until fetched)
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   // Click outside listener
   useEffect(() => {
@@ -124,7 +99,7 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
   };
 
   const displayName = user ? `${user.firstName} ${user.lastName}` : 'Institute User';
-  const displayEmail = user ? user.email : 'demo.user@englishgate.lk';
+  const displayEmail = user?.email || '';
   const initials = user
     ? `${user.firstName[0] || ''}${user.lastName[0] || ''}`.toUpperCase()
     : 'EG';
@@ -225,27 +200,33 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
               </div>
 
               <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto py-1">
-                {notifications.map((n) => (
-                  <div
-                    key={n.id}
-                    className={`p-2.5 rounded-xl transition-colors flex items-start gap-2.5 ${
-                      !n.read ? 'bg-blue-50/50' : 'hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="mt-0.5 rounded-lg p-1.5 bg-white border border-slate-200 text-[#0c2340] shrink-0">
-                      {n.type === 'zoom' && <Video className="h-3.5 w-3.5 text-blue-700" />}
-                      {n.type === 'material' && <FileText className="h-3.5 w-3.5 text-emerald-700" />}
-                      {n.type === 'payment' && <CreditCard className="h-3.5 w-3.5 text-purple-700" />}
-                    </div>
-                    <div className="flex-1 space-y-0.5 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-slate-900">{n.title}</span>
-                        <span className="text-[10px] text-slate-400">{n.time}</span>
-                      </div>
-                      <p className="text-[11px] text-slate-600 leading-snug">{n.description}</p>
-                    </div>
+                {notifications.length === 0 ? (
+                  <div className="py-8 text-center text-xs text-slate-400">
+                    No new notifications
                   </div>
-                ))}
+                ) : (
+                  notifications.map((n) => (
+                    <div
+                      key={n.id}
+                      className={`p-2.5 rounded-xl transition-colors flex items-start gap-2.5 ${
+                        !n.read ? 'bg-blue-50/50' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="mt-0.5 rounded-lg p-1.5 bg-white border border-slate-200 text-[#0c2340] shrink-0">
+                        {n.type === 'zoom' && <Video className="h-3.5 w-3.5 text-blue-700" />}
+                        {n.type === 'material' && <FileText className="h-3.5 w-3.5 text-emerald-700" />}
+                        {n.type === 'payment' && <CreditCard className="h-3.5 w-3.5 text-purple-700" />}
+                      </div>
+                      <div className="flex-1 space-y-0.5 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-slate-900">{n.title}</span>
+                          <span className="text-[10px] text-slate-400">{n.time}</span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 leading-snug">{n.description}</p>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}

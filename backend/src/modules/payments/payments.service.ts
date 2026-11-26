@@ -7,6 +7,7 @@ import { UserModel } from '../users/users.model';
 import { SubscriptionModel } from '../subscriptions/subscriptions.model';
 import { EnrollmentModel } from '../enrollments/enrollments.model';
 import { auditLogService } from '../audit-logs/audit-logs.service';
+import { smsService } from '../../services/sms.service';
 import { ApiError } from '../../utils/apiError';
 import { AuthenticatedUser } from '../../types';
 
@@ -158,6 +159,31 @@ export class PaymentService {
       },
     });
 
+    // 9. Dispatch Payment Confirmation SMS if verified
+    if (status === 'verified') {
+      try {
+        const studentUser = await UserModel.findById(studentDoc.userId);
+        const recipientPhone =
+          studentUser?.phoneNumber || studentDoc.guardianPhone || studentDoc.parentPhone;
+        if (recipientPhone) {
+          smsService
+            .sendPaymentConfirmationSms({
+              recipientPhone,
+              studentName:
+                `${studentUser?.firstName || ''} ${studentUser?.lastName || ''}`.trim() ||
+                'Student',
+              receiptNumber,
+              amountLKR: dto.amountLKR,
+              courseName: course.title,
+              billingMonth,
+            })
+            .catch((err) => console.error('[Tuition Payment SMS Error]', err));
+        }
+      } catch (err) {
+        console.warn('[Tuition Payment SMS lookup error]', err);
+      }
+    }
+
     return this.paymentRepo.findByIdWithPopulated(payment._id.toString());
   }
 
@@ -301,6 +327,31 @@ export class PaymentService {
       { status: 'active' },
       { upsert: false }
     );
+
+    // Dispatch Payment Confirmation SMS
+    try {
+      const studentUser = await UserModel.findById(payment.userId);
+      const studentProfile = await StudentModel.findById(payment.studentId);
+      const course = await CourseModel.findById(payment.courseId);
+      const recipientPhone =
+        studentUser?.phoneNumber || studentProfile?.guardianPhone || studentProfile?.parentPhone;
+      if (recipientPhone && course) {
+        smsService
+          .sendPaymentConfirmationSms({
+            recipientPhone,
+            studentName:
+              `${studentUser?.firstName || ''} ${studentUser?.lastName || ''}`.trim() ||
+              'Student',
+            receiptNumber: payment.receiptNumber,
+            amountLKR: payment.amountLKR,
+            courseName: course.title,
+            billingMonth: payment.billingMonth,
+          })
+          .catch((err) => console.error('[Tuition Verification SMS Error]', err));
+      }
+    } catch (err) {
+      console.warn('[Tuition Verification SMS lookup error]', err);
+    }
 
     return this.paymentRepo.findByIdWithPopulated(payment._id.toString());
   }

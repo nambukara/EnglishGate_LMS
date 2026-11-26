@@ -26,6 +26,7 @@ import { apiService } from '@/services/api';
 import { usersApi } from '@/services/users';
 import { coursesApi } from '@/services/courses';
 import { paymentsApi, PaymentRecord } from '@/services/payments';
+import { reportsApi, OverviewReportData } from '@/services/reports';
 import { SystemHealthData, DatabaseHealthData, User, CourseStats } from '@/types';
 import { ProtectedRoute } from '@/components/common/protected-route';
 
@@ -38,20 +39,23 @@ function AdminDashboardContent() {
   const [teacherCount, setTeacherCount] = useState<number>(0);
   const [courseStats, setCourseStats] = useState<CourseStats | null>(null);
   const [totalPaymentsLKR, setTotalPaymentsLKR] = useState<number>(0);
+  const [reportData, setReportData] = useState<OverviewReportData | null>(null);
 
   useEffect(() => {
     const fetchHealthAndUsers = async () => {
       try {
         setHealthLoading(true);
-        const [sysRes, dbRes, usersRes, studentsRes, teachersRes, statsRes, paymentsRes] = await Promise.allSettled([
-          apiService.getSystemHealth(),
-          apiService.getDatabaseHealth(),
-          usersApi.getUsers({ limit: 6 }),
-          usersApi.getUsers({ role: 'STUDENT', limit: 1 }),
-          usersApi.getUsers({ role: 'TEACHER', limit: 1 }),
-          coursesApi.getCourseStats(),
-          paymentsApi.getPayments(),
-        ]);
+        const [sysRes, dbRes, usersRes, studentsRes, teachersRes, statsRes, paymentsRes, reportRes] =
+          await Promise.allSettled([
+            apiService.getSystemHealth(),
+            apiService.getDatabaseHealth(),
+            usersApi.getUsers({ limit: 6 }),
+            usersApi.getUsers({ role: 'STUDENT', limit: 1 }),
+            usersApi.getUsers({ role: 'TEACHER', limit: 1 }),
+            coursesApi.getCourseStats(),
+            paymentsApi.getPayments(),
+            reportsApi.getOverview(),
+          ]);
 
         if (sysRes.status === 'fulfilled') setSysHealth(sysRes.value.data);
         if (dbRes.status === 'fulfilled') setDbHealth(dbRes.value.data);
@@ -59,7 +63,12 @@ function AdminDashboardContent() {
         if (studentsRes.status === 'fulfilled') setStudentCount(studentsRes.value.meta?.total || 0);
         if (teachersRes.status === 'fulfilled') setTeacherCount(teachersRes.value.meta?.total || 0);
         if (statsRes.status === 'fulfilled' && statsRes.value?.data) setCourseStats(statsRes.value.data);
-        if (paymentsRes.status === 'fulfilled' && paymentsRes.value?.data) {
+        if (reportRes.status === 'fulfilled' && reportRes.value?.data) {
+          setReportData(reportRes.value.data);
+          if (reportRes.value.data.finances?.totalRevenueLKR) {
+            setTotalPaymentsLKR(reportRes.value.data.finances.totalRevenueLKR);
+          }
+        } else if (paymentsRes.status === 'fulfilled' && paymentsRes.value?.data) {
           const sum = paymentsRes.value.data.reduce((acc, curr) => acc + (curr.amountLKR || 0), 0);
           setTotalPaymentsLKR(sum);
         }
@@ -76,10 +85,12 @@ function AdminDashboardContent() {
   const metrics = [
     {
       title: 'Enrolled Students',
-      value: healthLoading ? '...' : `${studentCount}`,
-      subtitle: 'Registered in database',
+      value: healthLoading ? '...' : `${reportData?.students?.total ?? studentCount}`,
+      subtitle: reportData
+        ? `${reportData.students.onlineRegistrations} Online • ${reportData.students.physicalRegistrations} Physical`
+        : 'Registered in database',
       icon: GraduationCap,
-      badge: `${studentCount} Total`,
+      badge: `${reportData?.students?.total ?? studentCount} Total`,
       gradient: 'from-blue-600 to-indigo-600',
     },
     {
@@ -92,7 +103,9 @@ function AdminDashboardContent() {
     },
     {
       title: 'Active Courses',
-      value: healthLoading ? '...' : `${courseStats?.activeCourses || 0} / ${courseStats?.totalCourses || 0}`,
+      value: healthLoading
+        ? '...'
+        : `${reportData?.courses?.active ?? courseStats?.activeCourses ?? 0} / ${reportData?.courses?.total ?? courseStats?.totalCourses ?? 0}`,
       subtitle: `${courseStats?.totalAssignments || 0} Faculty assignments`,
       icon: Building,
       badge: 'Database Catalog',
@@ -101,9 +114,9 @@ function AdminDashboardContent() {
     {
       title: 'Tuition Collected',
       value: healthLoading ? '...' : formatLKR(totalPaymentsLKR),
-      subtitle: 'Recorded in database',
+      subtitle: `${reportData?.attendance?.overallRatePercent ?? 100}% attendance rate`,
       icon: CreditCard,
-      badge: 'Total Revenue',
+      badge: 'Verified Revenue',
       gradient: 'from-amber-600 to-orange-600',
     },
   ];

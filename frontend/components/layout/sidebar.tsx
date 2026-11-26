@@ -40,7 +40,6 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
       { label: 'Courses Management', href: '/admin/courses', icon: BookOpen },
       { label: 'Online Zoom Classes', href: '/admin/zoom', icon: Video, badge: 'Live' },
       { label: 'All Users Roster', href: '/admin/users', icon: Users },
-      { label: 'Create New User', href: '/admin/users/create', icon: UserPlus },
       { label: 'Admin Profile', href: '/admin/profile', icon: UserCheck },
     ],
     TEACHER: [
@@ -146,10 +145,10 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
                       isActive
                         ? 'bg-white/20 text-white'
                         : item.badge === 'Live'
-                        ? 'bg-red-50 text-[#c9182b] border border-red-200/80'
-                        : item.badge === 'Zoom'
-                        ? 'bg-sky-50 text-sky-800 border border-sky-200/80'
-                        : 'bg-blue-50 text-[#0c2340] border border-blue-200/80'
+                          ? 'bg-red-50 text-[#c9182b] border border-red-200/80'
+                          : item.badge === 'Zoom'
+                            ? 'bg-sky-50 text-sky-800 border border-sky-200/80'
+                            : 'bg-blue-50 text-[#0c2340] border border-blue-200/80'
                     )}
                   >
                     {item.badge}

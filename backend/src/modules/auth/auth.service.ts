@@ -217,6 +217,8 @@ export class AuthService {
       userId: user._id,
       studentIdNumber,
       isidNumber: payload.isidNumber.trim(),
+      learningMode: 'online',
+      registrationType: 'ONLINE',
       parentName: payload.parentName?.trim() || undefined,
       parentPhone: parentPhoneNormalized,
       guardianName: payload.parentName?.trim() || undefined,
@@ -457,51 +459,170 @@ export class AuthService {
   }
 
   public async forgotPassword(
-    email: string,
+    identifierInput: string,
     meta?: { ip?: string; userAgent?: string }
-  ): Promise<void> {
-    const cleanEmail = email.toLowerCase().trim();
-    const user = await this.userRepo.findByEmail(cleanEmail);
-
-    // Security best practice: Do not reveal whether an email exists
-    if (!user) {
-      return;
+  ): Promise<{ message: string; maskedPhone?: string; identifier?: string; expiresInSeconds: number }> {
+    const cleanId = (identifierInput || '').trim();
+    if (!cleanId) {
+      throw ApiError.badRequest('Student ID, mobile number, or email is required');
     }
 
-    const { plainToken, hashedToken, expiresAt } = generatePasswordResetToken(60);
+    let user = await this.userRepo.findByEmailOrPhone(cleanId);
+    if (!user) {
+      try {
+        const normalized = normalizeSriLankanPhone(cleanId);
+        user = await this.userRepo.findByPhone(normalized);
+      } catch {
+        // Not a valid phone number, ignore
+      }
+    }
 
-    // Store hashed token and expiration in user record
+    // Security best practice: Do not reveal whether an account exists
+    if (!user) {
+      return {
+        message: 'If an account exists with this identifier, password reset instructions have been sent.',
+        expiresInSeconds: 600,
+      };
+    }
+
+    // 1. Generate 6-digit numeric OTP for SMS
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+    // 2. Upsert OTP verification record
+    await OtpVerificationModel.findOneAndUpdate(
+      { phoneNumber: user.phoneNumber, purpose: 'PASSWORD_RESET' },
+      {
+        email: user.email,
+        phoneNumber: user.phoneNumber,
+        otpHash,
+        purpose: 'PASSWORD_RESET',
+        attempts: 0,
+        verified: false,
+        expiresAt,
+      },
+      { upsert: true, new: true }
+    );
+
+    // 3. Generate legacy token for link reset fallback
+    const { plainToken, hashedToken } = generatePasswordResetToken(60);
     await this.userRepo.update(user.id, {
       passwordResetToken: hashedToken,
       passwordResetExpires: expiresAt,
     });
 
-    // Dispatch email
-    await emailService.sendPasswordResetEmail({
-      toEmail: user.email,
-      recipientName: `${user.firstName} ${user.lastName}`,
-      resetToken: plainToken,
-    });
+    // 4. Dispatch SMS OTP (Primary)
+    const recipientName = user.firstName || 'Student';
+    smsService
+      .sendPasswordResetOtpSms({
+        recipientPhone: user.phoneNumber,
+        recipientName,
+        otp,
+      })
+      .catch((err) => {
+        console.error('❌ Failed to dispatch password reset OTP SMS:', err);
+      });
 
-    // Record audit event
+    // 5. Dispatch email (Fallback)
+    emailService
+      .sendPasswordResetEmail({
+        toEmail: user.email,
+        recipientName: `${user.firstName} ${user.lastName}`,
+        resetToken: plainToken,
+      })
+      .catch((err) => {
+        console.error('❌ Failed to dispatch password reset email:', err);
+      });
+
+    // 6. Record audit event
     await auditLogService.log({
       actorId: user.id,
       action: 'PASSWORD_RESET_REQUESTED',
       targetUserId: user.id,
+      metadata: { phone: user.phoneNumber },
       ipAddress: meta?.ip,
       userAgent: meta?.userAgent,
     });
+
+    const phone = user.phoneNumber || '';
+    const maskedPhone =
+      phone.length >= 7
+        ? `${phone.slice(0, 3)}••••${phone.slice(-3)}`
+        : phone;
+
+    return {
+      message: `If an account exists, a 6-digit verification code has been dispatched to ${maskedPhone}.`,
+      maskedPhone,
+      identifier: user.userCode || user.phoneNumber,
+      expiresInSeconds: 600,
+    };
   }
 
   public async resetPassword(
     payload: ResetPasswordPayload,
     meta?: { ip?: string; userAgent?: string }
   ): Promise<void> {
-    const hashedToken = hashToken(payload.token);
-    const user = await this.userRepo.findByResetToken(hashedToken);
+    let user: any = null;
 
-    if (!user) {
-      throw ApiError.badRequest('Password reset token is invalid or has expired');
+    if (payload.token) {
+      // Legacy token-based reset
+      const hashedToken = hashToken(payload.token);
+      user = await this.userRepo.findByResetToken(hashedToken);
+      if (!user) {
+        throw ApiError.badRequest('Password reset token is invalid or has expired');
+      }
+    } else if (payload.identifier && payload.otp) {
+      // SMS OTP-based reset
+      const cleanId = payload.identifier.trim();
+      user = await this.userRepo.findByEmailOrPhone(cleanId);
+      if (!user) {
+        try {
+          const normalized = normalizeSriLankanPhone(cleanId);
+          user = await this.userRepo.findByPhone(normalized);
+        } catch {
+          // ignore
+        }
+      }
+
+      if (!user) {
+        throw ApiError.badRequest('Account could not be found for the given identifier');
+      }
+
+      const cleanOtp = payload.otp.trim();
+      const otpRecord = await OtpVerificationModel.findOne({
+        phoneNumber: user.phoneNumber,
+        purpose: 'PASSWORD_RESET',
+      });
+
+      if (!otpRecord) {
+        throw ApiError.badRequest('No active password reset request found. Please request a new verification code.');
+      }
+
+      if (new Date() > otpRecord.expiresAt) {
+        await OtpVerificationModel.deleteOne({ _id: otpRecord._id });
+        throw ApiError.badRequest('The verification code has expired. Please request a new code.');
+      }
+
+      if (otpRecord.attempts >= 5) {
+        await OtpVerificationModel.deleteOne({ _id: otpRecord._id });
+        throw ApiError.badRequest('Maximum verification attempts exceeded. Please request a new code.');
+      }
+
+      const inputHash = crypto.createHash('sha256').update(cleanOtp).digest('hex');
+      if (inputHash !== otpRecord.otpHash) {
+        otpRecord.attempts += 1;
+        await otpRecord.save();
+        const remaining = 5 - otpRecord.attempts;
+        throw ApiError.badRequest(
+          `Invalid verification code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`
+        );
+      }
+
+      // Cleanup verified OTP record
+      await OtpVerificationModel.deleteOne({ _id: otpRecord._id });
+    } else {
+      throw ApiError.badRequest('Either reset token or Student ID / mobile number with OTP code must be provided');
     }
 
     const newPasswordHash = await hashPassword(payload.password);
@@ -523,6 +644,7 @@ export class AuthService {
       targetUserId: user.id,
       ipAddress: meta?.ip,
       userAgent: meta?.userAgent,
+      metadata: { method: payload.token ? 'TOKEN' : 'SMS_OTP' },
     });
   }
 

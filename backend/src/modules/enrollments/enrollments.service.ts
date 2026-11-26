@@ -5,6 +5,7 @@ import { CourseModel, CourseAssignmentModel } from '../courses/courses.model';
 import { StudentModel } from '../students/students.model';
 import { UserModel } from '../users/users.model';
 import { auditLogService } from '../audit-logs/audit-logs.service';
+import { smsService } from '../../services/sms.service';
 import { ApiError } from '../../utils/apiError';
 import { AuthenticatedUser } from '../../types';
 
@@ -114,6 +115,123 @@ export class EnrollmentService {
         studentId: studentDoc._id.toString(),
       },
     });
+
+    // Notify student via SMS if phone number exists
+    try {
+      const studentUser = await UserModel.findById(studentDoc.userId);
+      const phone = studentUser?.phoneNumber || studentDoc.guardianPhone || studentDoc.parentPhone;
+      if (phone) {
+        smsService.sendEnrollmentConfirmationSms({
+          recipientPhone: phone,
+          studentName: `${studentUser?.firstName || ''} ${studentUser?.lastName || ''}`.trim() || 'Student',
+          courseName: course.title,
+          deliveryMode: course.deliveryMode,
+        }).catch((err) => console.error('[Enrollment SMS Error]', err));
+      }
+    } catch (err) {
+      console.warn('[Enrollment SMS lookup warning]', err);
+    }
+
+    return newEnrollment;
+  }
+
+  /**
+   * Student Self-Enrollment for ONLINE and HYBRID courses
+   */
+  public async selfEnroll(courseId: string, actorUser: AuthenticatedUser) {
+    if (actorUser.role !== 'STUDENT') {
+      throw ApiError.forbidden('Only students can self-enroll in courses');
+    }
+
+    const course = await CourseModel.findById(courseId);
+    if (!course) {
+      throw ApiError.notFound('Course not found');
+    }
+
+    if (course.deliveryMode === 'PHYSICAL') {
+      throw ApiError.badRequest(
+        'Self-enrollment is available only for online and hybrid courses. For physical classroom attendance, please register at our center.'
+      );
+    }
+
+    if (course.status !== 'ACTIVE' || !course.isActive) {
+      throw ApiError.badRequest('This course is not currently open for enrollment');
+    }
+
+    let studentDoc = await StudentModel.findOne({ userId: actorUser.id });
+    if (!studentDoc) {
+      const user = await UserModel.findById(actorUser.id);
+      studentDoc = await StudentModel.create({
+        userId: actorUser.id,
+        studentIdNumber: user?.userCode || `STU-${Date.now()}`,
+        learningMode: course.deliveryMode === 'ONLINE' ? 'online' : 'hybrid',
+        registrationType: 'ONLINE',
+      });
+    }
+
+    const existing = await this.enrollmentRepo.findExisting(
+      course._id.toString(),
+      studentDoc._id.toString()
+    );
+
+    if (existing) {
+      if (existing.status === 'active') {
+        throw ApiError.conflict('You are already actively enrolled in this course');
+      }
+
+      existing.status = 'active';
+      existing.learningMode = course.deliveryMode === 'ONLINE' ? 'online' : 'hybrid';
+      existing.enrolledAt = new Date();
+      existing.enrolledBy = actorUser.id as any;
+      if (!existing.userId && studentDoc.userId) existing.userId = studentDoc.userId;
+      await existing.save();
+
+      const user = await UserModel.findById(actorUser.id);
+      const phone = user?.phoneNumber || studentDoc.guardianPhone || studentDoc.parentPhone;
+      if (phone) {
+        smsService.sendEnrollmentConfirmationSms({
+          recipientPhone: phone,
+          studentName: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Student',
+          courseName: course.title,
+          deliveryMode: course.deliveryMode,
+        }).catch((err) => console.error('[Self-Enroll SMS Error]', err));
+      }
+
+      return existing;
+    }
+
+    const newEnrollment = await EnrollmentModel.create({
+      courseId: course._id,
+      studentId: studentDoc._id,
+      userId: studentDoc.userId,
+      learningMode: course.deliveryMode === 'ONLINE' ? 'online' : 'hybrid',
+      status: 'active',
+      enrolledAt: new Date(),
+      enrolledBy: actorUser.id as any,
+      notes: 'Self-enrolled online course',
+    });
+
+    await auditLogService.log({
+      actorId: actorUser.id,
+      action: 'ENROLLMENT_CREATED',
+      metadata: {
+        type: 'SELF_ENROLLMENT',
+        courseId: course._id.toString(),
+        studentId: studentDoc._id.toString(),
+        deliveryMode: course.deliveryMode,
+      },
+    });
+
+    const user = await UserModel.findById(actorUser.id);
+    const phone = user?.phoneNumber || studentDoc.guardianPhone || studentDoc.parentPhone;
+    if (phone) {
+      smsService.sendEnrollmentConfirmationSms({
+        recipientPhone: phone,
+        studentName: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Student',
+        courseName: course.title,
+        deliveryMode: course.deliveryMode,
+      }).catch((err) => console.error('[Self-Enroll SMS Error]', err));
+    }
 
     return newEnrollment;
   }

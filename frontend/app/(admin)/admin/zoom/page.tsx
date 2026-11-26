@@ -148,7 +148,7 @@ export default function AdminZoomPage() {
             ) : (
               <Badge variant="destructive" className="gap-1 text-xs">
                 <XCircle className="h-3.5 w-3.5" />
-                MOCK / NOT CONFIGURED
+                NOT CONFIGURED
               </Badge>
             )}
           </div>

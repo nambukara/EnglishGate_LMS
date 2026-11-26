@@ -74,6 +74,16 @@ export const enrollmentsApi = {
   },
 
   /**
+   * Self-enroll authenticated student into an online or hybrid course
+   */
+  async selfEnroll(courseId: string): Promise<ApiResponse<any>> {
+    return fetchWithCredentials<any>('/enrollments/self-enroll', {
+      method: 'POST',
+      body: JSON.stringify({ courseId }),
+    });
+  },
+
+  /**
    * Cancel / unenroll a student (Admin & Center Manager)
    */
   async cancelEnrollment(enrollmentId: string): Promise<ApiResponse<any>> {

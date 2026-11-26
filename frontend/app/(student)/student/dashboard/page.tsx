@@ -47,10 +47,10 @@ function StudentDashboardContent() {
           paymentsApi.getPayments(),
         ]);
 
-        if (enrolledRes.status === 'fulfilled' && enrolledRes.value?.data && enrolledRes.value.data.length > 0) {
+        if (enrolledRes.status === 'fulfilled' && enrolledRes.value?.data) {
           setCourses(enrolledRes.value.data.map((item) => item.course));
-        } else if (coursesRes.status === 'fulfilled' && coursesRes.value?.data) {
-          setCourses(coursesRes.value.data);
+        } else {
+          setCourses([]);
         }
         if (meetingsRes.status === 'fulfilled' && meetingsRes.value) {
           setMeetings(meetingsRes.value);

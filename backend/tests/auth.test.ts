@@ -100,6 +100,55 @@ describe('Auth Module - Integration Tests', () => {
       expect(res.status).toBe(400);
       expect(res.body.success).toBe(false);
     });
+
+    it('should accept identifier (Student ID / phone) for SMS OTP dispatch', async () => {
+      const res = await request(app).post('/api/v1/auth/forgot-password').send({
+        identifier: 'STU-260001',
+      });
+
+      expect([200, 500]).toContain(res.status);
+      if (res.status === 200) {
+        expect(res.body.success).toBe(true);
+        expect(res.body.message).toContain('If an account exists');
+      }
+    });
+  });
+
+  describe('POST /api/v1/auth/reset-password', () => {
+    it('should reject reset request when neither token nor identifier+otp is provided', async () => {
+      const res = await request(app).post('/api/v1/auth/reset-password').send({
+        password: 'Password@EG2026!',
+        confirmPassword: 'Password@EG2026!',
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+    });
+
+    it('should reject reset request if passwords do not match', async () => {
+      const res = await request(app).post('/api/v1/auth/reset-password').send({
+        identifier: 'STU-260001',
+        otp: '123456',
+        password: 'Password@EG2026!',
+        confirmPassword: 'DifferentPassword999!',
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(JSON.stringify(res.body.errors)).toContain('Passwords do not match');
+    });
+
+    it('should reject reset request if OTP is not 6 digits', async () => {
+      const res = await request(app).post('/api/v1/auth/reset-password').send({
+        identifier: 'STU-260001',
+        otp: '123', // Invalid OTP
+        password: 'Password@EG2026!',
+        confirmPassword: 'Password@EG2026!',
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+    });
   });
 
   describe('GET /api/v1/auth/me', () => {

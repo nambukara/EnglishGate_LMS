@@ -420,7 +420,7 @@ export default function ProfessionalPublicLandingPage() {
             </div>
             <div className="p-2 border-l border-blue-800/50">
               <p className="text-3xl font-black text-white">LKR</p>
-              <p className="text-xs text-blue-200 font-medium mt-1">8th–7th Monthly Cycle</p>
+              <p className="text-xs text-blue-200 font-medium mt-1">1st–30th Monthly Cycle</p>
             </div>
           </div>
         </div>

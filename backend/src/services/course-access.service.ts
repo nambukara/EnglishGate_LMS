@@ -84,8 +84,14 @@ export class CourseAccessService {
         };
       }
 
-      // Step C: Check monthly subscription covering current billing cycle (8th-7th)
+      // Step C: Check monthly subscription covering current billing cycle (1st-30th)
       const now = new Date();
+      // EnglishGate Business Rule: Students have free access during the 1st week of each month (days 1-7)
+      const isFirstWeekGracePeriod = now.getDate() <= 7;
+      if (isFirstWeekGracePeriod) {
+        return { allowed: true, isStaff: false };
+      }
+
       const activeSubscription = await SubscriptionModel.findOne({
         userId: userObjectId,
         status: 'active',
@@ -98,7 +104,7 @@ export class CourseAccessService {
           allowed: false,
           isStaff: false,
           reason:
-            'Your monthly tuition subscription is inactive or expired. Please renew your subscription to access learning materials.',
+            'Your monthly tuition subscription is inactive or expired. Please renew your subscription to access learning materials (1st week free access has concluded).',
         };
       }
 
@@ -153,17 +159,21 @@ export class CourseAccessService {
     if (user.role === 'STUDENT') {
       if (EnrollmentModel.db.readyState !== 1) return 'ALL';
 
-      // Verify active subscription first
+      // Verify active subscription (unless within 1st week free access period)
       const now = new Date();
-      const activeSubscription = await SubscriptionModel.findOne({
-        userId: userObjectId,
-        status: 'active',
-        startDate: { $lte: now },
-        endDate: { $gte: now },
-      }).exec();
+      const isFirstWeekGracePeriod = now.getDate() <= 7;
 
-      if (!activeSubscription) {
-        return [];
+      if (!isFirstWeekGracePeriod) {
+        const activeSubscription = await SubscriptionModel.findOne({
+          userId: userObjectId,
+          status: 'active',
+          startDate: { $lte: now },
+          endDate: { $gte: now },
+        }).exec();
+
+        if (!activeSubscription) {
+          return [];
+        }
       }
 
       const studentProfile = await StudentModel.findOne({ userId: userObjectId }).exec();

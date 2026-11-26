@@ -73,12 +73,13 @@ export class AuthController {
       userAgent: req.headers['user-agent'],
     };
 
-    await authService.forgotPassword(req.body.email, meta);
+    const identifier = req.body.identifier || req.body.email;
+    const result = await authService.forgotPassword(identifier, meta);
 
     ApiResponse.success(
       res,
-      'If an account exists with this email address, password reset instructions have been sent.',
-      null
+      result.message || 'If an account exists, password reset instructions and OTP have been sent.',
+      result
     );
   });
 

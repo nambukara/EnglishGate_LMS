@@ -378,11 +378,60 @@ All backend modules and integration test suites:
 cd backend
 npm test
 ```
-**Test Results: 15 test suites passed, 83 tests passed (100% passing).**
+**Test Results: 17 test suites passed, 120 tests passed (100% passing).**
 - `tests/health.test.ts` — Health and MongoDB ping endpoints
 - `tests/auth.test.ts` — Registration, login, rate limiting, and token handling
 - `tests/rbac.test.ts` — Role authorization, phone normalizer edge cases, and password security
-- `src/modules/*/*.test.ts` — All 12 domain module test suites (Courses, Users, Teachers, Students, Center Managers, Enrollments, Subscriptions, Payments, Content, Zoom, Public, Audit Logs)
+- `src/services/sms.test.ts` — oZoneSender SMS gateway mock & production dispatch tests
+- `src/modules/*/*.test.ts` — All domain module test suites (Courses, Users, Teachers, Students, Center Managers, Enrollments, Subscriptions, Payments, Content, Attendance, Zoom, Public, Audit Logs)
+
+---
+
+## 8. Main LMS Workflow Implementation (Steps 1–8)
+
+The system supports the full 8-step operational workflow for EnglishGate Institute:
+
+### Step 1: Student Registration & User Management
+- **Public Online Registration**: Students register online (`registrationType: 'ONLINE'`) with an SMS OTP verification step (6-digit one-time PIN valid for 10 minutes).
+- **Physical Center Registration**: Center Managers and Administrators register students (`registrationType: 'PHYSICAL'`) attending physical branch classrooms.
+- **Account Status**: Full activation/deactivation management with instant RBAC-based redirects.
+
+### Step 2: Course Management
+- **Course Administration**: Administrators create and manage physical, online, and hybrid courses with descriptions, codes, duration, schedules, and tuition fees (LKR).
+- **Teacher Assignment**: Faculty teachers are assigned to courses and can view/manage only their designated courses.
+
+### Step 3: Student Enrollment & Online Self-Enrollment
+- **Physical Batches**: Center Managers and Administrators enroll students into physical courses.
+- **Online Self-Enrollment**: Students can self-enroll into open `ONLINE` and `HYBRID` courses directly via the portal (`POST /api/v1/enrollments/self-enroll`). Duplicate enrollments are strictly prohibited.
+- **SMS Confirmation**: Enrollment triggers an automated SMS notification to the student/parent.
+
+### Step 4: Monthly Subscription & Tuition Payment Management
+- **Monthly Billing Cycle**: Starts on the 1st of each month and runs through the 30th/cycle.
+- **1st Week Free Grace Access**: Enrolled students enjoy free access to courses and learning materials during the first 7 days of every month (`days 1–7`).
+- **Payment Recording**: Center Managers and Administrators record manual payments (`CASH`, `BANK_TRANSFER`, `OTHER`) with unique receipt numbers (`RCP-YYYYMM-XXXX`).
+- **Payment SMS Receipts**: Instant automated SMS receipt confirmation is dispatched upon payment verification.
+
+### Step 5: Learning Material Access
+- **Secured Content**: Faculty instructors upload lessons, documents, and PDFs.
+- **Access Rule**: Students access materials only if actively enrolled and their monthly subscription is active (or within the 1st week free access period). Private learning materials are securely served and never exposed publicly.
+
+### Step 6: Online & Physical Class Management (Zoom Integration)
+- **Live Zoom Integration**: Teachers schedule online Zoom sessions; authorized students join live classes directly.
+- **Cloud Recordings**: Published Zoom cloud recordings are accessible to authorized students.
+
+### Step 7: Attendance Management
+- **Physical Attendance**: Center Managers and Administrators mark attendance per course session with a bulk "MARK ABSENT" button for unmarked students.
+- **Online Attendance**: Zoom participant logs track student participation and duration. Students can review past attendance history.
+
+### Step 8: Notifications & Institutional Reports
+- **SMS Gateways**: Powered by oZoneSender API integration with full Sri Lankan phone normalization.
+- **Institutional Reports API** (`/api/v1/reports`):
+  - `GET /overview` — High-level metrics (total students, online vs physical, active courses, total tuition LKR, overall attendance %).
+  - `GET /registrations` — Breakdown by registration type (`ONLINE` vs `PHYSICAL`) and learning mode.
+  - `GET /enrollments` — Active enrollments grouped by course and delivery mode.
+  - `GET /payments` — Tuition revenue breakdown by payment method, status, and billing month.
+  - `GET /attendance` — Institutional and per-course attendance rates (PRESENT vs ABSENT).
+  - `GET /teachers` — Faculty roster and active course assignments.
 
 ### Type Checking & Production Build:
 ```bash

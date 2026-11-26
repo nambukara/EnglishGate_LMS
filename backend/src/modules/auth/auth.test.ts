@@ -3,6 +3,8 @@ import {
   studentRegisterSchema,
   sendRegistrationOtpSchema,
   verifyRegistrationOtpSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 } from './auth.validation';
 import { calculateAge, isUnder18 } from '../../utils/age';
 
@@ -138,6 +140,91 @@ describe('Auth Module - Service Tests', () => {
 
       const result = studentRegisterSchema.safeParse(minorWithParent);
       expect(result.success).toBe(true);
+    });
+  });
+
+  describe('SMS OTP Forgot Password & Reset Password Validation Tests', () => {
+    it('should validate forgotPasswordSchema with identifier (userCode, phone, or email)', () => {
+      // With userCode
+      const withUserCode = forgotPasswordSchema.safeParse({ identifier: 'STU-260001' });
+      expect(withUserCode.success).toBe(true);
+
+      // With phone
+      const withPhone = forgotPasswordSchema.safeParse({ identifier: '0771234567' });
+      expect(withPhone.success).toBe(true);
+
+      // With email
+      const withEmail = forgotPasswordSchema.safeParse({ identifier: 'student@example.com' });
+      expect(withEmail.success).toBe(true);
+
+      // With legacy email field
+      const withLegacyEmail = forgotPasswordSchema.safeParse({ email: 'student@example.com' });
+      expect(withLegacyEmail.success).toBe(true);
+
+      // Empty payload should fail
+      const empty = forgotPasswordSchema.safeParse({});
+      expect(empty.success).toBe(false);
+    });
+
+    it('should validate resetPasswordSchema with SMS OTP', () => {
+      const validOtpReset = resetPasswordSchema.safeParse({
+        identifier: 'STU-260001',
+        otp: '123456',
+        password: 'Password@EG2026!',
+        confirmPassword: 'Password@EG2026!',
+      });
+      expect(validOtpReset.success).toBe(true);
+    });
+
+    it('should reject resetPasswordSchema when OTP is not 6 digits', () => {
+      const invalidOtp = resetPasswordSchema.safeParse({
+        identifier: 'STU-260001',
+        otp: '1234', // Only 4 digits
+        password: 'Password@EG2026!',
+        confirmPassword: 'Password@EG2026!',
+      });
+      expect(invalidOtp.success).toBe(false);
+    });
+
+    it('should reject resetPasswordSchema when passwords do not match', () => {
+      const mismatched = resetPasswordSchema.safeParse({
+        identifier: 'STU-260001',
+        otp: '123456',
+        password: 'Password@EG2026!',
+        confirmPassword: 'DifferentPassword123!',
+      });
+      expect(mismatched.success).toBe(false);
+      if (!mismatched.success) {
+        const errorMessages = mismatched.error.issues.map((i) => i.message);
+        expect(errorMessages).toContain('Passwords do not match');
+      }
+    });
+
+    it('should reject resetPasswordSchema when password does not meet complexity rules', () => {
+      const weakPassword = resetPasswordSchema.safeParse({
+        identifier: 'STU-260001',
+        otp: '123456',
+        password: 'weak',
+        confirmPassword: 'weak',
+      });
+      expect(weakPassword.success).toBe(false);
+    });
+
+    it('should validate legacy resetPasswordSchema with security token', () => {
+      const validTokenReset = resetPasswordSchema.safeParse({
+        token: 'reset-token-sample-uuid-or-hash',
+        password: 'Password@EG2026!',
+        confirmPassword: 'Password@EG2026!',
+      });
+      expect(validTokenReset.success).toBe(true);
+    });
+
+    it('should reject resetPasswordSchema when neither token nor OTP+identifier are provided', () => {
+      const missingAuth = resetPasswordSchema.safeParse({
+        password: 'Password@EG2026!',
+        confirmPassword: 'Password@EG2026!',
+      });
+      expect(missingAuth.success).toBe(false);
     });
   });
 });

@@ -50,7 +50,6 @@ export default function StudentRegisterPage() {
   const [otpTimer, setOtpTimer] = useState(600); // 10 minutes
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resendLoading, setResendLoading] = useState(false);
-  const [devOtp, setDevOtp] = useState<string | null>(null);
   const [otpSentMessage, setOtpSentMessage] = useState<string | null>(null);
 
   const [showPassword, setShowPassword] = useState(false);
@@ -199,7 +198,6 @@ export default function StudentRegisterPage() {
       setOtp('');
       setOtpTimer(res.data?.expiresInSeconds || 600);
       setResendCooldown(60);
-      setDevOtp(res.data?.devOtp || null);
       setOtpSentMessage(res.message || 'A 6-digit verification code has been dispatched.');
     } catch (err: unknown) {
       const errorObj = err as { message?: string; errors?: Array<{ field?: string; message?: string }> };
@@ -242,7 +240,6 @@ export default function StudentRegisterPage() {
       });
       setOtpTimer(res.data?.expiresInSeconds || 600);
       setResendCooldown(60);
-      setDevOtp(res.data?.devOtp || null);
       setOtpSentMessage('A new verification code has been sent to your email and phone.');
     } catch (err: unknown) {
       const errorObj = err as { message?: string };
@@ -360,25 +357,6 @@ export default function StudentRegisterPage() {
             </div>
           </div>
         </div>
-
-        {/* Development Quick-Fill Helper */}
-        {devOtp && (
-          <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/90 p-3 text-xs text-amber-900 flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <Sparkles className="h-4 w-4 text-amber-600 shrink-0" />
-              <span>
-                <strong>Test/Dev OTP:</strong> <code className="font-mono font-bold text-amber-950 px-1.5 py-0.5 bg-amber-100 rounded">{devOtp}</code>
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOtp(devOtp)}
-              className="text-[11px] font-bold text-amber-800 underline hover:text-amber-950 cursor-pointer"
-            >
-              Autofill
-            </button>
-          </div>
-        )}
 
         <form onSubmit={handleVerifyOtpAndRegister} className="space-y-4">
           <div className="space-y-2">

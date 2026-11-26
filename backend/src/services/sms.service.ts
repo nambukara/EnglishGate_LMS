@@ -28,6 +28,28 @@ export interface RegistrationOtpSmsOptions {
   otp: string;
 }
 
+export interface PasswordResetOtpSmsOptions {
+  recipientPhone: string;
+  recipientName: string;
+  otp: string;
+}
+
+export interface EnrollmentConfirmationSmsOptions {
+  recipientPhone: string;
+  studentName: string;
+  courseName: string;
+  deliveryMode?: string;
+}
+
+export interface PaymentConfirmationSmsOptions {
+  recipientPhone: string;
+  studentName: string;
+  receiptNumber: string;
+  amountLKR: number;
+  courseName: string;
+  billingMonth?: string;
+}
+
 export interface ParentRegistrationSmsOptions {
   parentPhone: string;
   parentName: string;
@@ -258,6 +280,45 @@ export class SmsService {
 
     const message = `EnglishGate: Hello ${recipientName}, your verification OTP is ${otp}. Valid for 10 mins. Do not share this code.`;
 
+    return this.sendSms({
+      recipientPhone,
+      message,
+    });
+  }
+
+  /**
+   * Dispatches a 6-digit OTP verification SMS for password recovery.
+   */
+  public async sendPasswordResetOtpSms(options: PasswordResetOtpSmsOptions): Promise<SmsSendResult> {
+    const { recipientPhone, recipientName, otp } = options;
+
+    const message = `EnglishGate: Hello ${recipientName}, your password reset OTP is ${otp}. Valid for 10 mins. Do not share this code.`;
+
+    return this.sendSms({
+      recipientPhone,
+      message,
+    });
+  }
+
+  /**
+   * Dispatches an enrollment confirmation SMS to student/parent.
+   */
+  public async sendEnrollmentConfirmationSms(options: EnrollmentConfirmationSmsOptions): Promise<SmsSendResult> {
+    const { recipientPhone, studentName, courseName, deliveryMode = 'Course' } = options;
+    const message = `EnglishGate: Hello ${studentName}, you are successfully enrolled in ${courseName} (${deliveryMode}). Access your classes on your portal. Inquiries: 0112345678`;
+    return this.sendSms({
+      recipientPhone,
+      message,
+    });
+  }
+
+  /**
+   * Dispatches a payment confirmation SMS with receipt number to student/parent.
+   */
+  public async sendPaymentConfirmationSms(options: PaymentConfirmationSmsOptions): Promise<SmsSendResult> {
+    const { recipientPhone, studentName, receiptNumber, amountLKR, courseName, billingMonth } = options;
+    const monthText = billingMonth ? ` for ${billingMonth}` : '';
+    const message = `EnglishGate: Payment received. LKR ${amountLKR.toLocaleString()}${monthText} for ${courseName}. Receipt #${receiptNumber}. Student: ${studentName}. Thank you!`;
     return this.sendSms({
       recipientPhone,
       message,
