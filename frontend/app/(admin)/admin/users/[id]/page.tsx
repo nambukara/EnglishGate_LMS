@@ -398,7 +398,7 @@ export default function AdminUserDetailPage() {
             <CardContent className="p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-900 via-blue-950 to-indigo-950 text-white font-black text-xl shadow-md overflow-hidden shrink-0 border border-slate-200">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] via-[#3b82f6] to-[#60a5fa] text-white font-black text-xl shadow-md overflow-hidden shrink-0 border border-slate-200">
                     {user.profileImage ? (
                       <img
                         src={user.profileImage}
@@ -513,7 +513,7 @@ export default function AdminUserDetailPage() {
                   onClick={() => setActiveTab('view')}
                   className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
                     activeTab === 'view'
-                      ? 'bg-blue-900 text-white shadow-xs'
+                      ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20'
                       : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -525,7 +525,7 @@ export default function AdminUserDetailPage() {
                   onClick={() => setActiveTab('edit')}
                   className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
                     activeTab === 'edit'
-                      ? 'bg-blue-900 text-white shadow-xs'
+                      ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20'
                       : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -1217,7 +1217,7 @@ export default function AdminUserDetailPage() {
                       type="submit"
                       disabled={submitting}
                       size="sm"
-                      className="bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold gap-1.5 h-10 px-5"
+                      className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 text-xs font-bold gap-1.5 h-10 px-5"
                     >
                       <Save className="h-4 w-4" />
                       <span>{submitting ? 'Saving User...' : 'Save All Changes'}</span>

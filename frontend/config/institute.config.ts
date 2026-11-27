@@ -75,12 +75,12 @@ export interface InstituteConfig {
 
 export const instituteConfig: InstituteConfig = {
   brand: {
-    name: 'EnglishGate Institute',
+    name: 'EnglishGate',
     legalName: 'EnglishGate Educational Institute (Pvt) Ltd',
     shortName: 'EnglishGate',
     tagline: 'Premier Hybrid English Language Institute Sri Lanka',
     slogan: 'Learn Today. Build Your Future.',
-    primaryColor: '#1e3a8a', // Blue 900
+    primaryColor: '#2563eb', // Primary Blue
     secondaryColor: '#0f172a', // Slate 900
     establishedYear: 2021,
   },

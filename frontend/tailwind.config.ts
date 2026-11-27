@@ -19,10 +19,10 @@ const config: Config = {
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         primary: {
-          DEFAULT: '#0c2340', // English Gate Signature Deep Navy
-          light: '#1e3a8a',
-          dark: '#081728',
-          hover: '#132e54',
+          DEFAULT: '#2563eb', // Primary Blue (#2563EB)
+          light: '#3b82f6',
+          dark: '#1d4ed8',
+          hover: '#1d4ed8',
           foreground: '#FFFFFF',
         },
         secondary: {

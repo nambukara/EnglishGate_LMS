@@ -971,7 +971,7 @@ export function UnifiedCourseManager({
               <Button
                 size="sm"
                 onClick={handleOpenRecordPaymentModal}
-                className="h-9 gap-1.5 text-xs bg-gradient-to-r from-[#0c2340] to-[#1e3a8a] hover:from-[#102d52] hover:to-[#2563eb] text-white shadow-sm shadow-[#0c2340]/20 font-bold"
+                className="h-9 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#102d52] hover:to-[#2563eb] text-white shadow-sm shadow-[#0c2340]/20 font-bold"
               >
                 <Plus className="h-4 w-4" />
                 Record Payment
@@ -981,7 +981,7 @@ export function UnifiedCourseManager({
               <Button
                 size="sm"
                 onClick={handleOpenEnrollModal}
-                className="h-9 gap-1.5 text-xs bg-gradient-to-r from-[#0c2340] to-[#1e3a8a] hover:from-[#102d52] hover:to-[#2563eb] text-white shadow-sm shadow-[#0c2340]/20 font-bold"
+                className="h-9 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#102d52] hover:to-[#2563eb] text-white shadow-sm shadow-[#0c2340]/20 font-bold"
               >
                 <UserPlus className="h-4 w-4" />
                 Enroll Student
@@ -1005,7 +1005,7 @@ export function UnifiedCourseManager({
           {/* COURSE HERO BANNER & STATUS SUMMARY                       */}
           {/* ========================================================= */}
           {course && (
-            <Card className="border-slate-200 shadow-md bg-gradient-to-r from-[#0c2340] via-[#102d52] to-[#1e3a8a] text-white overflow-hidden">
+            <Card className="border-slate-200 shadow-md bg-gradient-to-r from-[#2563eb] via-[#3b82f6] to-[#60a5fa] text-white overflow-hidden">
               <CardContent className="p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
                 <div className="flex items-start sm:items-center gap-4">
                   <div className="h-16 w-24 rounded-lg bg-white/10 overflow-hidden shrink-0 border border-white/20 flex items-center justify-center">
@@ -1108,7 +1108,7 @@ export function UnifiedCourseManager({
               onClick={() => handleTabChange('overview')}
               className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
                 activeTab === 'overview'
-                  ? 'border-[#0c2340] text-[#0c2340] bg-blue-50/60'
+                  ? 'border-[#2563eb] text-[#2563eb] bg-blue-50/60'
                   : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -1150,7 +1150,7 @@ export function UnifiedCourseManager({
               onClick={() => handleTabChange('payments')}
               className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
                 activeTab === 'payments'
-                  ? 'border-[#0c2340] text-[#0c2340] bg-blue-50/60'
+                  ? 'border-[#2563eb] text-[#2563eb] bg-blue-50/60'
                   : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -1202,7 +1202,7 @@ export function UnifiedCourseManager({
                         size="sm"
                         variant="outline"
                         onClick={() => setIsEditModalOpen(true)}
-                        className="h-8 gap-1.5 text-xs text-blue-900 border-blue-200 hover:bg-blue-50"
+                        className="h-8 gap-1.5 text-xs text-[#2563eb] border-blue-200 hover:bg-blue-50"
                       >
                         <Edit className="h-3.5 w-3.5" />
                         Edit Course Details
@@ -1239,7 +1239,7 @@ export function UnifiedCourseManager({
                         <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
                           Class Days (Schedule)
                         </span>
-                        <span className="text-xs font-semibold text-blue-900 mt-0.5 flex items-center gap-1.5">
+                        <span className="text-xs font-semibold text-[#2563eb] mt-0.5 flex items-center gap-1.5">
                           <Calendar className="h-3.5 w-3.5 text-blue-800 shrink-0" />
                           <span>{course.classDate || 'Not specified'}</span>
                         </span>
@@ -1248,7 +1248,7 @@ export function UnifiedCourseManager({
                         <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
                           Class Time (Session)
                         </span>
-                        <span className="text-xs font-semibold text-blue-900 mt-0.5 flex items-center gap-1.5">
+                        <span className="text-xs font-semibold text-[#2563eb] mt-0.5 flex items-center gap-1.5">
                           <Clock className="h-3.5 w-3.5 text-blue-800 shrink-0" />
                           <span>{course.classTime || 'Not specified'}</span>
                         </span>
@@ -1297,7 +1297,7 @@ export function UnifiedCourseManager({
                           <button
                             type="button"
                             onClick={() => setIsEditModalOpen(true)}
-                            className="text-[11px] font-semibold text-blue-900 hover:underline flex items-center gap-1 cursor-pointer"
+                            className="text-[11px] font-semibold text-[#2563eb] hover:underline flex items-center gap-1 cursor-pointer"
                           >
                             <Edit className="h-3 w-3" />
                             Edit Deliverables
@@ -1321,7 +1321,7 @@ export function UnifiedCourseManager({
                             <button
                               type="button"
                               onClick={() => setIsEditModalOpen(true)}
-                              className="ml-1 text-blue-900 font-semibold hover:underline cursor-pointer"
+                              className="ml-1 text-[#2563eb] font-semibold hover:underline cursor-pointer"
                             >
                               Add items now
                             </button>
@@ -1358,7 +1358,7 @@ export function UnifiedCourseManager({
                           onClick={() => handleTabChange('payments')}
                           className="flex items-center gap-3 p-3 rounded-lg border border-blue-100 bg-blue-50/50 hover:bg-blue-50 text-left transition-colors"
                         >
-                          <CreditCard className="h-5 w-5 text-blue-900 shrink-0" />
+                          <CreditCard className="h-5 w-5 text-[#2563eb] shrink-0" />
                           <div>
                             <p className="text-xs font-bold text-blue-950">Tuition Payments</p>
                             <p className="text-[10px] text-blue-600">Fee collection & Receipts</p>
@@ -1439,7 +1439,7 @@ export function UnifiedCourseManager({
                       <Button
                         size="sm"
                         onClick={handleOpenAssignModal}
-                        className="h-8 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                        className="h-8 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                       >
                         <UserPlus className="h-3.5 w-3.5" />
                         Assign Teacher
@@ -1579,7 +1579,7 @@ export function UnifiedCourseManager({
                     onClick={() => setAttendanceViewMode('roster')}
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                       attendanceViewMode === 'roster'
-                        ? 'bg-blue-900 text-white shadow-xs'
+                        ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-xs'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
@@ -1595,7 +1595,7 @@ export function UnifiedCourseManager({
                     }}
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                       attendanceViewMode === 'history'
-                        ? 'bg-blue-900 text-white shadow-xs'
+                        ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-xs'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
@@ -1692,7 +1692,7 @@ export function UnifiedCourseManager({
                                 setAttendanceDate(h.date);
                                 setAttendanceViewMode('roster');
                               }}
-                              className="text-xs gap-1.5 shrink-0 bg-blue-900 hover:bg-blue-800 text-white font-semibold"
+                              className="text-xs gap-1.5 shrink-0 bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 font-semibold"
                             >
                               <span>View Past Sheet</span>
                               <ArrowRight className="h-3 w-3" />
@@ -1911,7 +1911,7 @@ export function UnifiedCourseManager({
                             return (
                               <TableRow key={s.studentId} className="hover:bg-slate-50/75">
                                 <TableCell>
-                                  <div className="h-8 w-8 rounded-full bg-blue-900 text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
+                                  <div className="h-8 w-8 rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
                                     {s.profileImage ? (
                                       <img
                                         src={s.profileImage}
@@ -1923,7 +1923,7 @@ export function UnifiedCourseManager({
                                     )}
                                   </div>
                                 </TableCell>
-                                <TableCell className="font-mono text-xs font-bold text-blue-900">
+                                <TableCell className="font-mono text-xs font-bold text-[#2563eb]">
                                   {s.userCode || s.isidNumber || 'STU'}
                                 </TableCell>
                                 <TableCell>
@@ -2045,7 +2045,7 @@ export function UnifiedCourseManager({
                         {course?.feeLKR ? formatLKR(course.feeLKR) : 'Free / Included'}
                       </span>
                     </div>
-                    <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center">
+                    <div className="h-10 w-10 rounded-xl bg-blue-50 text-[#2563eb] flex items-center justify-center">
                       <DollarSign className="h-5 w-5" />
                     </div>
                   </div>
@@ -2144,7 +2144,7 @@ export function UnifiedCourseManager({
                     <Button
                       size="sm"
                       onClick={handleOpenRecordPaymentModal}
-                      className="h-8 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                      className="h-8 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Record Payment
@@ -2168,7 +2168,7 @@ export function UnifiedCourseManager({
                       <Button
                         size="sm"
                         onClick={handleOpenRecordPaymentModal}
-                        className="mt-3 h-8 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                        className="mt-3 h-8 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         Record Tuition Payment
@@ -2203,7 +2203,7 @@ export function UnifiedCourseManager({
                                 </TableCell>
                                 <TableCell>
                                   <div className="flex items-center gap-2">
-                                    <div className="h-7 w-7 rounded-full bg-blue-900 text-white flex items-center justify-center text-[10px] font-bold overflow-hidden shrink-0">
+                                    <div className="h-7 w-7 rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white flex items-center justify-center text-[10px] font-bold overflow-hidden shrink-0">
                                       {sUser?.profileImage ? (
                                         <img
                                           src={sUser.profileImage}
@@ -2247,7 +2247,7 @@ export function UnifiedCourseManager({
                                       <button
                                         type="button"
                                         onClick={() => setPreviewSlipPayment(p)}
-                                        className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 hover:text-blue-900 hover:underline"
+                                        className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 hover:text-[#2563eb] hover:underline"
                                         title="View Bank Deposit Slip"
                                       >
                                         <FileText className="h-3 w-3" />
@@ -2290,7 +2290,7 @@ export function UnifiedCourseManager({
                                       size="sm"
                                       variant="ghost"
                                       onClick={() => setSelectedReceiptPayment(p)}
-                                      className="h-7 text-xs text-blue-900 hover:bg-blue-50"
+                                      className="h-7 text-xs text-[#2563eb] hover:bg-blue-50"
                                     >
                                       <Receipt className="h-3.5 w-3.5 mr-1" />
                                       Receipt
@@ -2337,7 +2337,7 @@ export function UnifiedCourseManager({
                   <Button
                     size="sm"
                     onClick={handleOpenEnrollModal}
-                    className="h-8 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                    className="h-8 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                   >
                     <UserPlus className="h-3.5 w-3.5" />
                     Enroll Student
@@ -2387,7 +2387,7 @@ export function UnifiedCourseManager({
                           return (
                             <TableRow key={item.enrollmentId} className="hover:bg-slate-50/75">
                               <TableCell>
-                                <div className="h-8 w-8 rounded-full bg-blue-900 text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
+                                <div className="h-8 w-8 rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
                                   {s?.profileImage ? (
                                     <img
                                       src={s.profileImage}
@@ -2399,7 +2399,7 @@ export function UnifiedCourseManager({
                                   )}
                                 </div>
                               </TableCell>
-                              <TableCell className="font-mono text-xs font-bold text-blue-900">
+                              <TableCell className="font-mono text-xs font-bold text-[#2563eb]">
                                 {code}
                               </TableCell>
                               <TableCell className="font-semibold text-xs text-slate-900">
@@ -2532,7 +2532,7 @@ export function UnifiedCourseManager({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-blue-50/50 border border-blue-100">
                     <div className="space-y-1">
                       <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-blue-900" />
+                        <Calendar className="h-3.5 w-3.5 text-[#2563eb]" />
                         <span>Class Days (Schedule)</span>
                       </label>
                       <Input
@@ -2571,7 +2571,7 @@ export function UnifiedCourseManager({
                             }}
                             className={`px-1.5 py-0.5 rounded text-[10px] font-medium border ${
                               (editForm.classDate || '').includes(d)
-                                ? 'bg-blue-900 text-white border-blue-900'
+                                ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white border-[#2563eb]'
                                 : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                             }`}
                           >
@@ -2583,7 +2583,7 @@ export function UnifiedCourseManager({
 
                     <div className="space-y-1">
                       <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                        <Clock className="h-3.5 w-3.5 text-blue-900" />
+                        <Clock className="h-3.5 w-3.5 text-[#2563eb]" />
                         <span>Class Time</span>
                       </label>
                       <Input
@@ -2606,7 +2606,7 @@ export function UnifiedCourseManager({
                               }
                               className={`px-1.5 py-0.5 rounded text-[10px] font-medium border ${
                                 editForm.classTime === t
-                                  ? 'bg-blue-900 text-white border-blue-900'
+                                  ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white border-[#2563eb]'
                                   : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                               }`}
                             >
@@ -2648,7 +2648,7 @@ export function UnifiedCourseManager({
                         variant="outline"
                         size="sm"
                         onClick={handleAddIncludedItemEdit}
-                        className="text-xs h-7.5 text-blue-900 border-blue-200 hover:bg-blue-50 font-semibold gap-1 shrink-0"
+                        className="text-xs h-7.5 text-[#2563eb] border-blue-200 hover:bg-blue-50 font-semibold gap-1 shrink-0"
                       >
                         <Plus className="h-3 w-3" />
                         Add Item
@@ -2705,7 +2705,7 @@ export function UnifiedCourseManager({
                     <Button
                       type="submit"
                       disabled={editLoading}
-                      className="h-9 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                      className="h-9 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                     >
                       {editLoading ? 'Saving...' : 'Save Changes'}
                     </Button>
@@ -2788,7 +2788,7 @@ export function UnifiedCourseManager({
                     <Button
                       type="submit"
                       disabled={assignLoading || !selectedTeacherId}
-                      className="h-9 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                      className="h-9 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                     >
                       {assignLoading ? 'Assigning...' : 'Assign Teacher'}
                     </Button>
@@ -2847,7 +2847,7 @@ export function UnifiedCourseManager({
               <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-900 flex items-center justify-center">
+                    <div className="h-8 w-8 rounded-lg bg-blue-50 text-[#2563eb] flex items-center justify-center">
                       <UserPlus className="h-4 w-4" />
                     </div>
                     <div>
@@ -2950,7 +2950,7 @@ export function UnifiedCourseManager({
                     <Button
                       type="submit"
                       disabled={enrollLoading || !selectedStudentId}
-                      className="h-9 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                      className="h-9 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                     >
                       {enrollLoading ? 'Enrolling...' : 'Confirm Enrollment'}
                     </Button>
@@ -3086,7 +3086,7 @@ export function UnifiedCourseManager({
                   {recordPaymentMethod === 'bank_transfer' && (
                     <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3 space-y-2">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-semibold text-blue-900 flex items-center gap-1.5">
+                        <label className="text-xs font-semibold text-[#2563eb] flex items-center gap-1.5">
                           <FileText className="h-4 w-4 text-blue-700" />
                           <span>Bank Deposit Slip (Photo or PDF)</span>
                         </label>
@@ -3114,7 +3114,7 @@ export function UnifiedCourseManager({
                           variant="outline"
                           size="sm"
                           onClick={() => slipFileInputRef.current?.click()}
-                          className="text-xs h-8 gap-1.5 bg-white border-blue-200 text-blue-900 font-semibold"
+                          className="text-xs h-8 gap-1.5 bg-white border-blue-200 text-[#2563eb] font-semibold"
                         >
                           <Upload className="h-3.5 w-3.5" />
                           <span>{recordPaymentSlipUrl ? 'Change Slip' : 'Upload Slip'}</span>
@@ -3187,7 +3187,7 @@ export function UnifiedCourseManager({
                     <Button
                       type="submit"
                       disabled={recordPaymentLoading || !recordPaymentStudentId}
-                      className="h-9 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                      className="h-9 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                     >
                       {recordPaymentLoading ? 'Recording...' : 'Record Payment & Issue Receipt'}
                     </Button>
@@ -3205,7 +3205,7 @@ export function UnifiedCourseManager({
               <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-900 flex items-center justify-center">
+                    <div className="h-8 w-8 rounded-lg bg-blue-50 text-[#2563eb] flex items-center justify-center">
                       <Receipt className="h-4 w-4" />
                     </div>
                     <div>
@@ -3297,7 +3297,7 @@ export function UnifiedCourseManager({
 
                   {selectedReceiptPayment.slipUrl && (
                     <div className="rounded-lg bg-blue-50/70 p-2.5 text-xs border border-blue-200/70 flex items-center justify-between">
-                      <span className="font-semibold text-blue-900 flex items-center gap-1.5">
+                      <span className="font-semibold text-[#2563eb] flex items-center gap-1.5">
                         <FileText className="h-4 w-4" />
                         Bank Deposit Slip Attached
                       </span>
@@ -3305,7 +3305,7 @@ export function UnifiedCourseManager({
                         size="sm"
                         variant="outline"
                         onClick={() => setPreviewSlipPayment(selectedReceiptPayment)}
-                        className="h-7 px-2.5 text-[11px] bg-white text-blue-900 border-blue-200 font-semibold"
+                        className="h-7 px-2.5 text-[11px] bg-white text-[#2563eb] border-blue-200 font-semibold"
                       >
                         View Slip
                       </Button>
@@ -3334,7 +3334,7 @@ export function UnifiedCourseManager({
                   <Button
                     type="button"
                     onClick={() => window.print()}
-                    className="h-9 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                    className="h-9 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                   >
                     <Printer className="h-3.5 w-3.5 mr-1.5" />
                     Print Receipt
@@ -3352,7 +3352,7 @@ export function UnifiedCourseManager({
               <div className="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-8">
                 <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-[#0c2340]">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-[#2563eb]">
                       <FileText className="h-5 w-5" />
                     </div>
                     <div>

@@ -26,7 +26,7 @@ export function LoadingIndicator({
 
   const content = (
     <div className={cn('flex flex-col items-center justify-center gap-3 p-6 text-slate-500', className)}>
-      <Loader2 className={cn('animate-spin text-blue-900', sizeMap[size])} />
+      <Loader2 className={cn('animate-spin text-[#2563eb]', sizeMap[size])} />
       {displayLabel && <p className="text-sm font-medium text-slate-600">{displayLabel}</p>}
     </div>
   );

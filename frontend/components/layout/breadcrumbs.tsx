@@ -27,7 +27,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
                   {item.label}
                 </span>
               ) : (
-                <Link href={item.href} className="hover:text-slate-800 transition-colors">
+                <Link href={item.href} className="hover:text-[#2563eb] transition-colors">
                   {item.label}
                 </Link>
               )}

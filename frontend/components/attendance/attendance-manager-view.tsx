@@ -656,7 +656,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                 {/* Course Selection */}
                 <div className="md:col-span-5 space-y-1.5">
                   <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <BookOpen className="h-3.5 w-3.5 text-blue-900" />
+                    <BookOpen className="h-3.5 w-3.5 text-[#2563eb]" />
                     Select Course *
                   </label>
                   {loadingCourses ? (
@@ -669,7 +669,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                     <select
                       value={selectedCourseId}
                       onChange={(e) => setSelectedCourseId(e.target.value)}
-                      className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-900 shadow-xs"
+                      className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#2563eb] shadow-xs"
                     >
                       {courses.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -684,7 +684,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                 <div className="md:col-span-3 space-y-1.5">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                      <Calendar className="h-3.5 w-3.5 text-blue-900" />
+                      <Calendar className="h-3.5 w-3.5 text-[#2563eb]" />
                       Session Date
                     </label>
                     <button
@@ -692,7 +692,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                       onClick={() =>
                         setSelectedDate(todayStr)
                       }
-                      className="text-[10px] font-bold text-blue-900 hover:underline"
+                      className="text-[10px] font-bold text-[#2563eb] hover:underline"
                     >
                       Today
                     </button>
@@ -730,9 +730,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                       type="button"
                       onClick={() => setSessionType('PHYSICAL')}
                       className={`h-10 px-3 rounded-md text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
-                        sessionType === 'PHYSICAL'
-                          ? 'bg-blue-900 text-white border-blue-900 shadow-xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        sessionType === 'PHYSICAL' ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20' : 'bg-white text-slate-700 border-blue-200/80 hover:bg-blue-50/50'
                       }`}
                     >
                       <span>Classroom (Physical)</span>
@@ -742,9 +740,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                       type="button"
                       onClick={() => setSessionType('ONLINE')}
                       className={`h-10 px-3 rounded-md text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
-                        sessionType === 'ONLINE'
-                          ? 'bg-blue-900 text-white border-blue-900 shadow-xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        sessionType === 'ONLINE' ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20' : 'bg-white text-slate-700 border-blue-200/80 hover:bg-blue-50/50'
                       }`}
                     >
                       <span>Zoom (Online)</span>
@@ -826,10 +822,8 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
           <div className="flex overflow-x-auto border-b border-slate-200/90 gap-2 pb-px max-w-full">
             <button
               onClick={() => setActiveTab('sheet')}
-              className={`shrink-0 px-4 py-2.5 text-xs font-bold rounded-t-lg transition-all flex items-center gap-2 border-b-2 ${
-                activeTab === 'sheet'
-                  ? 'border-blue-900 text-blue-900 bg-white'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              className={`shrink-0 px-5 py-2.5 text-xs font-bold rounded-full transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === 'sheet' ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20' : 'bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/50'
               }`}
             >
               <ClipboardCheck className="h-4 w-4" />
@@ -841,10 +835,8 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                 setActiveTab('scanner');
                 setTimeout(() => scanInputRef.current?.focus(), 150);
               }}
-              className={`shrink-0 px-4 py-2.5 text-xs font-bold rounded-t-lg transition-all flex items-center gap-2 border-b-2 ${
-                activeTab === 'scanner'
-                  ? 'border-blue-900 text-blue-900 bg-white'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              className={`shrink-0 px-5 py-2.5 text-xs font-bold rounded-full transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === 'scanner' ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20' : 'bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/50'
               }`}
             >
               <ScanLine className="h-4 w-4" />
@@ -857,10 +849,8 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
             {isManagerOrAdmin && (
               <button
                 onClick={() => setActiveTab('history')}
-                className={`shrink-0 px-4 py-2.5 text-xs font-bold rounded-t-lg transition-all flex items-center gap-2 border-b-2 ${
-                  activeTab === 'history'
-                    ? 'border-blue-900 text-blue-900 bg-white'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                className={`shrink-0 px-5 py-2.5 text-xs font-bold rounded-full transition-all flex items-center gap-2 cursor-pointer ${
+                  activeTab === 'history' ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20' : 'bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/50'
                 }`}
               >
                 <History className="h-4 w-4 text-indigo-700" />
@@ -1179,7 +1169,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                 <Card className="border-slate-200 bg-white shadow-xs">
                   <CardHeader className="pb-3 border-b border-slate-100">
                     <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900">
-                      <ScanLine className="h-5 w-5 text-blue-900" />
+                      <ScanLine className="h-5 w-5 text-[#2563eb]" />
                       Rapid QR Code & Barcode Scanner
                     </CardTitle>
                     <CardDescription className="text-xs">
@@ -1193,7 +1183,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                       <div className="space-y-2">
                         <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
                           <span>Scan Target or Enter Student Identifier *</span>
-                          <span className="text-[10px] text-blue-900 font-semibold">
+                          <span className="text-[10px] text-[#2563eb] font-semibold">
                             Supports User Code (e.g. STU-260001), ISID Number, or Student Code
                           </span>
                         </label>

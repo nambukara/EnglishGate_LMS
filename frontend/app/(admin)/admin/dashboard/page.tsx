@@ -91,7 +91,7 @@ function AdminDashboardContent() {
         : 'Registered in database',
       icon: GraduationCap,
       badge: `${reportData?.students?.total ?? studentCount} Total`,
-      gradient: 'from-blue-600 to-indigo-600',
+      gradient: 'from-[#2563eb] to-[#3b82f6]',
     },
     {
       title: 'Academic Faculty',
@@ -109,7 +109,7 @@ function AdminDashboardContent() {
       subtitle: `${courseStats?.totalAssignments || 0} Faculty assignments`,
       icon: Building,
       badge: 'Database Catalog',
-      gradient: 'from-purple-600 to-indigo-600',
+      gradient: 'from-[#2563eb] to-[#3b82f6]',
     },
     {
       title: 'Tuition Collected',
@@ -130,32 +130,32 @@ function AdminDashboardContent() {
       action={
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/admin/zoom">
-            <Button size="sm" className="bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5 shadow-sm">
+            <button className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold rounded-full px-5 h-9.5 shadow-md shadow-blue-500/20 hover:scale-[1.01] active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer">
               <Video className="h-3.5 w-3.5" />
-              Zoom Integration
-            </Button>
+              <span>Zoom Integration</span>
+            </button>
           </Link>
           <Link href="/admin/courses/create">
-            <Button variant="outline" size="sm" className="text-xs gap-1.5">
-              <BookOpen className="h-3.5 w-3.5" />
-              New Course
-            </Button>
+            <button className="text-xs font-bold text-slate-700 border border-blue-200/80 bg-white hover:bg-blue-50/50 rounded-full px-4 h-9.5 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs">
+              <BookOpen className="h-3.5 w-3.5 text-[#2563eb]" />
+              <span>New Course</span>
+            </button>
           </Link>
           <Link href="/admin/users/create">
-            <Button variant="outline" size="sm" className="text-xs gap-1.5">
-              <UserPlus className="h-3.5 w-3.5" />
-              Add User
-            </Button>
+            <button className="text-xs font-bold text-slate-700 border border-blue-200/80 bg-white hover:bg-blue-50/50 rounded-full px-4 h-9.5 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs">
+              <UserPlus className="h-3.5 w-3.5 text-[#2563eb]" />
+              <span>Add User</span>
+            </button>
           </Link>
         </div>
       }
     >
       {/* Infrastructure & Zoom Diagnostics Card */}
-      <Card className="border-slate-200/90 bg-gradient-to-r from-blue-50/50 via-white to-indigo-50/30 shadow-xs">
+      <Card className="rounded-[2rem] border border-blue-100/70 bg-gradient-to-r from-blue-50/40 via-white to-blue-50/20 shadow-sm shadow-blue-500/5">
         <CardContent className="p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-900 to-indigo-950 text-white shadow-sm">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20">
                 <Server className="h-5 w-5" />
               </div>
               <div>
@@ -222,17 +222,17 @@ function AdminDashboardContent() {
       </div>
 
       {/* Recent User Directory Table */}
-      <Card className="shadow-xs border-slate-200/90">
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <Card className="rounded-[2rem] border border-blue-100/70 bg-white shadow-sm shadow-blue-500/5">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
-            <CardTitle className="text-base font-bold">User Accounts & Registrations</CardTitle>
-            <CardDescription>Real-time view of student, faculty teacher, and manager accounts</CardDescription>
+            <CardTitle className="text-base font-bold text-slate-900">User Accounts & Registrations</CardTitle>
+            <CardDescription className="text-xs text-slate-500">Real-time view of student, faculty teacher, and manager accounts</CardDescription>
           </div>
           <Link href="/admin/users">
-            <Button variant="outline" size="sm" className="text-xs gap-1.5">
+            <button className="text-xs font-bold text-[#2563eb] border border-blue-200 bg-blue-50/50 hover:bg-blue-100/60 rounded-full px-4 h-8.5 transition-all flex items-center gap-1.5 cursor-pointer">
               <span>View Full Directory</span>
-              <ArrowRight className="h-3 w-3" />
-            </Button>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
           </Link>
         </CardHeader>
         <CardContent className="p-0">

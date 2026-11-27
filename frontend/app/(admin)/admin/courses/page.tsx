@@ -137,7 +137,7 @@ export default function AdminCoursesPage() {
         ]}
         action={
           <Link href="/admin/courses/create">
-            <Button className="flex items-center gap-2 bg-blue-900 hover:bg-blue-800 text-white">
+            <Button className="flex items-center gap-2 bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20">
               <Plus className="h-4 w-4" />
               Create New Course
             </Button>
@@ -324,7 +324,7 @@ export default function AdminCoursesPage() {
                   </p>
                   <div className="mt-4">
                     <Link href="/admin/courses/create">
-                      <Button className="bg-blue-900 hover:bg-blue-800 text-white text-xs">
+                      <Button className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 text-xs">
                         <Plus className="mr-1.5 h-3.5 w-3.5" />
                         Create Course
                       </Button>

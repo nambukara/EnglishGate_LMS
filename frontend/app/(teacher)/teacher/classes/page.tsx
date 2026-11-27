@@ -230,7 +230,7 @@ export default function TeacherClassesPage() {
             <Button
               size="sm"
               onClick={() => setIsScheduleModalOpen(true)}
-              className="bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5"
+              className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 text-xs gap-1.5"
             >
               <Plus className="h-4 w-4" />
               Schedule Online Class
@@ -260,13 +260,13 @@ export default function TeacherClassesPage() {
 
       {/* Controls & Tabs */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2 border-b border-slate-200 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <button
             onClick={() => setActiveTab('upcoming')}
-            className={`pb-2.5 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+            className={`px-5 py-2.5 text-xs font-bold rounded-full transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === 'upcoming'
-                ? 'border-blue-900 text-blue-900'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
+                ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20'
+                : 'bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/50'
             }`}
           >
             <Calendar className="h-4 w-4" />
@@ -274,10 +274,10 @@ export default function TeacherClassesPage() {
           </button>
           <button
             onClick={() => setActiveTab('past')}
-            className={`pb-2.5 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+            className={`px-5 py-2.5 text-xs font-bold rounded-full transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === 'past'
-                ? 'border-blue-900 text-blue-900'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
+                ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20'
+                : 'bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/50'
             }`}
           >
             <Clock className="h-4 w-4" />
@@ -285,10 +285,10 @@ export default function TeacherClassesPage() {
           </button>
           <button
             onClick={() => setActiveTab('recordings')}
-            className={`pb-2.5 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+            className={`px-5 py-2.5 text-xs font-bold rounded-full transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === 'recordings'
-                ? 'border-blue-900 text-blue-900'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
+                ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20'
+                : 'bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/50'
             }`}
           >
             <Play className="h-4 w-4" />
@@ -322,7 +322,7 @@ export default function TeacherClassesPage() {
                 <Button
                   size="sm"
                   onClick={() => setIsScheduleModalOpen(true)}
-                  className="mt-4 bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5"
+                  className="mt-4 bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 text-xs gap-1.5"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Schedule Class
@@ -407,7 +407,7 @@ export default function TeacherClassesPage() {
                             href={m.startUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-900 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800 transition-colors shadow-sm"
+                            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#2563eb] to-[#3b82f6] px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800 transition-colors shadow-sm"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
                             Start Class as Host
@@ -581,7 +581,7 @@ export default function TeacherClassesPage() {
                           size="sm"
                           onClick={() => handleTogglePublish(r)}
                           className={`flex-1 text-xs gap-1.5 h-8 ${
-                            !r.published ? 'bg-blue-900 hover:bg-blue-800 text-white' : ''
+                            !r.published ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20' : ''
                           }`}
                         >
                           {r.published ? (
@@ -776,7 +776,7 @@ export default function TeacherClassesPage() {
                   type="submit"
                   size="sm"
                   disabled={isSubmitting}
-                  className="bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5"
+                  className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 text-xs gap-1.5"
                 >
                   {isSubmitting ? (
                     <>

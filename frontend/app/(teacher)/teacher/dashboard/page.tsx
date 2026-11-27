@@ -131,14 +131,14 @@ function TeacherDashboardContent() {
       action={
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/teacher/attendance">
-            <button className="bg-gradient-to-r from-[#5f68eb] to-[#7c84f6] text-white text-xs font-bold rounded-full px-4.5 h-9.5 shadow-md shadow-indigo-500/20 hover:shadow-indigo-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer">
+            <button className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold rounded-full px-4.5 h-9.5 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer">
               <ClipboardCheck className="h-3.5 w-3.5" />
               <span>Mark Attendance</span>
             </button>
           </Link>
           <Link href="/teacher/classes">
             <button className="text-xs font-bold text-slate-700 border border-indigo-200/80 bg-white hover:bg-indigo-50/50 rounded-full px-4 h-9.5 transition-all flex items-center gap-1.5 cursor-pointer">
-              <Video className="h-3.5 w-3.5 text-[#5c65e8]" />
+              <Video className="h-3.5 w-3.5 text-[#2563eb]" />
               <span>Zoom Classes</span>
             </button>
           </Link>
@@ -147,7 +147,7 @@ function TeacherDashboardContent() {
     >
       {/* Teacher Live Studio Banner */}
       {nextMeeting ? (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#5f68eb] via-[#717af4] to-[#7f88f8] p-6 rounded-3xl text-white shadow-xl shadow-indigo-500/15">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#2563eb] via-[#3b82f6] to-[#60a5fa] p-6 rounded-3xl text-white shadow-xl shadow-blue-500/15">
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
@@ -176,7 +176,7 @@ function TeacherDashboardContent() {
 
             <div className="flex items-center gap-2">
               <Link href="/teacher/classes">
-                <Button size="md" className="bg-white text-[#5c65e8] hover:bg-indigo-50 font-black text-xs gap-1.5 rounded-full px-5 h-10 shadow-lg shadow-indigo-950/20 hover:scale-105 active:scale-95 transition-all">
+                <Button size="md" className="bg-white text-[#2563eb] hover:bg-indigo-50 font-black text-xs gap-1.5 rounded-full px-5 h-10 shadow-lg shadow-blue-950/20 hover:scale-105 active:scale-95 transition-all">
                   <ExternalLink className="h-4 w-4 text-blue-900" />
                   Launch Host Zoom
                 </Button>
@@ -198,7 +198,7 @@ function TeacherDashboardContent() {
             </div>
           </div>
           <Link href="/teacher/classes">
-            <Button size="sm" className="bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1">
+            <Button size="sm" className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 text-xs gap-1">
               <PlusCircle className="h-3.5 w-3.5" />
               Schedule Online Class
             </Button>
@@ -302,7 +302,7 @@ function TeacherDashboardContent() {
                       </Button>
                     </Link>
                     <Link href={`/teacher/attendance?courseId=${c.id}`}>
-                      <Button size="sm" className="w-full text-[11px] h-7 gap-1 bg-blue-900 hover:bg-blue-800 text-white">
+                      <Button size="sm" className="w-full text-[11px] h-7 gap-1 bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20">
                         <ClipboardCheck className="h-3 w-3" />
                         Attendance
                       </Button>

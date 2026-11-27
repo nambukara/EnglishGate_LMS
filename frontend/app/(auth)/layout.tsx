@@ -7,7 +7,7 @@ import { instituteConfig } from '@/config/institute.config';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-[#f8f6fc] via-[#f2f4fc] to-[#eaf0f9] flex flex-col justify-between py-8 sm:py-12 px-4 sm:px-6 lg:px-8 font-sans overflow-x-clip selection:bg-[#5c65e8] selection:text-white">
+    <div className="relative min-h-screen bg-gradient-to-br from-[#f8f6fc] via-[#f2f4fc] to-[#eaf0f9] flex flex-col justify-between py-8 sm:py-12 px-4 sm:px-6 lg:px-8 font-sans overflow-x-clip selection:bg-[#2563eb] selection:text-white">
       {/* Floating 3D Pastel Shapes (Matching Landing Page Hero & Catalog) */}
       {/* 1. Mint 3D Rotated Diamond */}
       <div className="absolute top-10 left-[8%] hidden md:block w-14 h-14 bg-gradient-to-br from-emerald-200 to-teal-300 rounded-2xl rotate-45 shadow-lg shadow-teal-500/15 opacity-75 pointer-events-none" />
@@ -23,14 +23,14 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="relative z-10 mx-auto w-full max-w-xl flex items-center justify-between pb-6">
         {/* Brand Logo & Name */}
         <Link href="/" className="inline-flex items-center gap-3 group">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white p-1 border border-indigo-100 shadow-sm shadow-indigo-500/10 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white p-1 border border-indigo-100 shadow-sm shadow-blue-500/10 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
             <img src="/images/logo.png" alt="EnglishGate Logo" className="h-full w-full object-contain" />
           </div>
           <div className="text-left">
             <span className="text-lg sm:text-xl font-black tracking-tight text-slate-900 block leading-tight font-sans">
               {instituteConfig.brand.name}
             </span>
-            <span className="block text-[10px] font-bold tracking-wider uppercase text-[#5c65e8]">
+            <span className="block text-[10px] font-bold tracking-wider uppercase text-[#2563eb]">
               Institute Sri Lanka
             </span>
           </div>
@@ -39,7 +39,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         {/* Back to Home Pill */}
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/90 hover:bg-white border border-indigo-200/80 hover:border-[#5c65e8] text-xs font-semibold text-slate-700 hover:text-[#5c65e8] shadow-xs hover:shadow transition-all"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/90 hover:bg-white border border-indigo-200/80 hover:border-[#2563eb] text-xs font-semibold text-slate-700 hover:text-[#2563eb] shadow-xs hover:shadow transition-all"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span className="hidden xs:inline">Back to Home</span>
@@ -57,15 +57,15 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       {/* Bottom Footer Navigation */}
       <div className="relative z-10 mx-auto w-full max-w-xl pt-6 flex flex-wrap items-center justify-between text-xs text-slate-500 gap-3 border-t border-indigo-100/60 mt-4">
         <div className="flex items-center gap-3">
-          <Link href="/courses" className="hover:text-[#5c65e8] font-medium transition-colors">
+          <Link href="/courses" className="hover:text-[#2563eb] font-medium transition-colors">
             Explore Courses
           </Link>
           <span>•</span>
-          <Link href="/privacy" className="hover:text-[#5c65e8] font-medium transition-colors">
+          <Link href="/privacy" className="hover:text-[#2563eb] font-medium transition-colors">
             Privacy Policy
           </Link>
           <span>•</span>
-          <Link href="/terms" className="hover:text-[#5c65e8] font-medium transition-colors">
+          <Link href="/terms" className="hover:text-[#2563eb] font-medium transition-colors">
             Terms & Conditions
           </Link>
         </div>

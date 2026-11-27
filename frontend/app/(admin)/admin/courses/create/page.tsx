@@ -193,7 +193,7 @@ export default function CreateCoursePage() {
             <Card className="border-slate-200 shadow-sm">
               <CardHeader className="border-b border-slate-100 bg-slate-50/50 pb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="rounded-xl bg-blue-900 p-2 text-white shadow-xs">
+                  <div className="rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#3b82f6] p-2 text-white shadow-xs">
                     <BookOpen className="h-4 w-4" />
                   </div>
                   <div>
@@ -330,7 +330,7 @@ export default function CreateCoursePage() {
                             }}
                             className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors ${
                               isSelected
-                                ? 'bg-blue-900 text-white border-blue-900 shadow-xs'
+                                ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20 shadow-xs'
                                 : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
                             }`}
                           >
@@ -384,7 +384,7 @@ export default function CreateCoursePage() {
                             }}
                             className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors ${
                               formData.classTime === timeOption
-                                ? 'bg-blue-900 text-white border-blue-900 shadow-xs'
+                                ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20 shadow-xs'
                                 : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
                             }`}
                           >
@@ -557,7 +557,7 @@ export default function CreateCoursePage() {
                     type="submit"
                     disabled={loading}
                     size="sm"
-                    className="bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold gap-1.5 h-10 px-5"
+                    className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 text-xs font-bold gap-1.5 h-10 px-5"
                   >
                     <Save className="h-4 w-4" />
                     <span>{loading ? 'Creating Course...' : 'Save & Publish Course'}</span>

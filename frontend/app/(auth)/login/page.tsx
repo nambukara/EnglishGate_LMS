@@ -46,16 +46,11 @@ export default function LoginPage() {
     <div className="space-y-6">
       {/* Header & Aesthetic Capsule Badge */}
       <div className="space-y-2">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200/80 text-[#5c65e8] text-xs font-bold shadow-xs">
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>Official Institute Portal</span>
-        </div>
+
         <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 leading-tight">
           Sign In to Your Account
         </h2>
-        <p className="text-xs text-slate-500 leading-relaxed">
-          Enter your Student ID (e.g. STU-260001), registered mobile number, or faculty credentials to access your session.
-        </p>
+
       </div>
 
       {/* Error Alert Banner */}
@@ -79,7 +74,7 @@ export default function LoginPage() {
             onChange={(e) => setIdentifier(e.target.value)}
             placeholder="e.g. STU-260001 or 077 123 4567"
             required
-            className="h-11 rounded-2xl bg-[#f9faff] border-indigo-200/80 focus:border-[#5c65e8] focus:ring-3 focus:ring-indigo-500/15 focus:bg-white text-xs"
+            className="h-11 rounded-2xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-3 focus:ring-indigo-500/15 focus:bg-white text-xs"
             rightElement={<User className="h-4 w-4 text-slate-400" />}
           />
         </div>
@@ -92,12 +87,12 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••••••"
             required
-            className="h-11 rounded-2xl bg-[#f9faff] border-indigo-200/80 focus:border-[#5c65e8] focus:ring-3 focus:ring-indigo-500/15 focus:bg-white text-xs"
+            className="h-11 rounded-2xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-3 focus:ring-indigo-500/15 focus:bg-white text-xs"
             rightElement={
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="text-slate-400 hover:text-[#5c65e8] transition-colors focus:outline-none p-1"
+                className="text-slate-400 hover:text-[#2563eb] transition-colors focus:outline-none p-1"
                 tabIndex={-1}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
@@ -112,13 +107,13 @@ export default function LoginPage() {
             <input
               type="checkbox"
               defaultChecked
-              className="rounded-md border-indigo-200 text-[#5c65e8] focus:ring-[#5c65e8] h-4 w-4"
+              className="rounded-md border-indigo-200 text-[#2563eb] focus:ring-[#2563eb] h-4 w-4"
             />
             <span>Remember session</span>
           </label>
           <Link
             href="/forgot-password"
-            className="font-bold text-[#5c65e8] hover:text-[#4b54dc] hover:underline transition-colors"
+            className="font-bold text-[#2563eb] hover:text-[#4b54dc] hover:underline transition-colors"
           >
             Forgot password?
           </Link>
@@ -128,7 +123,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full h-11 text-xs font-bold rounded-full bg-gradient-to-r from-[#5f68eb] to-[#7c84f6] text-white shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed mt-2"
+          className="w-full h-11 text-xs font-bold rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed mt-2"
         >
           {loading ? (
             <div className="flex items-center gap-2">
@@ -149,7 +144,7 @@ export default function LoginPage() {
         New student at {instituteConfig.brand.name}?{' '}
         <Link
           href="/register"
-          className="font-bold text-[#5c65e8] hover:text-[#4b54dc] hover:underline transition-colors"
+          className="font-bold text-[#2563eb] hover:text-[#4b54dc] hover:underline transition-colors"
         >
           Register Online Now →
         </Link>

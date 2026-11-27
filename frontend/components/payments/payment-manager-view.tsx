@@ -318,7 +318,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
         <div className="flex flex-wrap items-center gap-2">
           <Button
             onClick={handleOpenRecordModal}
-            className="flex items-center gap-1.5 text-xs bg-[#0c2340] hover:bg-blue-900 text-white font-medium shadow-xs"
+            className="flex items-center gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white font-bold rounded-full px-5 h-9.5 shadow-md shadow-blue-500/20 hover:scale-[1.01] active:scale-95 transition-all cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>Record Tuition Payment</span>
@@ -379,7 +379,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
                   Direct counter receipts
                 </p>
               </div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-[#0c2340] shrink-0 shadow-2xs">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-[#2563eb] shrink-0 shadow-2xs">
                 <Building className="h-6 w-6" />
               </div>
             </CardContent>
@@ -514,7 +514,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
               <Button
                 size="sm"
                 onClick={handleOpenRecordModal}
-                className="h-8 gap-1.5 text-xs bg-[#0c2340] hover:bg-blue-900 text-white font-semibold"
+                className="h-8 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white font-semibold"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Record New Payment
@@ -539,7 +539,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
                 <Button
                   size="sm"
                   onClick={handleOpenRecordModal}
-                  className="mt-4 h-8 gap-1.5 text-xs bg-[#0c2340] hover:bg-blue-900 text-white"
+                  className="mt-4 h-8 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Record First Payment
@@ -573,7 +573,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
                         <TableRow key={p.id || `pmt-${idx}`} className="hover:bg-slate-50/75">
                           {/* Receipt Number */}
                           <TableCell>
-                            <div className="flex items-center gap-1 font-mono text-xs font-bold text-[#0c2340]">
+                            <div className="flex items-center gap-1 font-mono text-xs font-bold text-[#2563eb]">
                               <span>{p.receiptNumber}</span>
                               <button
                                 onClick={() => handleCopy(p.receiptNumber, p.id)}
@@ -592,7 +592,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
                           {/* Student */}
                           <TableCell>
                             <div className="flex items-center gap-2.5">
-                              <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center font-bold text-xs text-[#0c2340] border border-blue-200 shrink-0 overflow-hidden">
+                              <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center font-bold text-xs text-[#2563eb] border border-blue-200 shrink-0 overflow-hidden">
                                 {user?.profileImage ? (
                                   <img
                                     src={user.profileImage}
@@ -704,7 +704,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
                                 className="h-7 gap-1 px-2 text-[11px] border-slate-200 text-slate-700 hover:bg-slate-100"
                                 title="View Official Printable Receipt"
                               >
-                                <Receipt className="h-3.5 w-3.5 text-[#0c2340]" />
+                                <Receipt className="h-3.5 w-3.5 text-[#2563eb]" />
                                 <span>Receipt</span>
                               </Button>
 
@@ -751,7 +751,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
           <div className="relative w-full max-w-xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-8">
             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-[#0c2340]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-[#2563eb]">
                   <Banknote className="h-5 w-5" />
                 </div>
                 <div>
@@ -989,7 +989,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
                 <Button
                   type="submit"
                   disabled={formLoading}
-                  className="text-xs bg-[#0c2340] hover:bg-blue-900 text-white font-semibold"
+                  className="text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white font-semibold"
                 >
                   {formLoading ? 'Recording Payment...' : 'Confirm & Issue Receipt'}
                 </Button>
@@ -1012,7 +1012,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
                 <Button
                   size="sm"
                   onClick={handlePrintReceipt}
-                  className="h-8 gap-1.5 text-xs bg-[#0c2340] hover:bg-blue-900 text-white font-semibold shadow-xs"
+                  className="h-8 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white font-semibold shadow-xs"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   Print Receipt
@@ -1049,7 +1049,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                     Tuition Receipt
                   </span>
-                  <span className="font-mono text-sm font-extrabold text-[#0c2340]">
+                  <span className="font-mono text-sm font-extrabold text-[#2563eb]">
                     {selectedReceiptPayment.receiptNumber}
                   </span>
                   <p className="text-[10px] text-slate-500 mt-0.5">
@@ -1075,7 +1075,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
                       return `${u?.firstName || ''} ${u?.lastName || ''}`.trim() || 'Student';
                     })()}
                   </p>
-                  <p className="font-mono text-[11px] text-[#0c2340] font-semibold mt-0.5">
+                  <p className="font-mono text-[11px] text-[#2563eb] font-semibold mt-0.5">
                     {(() => {
                       const s = (selectedReceiptPayment.studentId as any) || (selectedReceiptPayment.userId as any);
                       const u = (s?.userId as any) || (selectedReceiptPayment.userId as any) || s;
@@ -1138,7 +1138,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
                       <td colSpan={2} className="py-2.5 px-3 font-extrabold text-slate-800 text-right">
                         Total Paid Amount:
                       </td>
-                      <td className="py-2.5 px-3 font-mono font-black text-right text-base text-[#0c2340]">
+                      <td className="py-2.5 px-3 font-mono font-black text-right text-base text-[#2563eb]">
                         {formatLKR(selectedReceiptPayment.amountLKR)}
                       </td>
                     </tr>
@@ -1240,7 +1240,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
           <div className="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-8">
             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-[#0c2340]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-[#2563eb]">
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>

@@ -191,9 +191,7 @@ export default function AdminZoomPage() {
           <button
             onClick={() => setActiveTab('meetings')}
             className={`pb-2 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
-              activeTab === 'meetings'
-                ? 'border-blue-900 text-blue-900'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
+              activeTab === 'meetings' ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20' : 'bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/50'
             }`}
           >
             <Calendar className="h-4 w-4" />
@@ -202,9 +200,7 @@ export default function AdminZoomPage() {
           <button
             onClick={() => setActiveTab('recordings')}
             className={`pb-2 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
-              activeTab === 'recordings'
-                ? 'border-blue-900 text-blue-900'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
+              activeTab === 'recordings' ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20' : 'bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/50'
             }`}
           >
             <Play className="h-4 w-4" />

@@ -483,10 +483,10 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
 
           {(activeLayoutRole === 'ADMIN' || activeLayoutRole === 'CENTER_MANAGER') && (
             <Link href="/admin/users/create">
-              <Button size="sm" className="bg-[#0c2340] hover:bg-[#163b66] text-white gap-1.5 font-bold">
+              <button className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold rounded-full px-5 h-9 shadow-md shadow-blue-500/20 hover:scale-[1.01] active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer">
                 <UserPlus className="h-4 w-4" />
                 <span>{activeLayoutRole === 'CENTER_MANAGER' ? 'Register Student' : 'Create Account'}</span>
-              </Button>
+              </button>
             </Link>
           )}
         </div>

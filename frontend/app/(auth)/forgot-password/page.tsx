@@ -191,7 +191,7 @@ export default function ForgotPasswordPage() {
         </p>
         <div className="pt-2">
           <Link href="/login">
-            <Button className="w-full bg-[#0c2340] hover:bg-[#163b66] text-white font-bold h-11 text-xs gap-1.5 shadow-md">
+            <Button className="w-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white font-bold h-11 text-xs gap-1.5 shadow-md">
               <span>Proceed to Sign In</span>
               <ArrowRight className="h-4 w-4" />
             </Button>
@@ -241,7 +241,7 @@ export default function ForgotPasswordPage() {
           <Button
             type="submit"
             isLoading={loading}
-            className="w-full h-11 text-xs font-bold rounded-full bg-gradient-to-r from-[#5f68eb] to-[#7c84f6] text-white shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:scale-[1.01] active:scale-95 transition-all"
+            className="w-full h-11 text-xs font-bold rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.01] active:scale-95 transition-all"
           >
             <span>Send OTP via SMS</span>
             <ArrowRight className="h-4 w-4 ml-1.5" />
@@ -255,7 +255,7 @@ export default function ForgotPasswordPage() {
           {/* Target Number Banner */}
           <div className="rounded-xl border border-indigo-100 bg-[#f9faff] p-3.5 flex items-center justify-between text-xs text-slate-800">
             <div className="flex items-center gap-2">
-              <MessageSquare className="h-4 w-4 text-[#0c2340] shrink-0" />
+              <MessageSquare className="h-4 w-4 text-[#2563eb] shrink-0" />
               <span>
                 OTP sent to: <strong>{maskedPhone || phoneNumber}</strong>
               </span>
@@ -297,7 +297,7 @@ export default function ForgotPasswordPage() {
                 type="button"
                 disabled={resendCooldown > 0 || resendLoading}
                 onClick={handleResendOtp}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#5c65e8] hover:text-[#4b54dc] disabled:text-slate-400 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2563eb] hover:text-[#4b54dc] disabled:text-slate-400 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
                 <RotateCw className={`h-3 w-3 ${resendLoading ? 'animate-spin' : ''}`} />
                 {resendCooldown > 0 ? `Resend SMS OTP in ${resendCooldown}s` : 'Resend SMS Code'}
@@ -330,7 +330,7 @@ export default function ForgotPasswordPage() {
             {/* Password Security Checklist */}
             <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5">
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#0c2340]" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#2563eb]" />
                 <span>Password Requirements:</span>
               </div>
               <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px]">
@@ -388,7 +388,7 @@ export default function ForgotPasswordPage() {
             type="submit"
             isLoading={loading}
             disabled={!password || !confirmPassword || !isPasswordValid || password !== confirmPassword || otp.length !== 6}
-            className="w-full h-11 text-xs font-bold rounded-full bg-gradient-to-r from-[#5f68eb] to-[#7c84f6] text-white shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:scale-[1.01] active:scale-95 transition-all"
+            className="w-full h-11 text-xs font-bold rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.01] active:scale-95 transition-all"
           >
             <span>Reset Password</span>
             <ArrowRight className="h-4 w-4 ml-1.5" />
@@ -400,7 +400,7 @@ export default function ForgotPasswordPage() {
       <div className="border-t border-slate-100 pt-4 text-center">
         <Link
           href="/login"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5c65e8] hover:text-[#4b54dc] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2563eb] hover:text-[#4b54dc] transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back to Sign In</span>

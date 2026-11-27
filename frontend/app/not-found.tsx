@@ -62,7 +62,7 @@ export default function NotFound() {
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-3 text-xs">
-            <Link href="/courses" className="hidden sm:inline-flex text-slate-600 hover:text-[#0c2340] font-medium transition-colors px-2 py-1">
+            <Link href="/courses" className="hidden sm:inline-flex text-slate-600 hover:text-[#2563eb] font-medium transition-colors px-2 py-1">
               Courses
             </Link>
             {isAuthenticated ? (
@@ -179,7 +179,7 @@ export default function NotFound() {
                 <div className="h-8 w-8 rounded-lg bg-blue-50 text-[#0c2340] flex items-center justify-center group-hover:bg-[#0c2340] group-hover:text-white transition-colors">
                   <BookOpen className="h-4 w-4" />
                 </div>
-                <h3 className="text-xs font-bold text-slate-900 group-hover:text-[#0c2340]">
+                <h3 className="text-xs font-bold text-slate-900 group-hover:text-[#2563eb]">
                   Academic Courses
                 </h3>
                 <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
@@ -194,7 +194,7 @@ export default function NotFound() {
                 <div className="h-8 w-8 rounded-lg bg-amber-50 text-amber-800 flex items-center justify-center group-hover:bg-amber-600 group-hover:text-white transition-colors">
                   <GraduationCap className="h-4 w-4" />
                 </div>
-                <h3 className="text-xs font-bold text-slate-900 group-hover:text-[#0c2340]">
+                <h3 className="text-xs font-bold text-slate-900 group-hover:text-[#2563eb]">
                   {isAuthenticated ? 'Student Portal' : 'Student Sign In'}
                 </h3>
                 <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
@@ -209,7 +209,7 @@ export default function NotFound() {
                 <div className="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
                   <UserPlus className="h-4 w-4" />
                 </div>
-                <h3 className="text-xs font-bold text-slate-900 group-hover:text-[#0c2340]">
+                <h3 className="text-xs font-bold text-slate-900 group-hover:text-[#2563eb]">
                   New Registration
                 </h3>
                 <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">

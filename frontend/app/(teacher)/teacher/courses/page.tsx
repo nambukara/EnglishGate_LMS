@@ -161,7 +161,7 @@ export default function TeacherCoursesPage() {
                         <Link href={`/teacher/courses/${course.id}/content`}>
                           <Button
                             size="sm"
-                            className="w-full text-xs bg-blue-900 hover:bg-blue-800 text-white font-semibold"
+                            className="w-full text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 font-semibold"
                           >
                             <BookOpen className="h-3.5 w-3.5 mr-1" />
                             Curriculum
@@ -263,7 +263,7 @@ export default function TeacherCoursesPage() {
                   <Button
                     size="sm"
                     onClick={() => setSelectedCourse(null)}
-                    className="bg-blue-900 hover:bg-blue-800 text-white text-xs"
+                    className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 text-xs"
                   >
                     Close
                   </Button>

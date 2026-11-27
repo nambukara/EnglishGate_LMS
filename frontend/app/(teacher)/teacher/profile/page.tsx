@@ -244,7 +244,7 @@ function TeacherProfileContent() {
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Assigned System Role</span>
-                  <p className="mt-1 text-sm font-bold text-blue-900 font-mono">{activeUser?.role || 'TEACHER'}</p>
+                  <p className="mt-1 text-sm font-bold text-[#2563eb] font-mono">{activeUser?.role || 'TEACHER'}</p>
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">

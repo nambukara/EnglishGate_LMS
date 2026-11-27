@@ -12,6 +12,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   User,
+  LogIn,
   RefreshCw,
   Sparkles,
   Calendar,
@@ -63,19 +64,19 @@ export default function PublicCoursesDirectoryPage() {
   const physicalCount = courses.filter((c) => c.deliveryMode === 'PHYSICAL').length;
 
   return (
-    <div className="min-h-screen bg-[#fafbff] font-sans text-slate-900 pb-20 selection:bg-[#5c65e8] selection:text-white overflow-x-clip">
+    <div className="min-h-screen bg-[#fafbff] font-sans text-slate-900 pb-20 selection:bg-[#2563eb] selection:text-white overflow-x-clip">
       {/* Top Header & Brand Bar */}
       <header className="sticky top-0 z-50 border-b border-indigo-100/60 bg-[#f8f6fc]/90 backdrop-blur-md transition-all">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white p-1 border border-indigo-100 shadow-sm shadow-indigo-500/10 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white p-1 border border-indigo-100 shadow-sm shadow-blue-500/10 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
               <img src="/images/logo.png" alt="EnglishGate Logo" className="h-full w-full object-contain" />
             </div>
             <div className="leading-tight max-w-[190px] xs:max-w-[240px] sm:max-w-none">
               <span className="text-lg sm:text-xl font-black tracking-tight text-slate-900 block leading-tight truncate sm:whitespace-normal">
                 {instituteConfig.brand.name}
               </span>
-              <span className="block text-[10px] font-bold tracking-wider uppercase text-[#5c65e8]">
+              <span className="block text-[10px] font-bold tracking-wider uppercase text-[#2563eb]">
                 Institute Sri Lanka
               </span>
             </div>
@@ -84,20 +85,16 @@ export default function PublicCoursesDirectoryPage() {
           <div className="flex items-center gap-3 text-xs">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-slate-600 hover:text-[#5c65e8] font-semibold transition-colors px-3 py-1.5 rounded-full hover:bg-indigo-50"
+              className="inline-flex items-center gap-1.5 text-slate-600 hover:text-[#2563eb] font-semibold transition-colors px-3.5 py-1.5 rounded-full hover:bg-blue-50"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Home</span>
             </Link>
-            <div className="h-4 w-px bg-slate-200 hidden sm:block" />
-            <Link href="/login" className="hidden sm:inline-block">
-              <Button variant="ghost" size="sm" className="text-xs font-bold text-slate-700 hover:text-[#5c65e8] rounded-full px-4 h-9">
-                Login
-              </Button>
-            </Link>
-            <Link href="/register">
-              <Button size="sm" className="bg-[#5c65e8] hover:bg-[#4c55dc] text-white text-xs font-bold rounded-full px-5 h-9 shadow-md shadow-indigo-500/20">
-                Register
+            <div className="h-4 w-px bg-slate-200" />
+            <Link href="/login">
+              <Button size="sm" className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full px-5 h-9 shadow-md shadow-blue-500/20 gap-1.5 transition-all">
+                <LogIn className="h-3.5 w-3.5" />
+                <span>Login</span>
               </Button>
             </Link>
           </div>
@@ -112,7 +109,7 @@ export default function PublicCoursesDirectoryPage() {
         <div className="absolute -top-10 left-1/3 w-[500px] h-[300px] bg-indigo-500/10 blur-[130px] rounded-full pointer-events-none" />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4 z-10 text-center sm:text-left">
-          <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-indigo-50 border border-indigo-200/80 text-[#5c65e8] text-xs font-bold shadow-xs">
+          <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-indigo-50 border border-indigo-200/80 text-[#2563eb] text-xs font-bold shadow-xs">
             <Sparkles className="h-3.5 w-3.5" />
             <span>Official Academic Curriculum • Sri Lanka</span>
           </div>
@@ -128,7 +125,7 @@ export default function PublicCoursesDirectoryPage() {
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 -mt-8 relative z-20">
         {/* Search & Filter Bar */}
-        <div className="rounded-3xl border border-indigo-100/80 bg-white/95 backdrop-blur-md p-6 shadow-xl shadow-indigo-500/5 space-y-4">
+        <div className="rounded-3xl border border-indigo-100/80 bg-white/95 backdrop-blur-md p-6 shadow-xl shadow-blue-500/5 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="relative md:col-span-2">
               <Search className="absolute left-4 top-3.5 h-4 w-4 text-slate-400" />
@@ -136,7 +133,7 @@ export default function PublicCoursesDirectoryPage() {
                 placeholder="Search courses by title, course code (e.g. CRS-260001), or description..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-11 h-11 text-xs bg-[#f9faff] border-indigo-200/80 rounded-full focus:bg-white focus:border-[#5c65e8] focus:ring-1 focus:ring-[#5c65e8]"
+                className="pl-11 h-11 text-xs bg-[#f9faff] border-indigo-200/80 rounded-full focus:bg-white focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb]"
               />
             </div>
 
@@ -144,7 +141,7 @@ export default function PublicCoursesDirectoryPage() {
               <select
                 value={deliveryMode}
                 onChange={(e) => setDeliveryMode(e.target.value)}
-                className="h-11 w-full rounded-full border border-indigo-200/80 bg-[#f9faff] px-4 text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none focus:border-[#5c65e8]"
+                className="h-11 w-full rounded-full border border-indigo-200/80 bg-[#f9faff] px-4 text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none focus:border-[#2563eb]"
               >
                 <option value="ALL">All Delivery Modes</option>
                 <option value="ONLINE">Online Virtual (Zoom)</option>
@@ -154,10 +151,10 @@ export default function PublicCoursesDirectoryPage() {
               <Button
                 variant="outline"
                 onClick={loadCourses}
-                className="h-11 w-11 p-0 rounded-full text-slate-600 border-indigo-200/80 hover:bg-indigo-50/50 hover:text-[#5c65e8] shrink-0 flex items-center justify-center"
+                className="h-11 w-11 p-0 rounded-full text-slate-600 border-indigo-200/80 hover:bg-indigo-50/50 hover:text-[#2563eb] shrink-0 flex items-center justify-center"
                 title="Refresh course data from database"
               >
-                <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin text-[#5c65e8]' : ''}`} />
+                <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin text-[#2563eb]' : ''}`} />
               </Button>
             </div>
           </div>
@@ -168,22 +165,20 @@ export default function PublicCoursesDirectoryPage() {
               <button
                 type="button"
                 onClick={() => setDeliveryMode('ALL')}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
-                  deliveryMode === 'ALL'
-                    ? 'bg-[#5c65e8] text-white shadow-md shadow-indigo-500/20'
-                    : 'bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-[#5c65e8]'
-                }`}
+                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${deliveryMode === 'ALL'
+                    ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
+                    : 'bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-[#2563eb]'
+                  }`}
               >
                 All Courses ({courses.length})
               </button>
               <button
                 type="button"
                 onClick={() => setDeliveryMode('ONLINE')}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
-                  deliveryMode === 'ONLINE'
+                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${deliveryMode === 'ONLINE'
                     ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
                     : 'bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700'
-                }`}
+                  }`}
               >
                 <Video className="h-3.5 w-3.5" />
                 <span>Online Virtual ({onlineCount})</span>
@@ -191,11 +186,10 @@ export default function PublicCoursesDirectoryPage() {
               <button
                 type="button"
                 onClick={() => setDeliveryMode('PHYSICAL')}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
-                  deliveryMode === 'PHYSICAL'
-                    ? 'bg-[#5c65e8] text-white shadow-md shadow-indigo-500/20'
-                    : 'bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-[#5c65e8]'
-                }`}
+                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${deliveryMode === 'PHYSICAL'
+                    ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
+                    : 'bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-[#2563eb]'
+                  }`}
               >
                 <Building className="h-3.5 w-3.5" />
                 <span>Physical Classroom ({physicalCount})</span>
@@ -212,7 +206,7 @@ export default function PublicCoursesDirectoryPage() {
         <div className="mt-8 space-y-6">
           {isLoading ? (
             <div className="py-24 text-center space-y-3">
-              <div className="inline-block h-8 w-8 animate-spin rounded-full border-3 border-[#5c65e8] border-t-transparent"></div>
+              <div className="inline-block h-8 w-8 animate-spin rounded-full border-3 border-[#2563eb] border-t-transparent"></div>
               <p className="text-xs font-medium text-slate-500">Querying active courses from institute database...</p>
             </div>
           ) : error ? (
@@ -243,7 +237,7 @@ export default function PublicCoursesDirectoryPage() {
               {courses.map((c, idx) => (
                 <Card
                   key={c.id || (c as any)._id || `course-card-${idx}`}
-                  className="flex flex-col justify-between border-indigo-100/80 bg-white hover:border-indigo-300 hover:shadow-xl hover:shadow-indigo-500/10 transition-all duration-300 overflow-hidden group rounded-3xl"
+                  className="flex flex-col justify-between border-indigo-100/80 bg-white hover:border-indigo-300 hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-300 overflow-hidden group rounded-3xl"
                 >
                   {/* Card Thumbnail / Header Banner */}
                   <div>
@@ -256,11 +250,10 @@ export default function PublicCoursesDirectoryPage() {
                         />
                         <div className="absolute top-3 right-3">
                           <span
-                            className={`text-[10px] font-bold shadow-xs px-3 py-1 rounded-full flex items-center gap-1 ${
-                              c.deliveryMode === 'ONLINE'
+                            className={`text-[10px] font-bold shadow-xs px-3 py-1 rounded-full flex items-center gap-1 ${c.deliveryMode === 'ONLINE'
                                 ? 'bg-emerald-600 text-white'
-                                : 'bg-[#5c65e8] text-white'
-                            }`}
+                                : 'bg-[#2563eb] text-white'
+                              }`}
                           >
                             {c.deliveryMode === 'ONLINE' ? (
                               <>
@@ -277,17 +270,16 @@ export default function PublicCoursesDirectoryPage() {
                         </div>
                       </div>
                     ) : (
-                      <div className="aspect-[16/9] w-full bg-gradient-to-br from-[#5f68eb] via-[#717af4] to-[#7f88f8] p-6 flex flex-col justify-between text-white relative overflow-hidden border-b border-indigo-100">
+                      <div className="aspect-[16/9] w-full bg-gradient-to-br from-[#2563eb] via-[#3b82f6] to-[#60a5fa] p-6 flex flex-col justify-between text-white relative overflow-hidden border-b border-indigo-100">
                         <div className="flex items-center justify-between relative z-10">
                           <span className="font-mono text-xs font-bold bg-white/20 px-3 py-0.5 rounded-full backdrop-blur-xs">
                             {c.code}
                           </span>
                           <span
-                            className={`text-[10px] font-bold shadow-xs px-3 py-1 rounded-full flex items-center gap-1 ${
-                              c.deliveryMode === 'ONLINE'
+                            className={`text-[10px] font-bold shadow-xs px-3 py-1 rounded-full flex items-center gap-1 ${c.deliveryMode === 'ONLINE'
                                 ? 'bg-emerald-500/90 text-white'
                                 : 'bg-white/25 text-white'
-                            }`}
+                              }`}
                           >
                             {c.deliveryMode === 'ONLINE' ? (
                               <>
@@ -317,13 +309,13 @@ export default function PublicCoursesDirectoryPage() {
                     <CardHeader className="space-y-2.5 pb-3">
                       {c.thumbnailUrl && (
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-[11px] font-bold text-[#5c65e8] bg-indigo-50 px-3 py-0.5 rounded-full border border-indigo-200/60">
+                          <span className="font-mono text-[11px] font-bold text-[#2563eb] bg-indigo-50 px-3 py-0.5 rounded-full border border-indigo-200/60">
                             {c.code}
                           </span>
                         </div>
                       )}
 
-                      <CardTitle className="text-base font-bold text-slate-900 group-hover:text-[#5c65e8] transition-colors leading-snug">
+                      <CardTitle className="text-base font-bold text-slate-900 group-hover:text-[#2563eb] transition-colors leading-snug">
                         {c.title}
                       </CardTitle>
 
@@ -335,8 +327,8 @@ export default function PublicCoursesDirectoryPage() {
                       {(c.classDate || c.classTime) && (
                         <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-indigo-50 text-[11px]">
                           {c.classDate && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#5c65e8] font-semibold border border-indigo-200/60">
-                              <Calendar className="h-3 w-3 text-[#5c65e8] shrink-0" />
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#2563eb] font-semibold border border-indigo-200/60">
+                              <Calendar className="h-3 w-3 text-[#2563eb] shrink-0" />
                               <span>{c.classDate}</span>
                             </span>
                           )}
@@ -352,7 +344,7 @@ export default function PublicCoursesDirectoryPage() {
                       {/* Instructor block if assigned */}
                       {c.assignedTeacher && (
                         <div className="flex items-center gap-2 pt-2 border-t border-indigo-50 text-xs text-slate-700">
-                          <div className="h-6 w-6 rounded-full bg-indigo-50 border border-indigo-200 flex items-center justify-center font-bold text-[10px] text-[#5c65e8] shrink-0 overflow-hidden">
+                          <div className="h-6 w-6 rounded-full bg-indigo-50 border border-indigo-200 flex items-center justify-center font-bold text-[10px] text-[#2563eb] shrink-0 overflow-hidden">
                             {c.assignedTeacher.profileImage ? (
                               <img src={c.assignedTeacher.profileImage} alt="" className="h-full w-full object-cover rounded-full" />
                             ) : (
@@ -417,7 +409,7 @@ export default function PublicCoursesDirectoryPage() {
                       <Link href="/register" className="block">
                         <Button
                           size="sm"
-                          className="w-full bg-gradient-to-r from-[#5f68eb] to-[#7c84f6] text-white text-xs font-bold gap-1 h-9 rounded-full shadow-md shadow-indigo-500/20 hover:shadow-indigo-500/35 hover:scale-[1.02] active:scale-95 transition-all"
+                          className="w-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold gap-1 h-9 rounded-full shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.02] active:scale-95 transition-all"
                         >
                           <span>Enroll</span>
                           <ArrowRight className="h-3 w-3" />

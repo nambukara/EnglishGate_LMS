@@ -84,14 +84,14 @@ function CenterManagerDashboardContent() {
       value: loading ? '...' : `${studentCount} Students`,
       subtitle: 'Learner accounts in database',
       icon: Users,
-      gradient: 'from-blue-600 to-indigo-600',
+      gradient: 'from-[#2563eb] to-[#3b82f6]',
     },
     {
       title: 'Academic Courses',
       value: loading ? '...' : `${courses.length} Courses`,
       subtitle: 'Curriculum catalog in database',
       icon: BookOpen,
-      gradient: 'from-purple-600 to-indigo-600',
+      gradient: 'from-[#2563eb] to-[#3b82f6]',
     },
     {
       title: 'Scheduled Classes',
@@ -118,10 +118,10 @@ function CenterManagerDashboardContent() {
       action={
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/center-manager/students">
-            <Button size="sm" className="bg-[#0c2340] hover:bg-[#163b66] text-white text-xs gap-1.5 shadow-sm">
+            <button className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold rounded-full px-5 h-9.5 shadow-md shadow-blue-500/20 hover:scale-[1.01] active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer">
               <UserPlus className="h-3.5 w-3.5" />
-              <span>Register Student</span>
-            </Button>
+              <span>Register New Student</span>
+            </button>
           </Link>
           <Link href="/center-manager/attendance">
             <Button size="sm" variant="outline" className="text-xs gap-1.5 border-emerald-300 text-emerald-800 hover:bg-emerald-50">
@@ -164,7 +164,7 @@ function CenterManagerDashboardContent() {
       {/* Two-Column Grid: Recent Students & Recent Payments */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Card 1: Recent Student Admissions */}
-        <Card className="shadow-xs border-slate-200/90">
+        <Card className="shadow-xs border-blue-100/70 rounded-[2rem]">
           <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-slate-100">
             <div>
               <CardTitle className="text-sm font-bold flex items-center gap-1.5">
@@ -223,7 +223,7 @@ function CenterManagerDashboardContent() {
         </Card>
 
         {/* Card 2: Recent Tuition Payments Recorded */}
-        <Card className="shadow-xs border-slate-200/90">
+        <Card className="shadow-xs border-blue-100/70 rounded-[2rem]">
           <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-slate-100">
             <div>
               <CardTitle className="text-sm font-bold flex items-center gap-1.5">
@@ -295,7 +295,7 @@ function CenterManagerDashboardContent() {
       </div>
 
       {/* Scheduled Zoom Online Classes */}
-      <Card className="shadow-xs border-slate-200/90">
+      <Card className="shadow-xs border-blue-100/70 rounded-[2rem]">
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
           <div>
             <CardTitle className="text-sm font-bold flex items-center gap-1.5">
@@ -389,7 +389,7 @@ function CenterManagerDashboardContent() {
       </Card>
 
       {/* Academic Courses Catalog */}
-      <Card className="shadow-xs border-slate-200/90">
+      <Card className="shadow-xs border-blue-100/70 rounded-[2rem]">
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
           <div>
             <CardTitle className="text-sm font-bold flex items-center gap-1.5">

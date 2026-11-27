@@ -11,13 +11,12 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', isLoading = false, children, disabled, ...props }, ref) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-semibold font-sans tracking-tight transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c2340] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none active:scale-[0.98] cursor-pointer';
+      'inline-flex items-center justify-center font-semibold font-sans tracking-tight transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none active:scale-[0.98] cursor-pointer';
 
     const normalizedVariant = variant === 'default' ? 'primary' : variant;
 
     const variants = {
-      primary:
-        'bg-gradient-to-r from-[#0c2340] via-[#102d52] to-[#1e3a8a] text-white shadow-sm hover:from-[#102d52] hover:to-[#2563eb] hover:shadow-md border border-[#0c2340]/40',
+      primary: 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-sm hover:from-[#1d4ed8] hover:to-[#2563eb] hover:shadow-md border border-[#2563eb]/40',
       accent:
         'bg-gradient-to-r from-[#c9182b] via-[#dc2626] to-[#e11d48] text-white shadow-sm hover:from-[#b91c1c] hover:to-[#be123c] hover:shadow-md border border-red-700/30',
       success:

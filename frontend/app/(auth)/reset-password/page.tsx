@@ -148,7 +148,7 @@ function ResetPasswordForm() {
         </div>
         <Button
           onClick={() => router.push('/login')}
-          className="w-full rounded-full bg-gradient-to-r from-[#5f68eb] to-[#7c84f6] text-white shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:scale-[1.01] active:scale-95 font-medium py-2.5 rounded-xl shadow-sm"
+          className="w-full rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.01] active:scale-95 font-medium py-2.5 rounded-xl shadow-sm"
         >
           Sign In Now
         </Button>
@@ -179,7 +179,7 @@ function ResetPasswordForm() {
             }}
             className={`flex items-center justify-center gap-1.5 rounded-lg py-2 transition-all ${
               mode === 'OTP'
-                ? 'bg-white text-[#0c2340] shadow-sm font-bold'
+                ? 'bg-white text-[#2563eb] shadow-sm font-bold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -194,7 +194,7 @@ function ResetPasswordForm() {
             }}
             className={`flex items-center justify-center gap-1.5 rounded-lg py-2 transition-all ${
               mode === 'TOKEN'
-                ? 'bg-white text-[#0c2340] shadow-sm font-bold'
+                ? 'bg-white text-[#2563eb] shadow-sm font-bold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -230,7 +230,7 @@ function ResetPasswordForm() {
                 </label>
                 <Link
                   href={`/forgot-password${phoneNumber ? `?phone=${encodeURIComponent(phoneNumber)}` : ''}`}
-                  className="text-xs font-semibold text-[#5c65e8] hover:text-[#4b54dc] font-bold hover:underline"
+                  className="text-xs font-semibold text-[#2563eb] hover:text-[#4b54dc] font-bold hover:underline"
                 >
                   Send OTP via SMS
                 </Link>
@@ -286,7 +286,7 @@ function ResetPasswordForm() {
         {/* Real-time Password Security Checklist */}
         <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#0c2340]" />
+            <ShieldCheck className="h-3.5 w-3.5 text-[#2563eb]" />
             <span>Password Security Requirements:</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
@@ -343,7 +343,7 @@ function ResetPasswordForm() {
           type="submit"
           isLoading={loading}
           disabled={!password || !confirmPassword || !isPasswordValid || password !== confirmPassword}
-          className="w-full bg-[#0c2340] hover:bg-[#163b66] text-white font-medium py-2.5 rounded-xl shadow-sm transition-all"
+          className="w-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white font-medium py-2.5 rounded-xl shadow-sm transition-all"
         >
           Reset Password
         </Button>
@@ -359,7 +359,7 @@ function ResetPasswordForm() {
         </div>
         <div>
           Remember your credentials?{' '}
-          <Link href="/login" className="font-semibold text-[#0c2340] hover:underline">
+          <Link href="/login" className="font-semibold text-[#2563eb] hover:underline">
             Sign In
           </Link>
         </div>

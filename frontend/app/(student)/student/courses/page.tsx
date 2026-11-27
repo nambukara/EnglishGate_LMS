@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ProtectedRoute } from '@/components/common/protected-route';
@@ -114,15 +113,15 @@ export default function StudentCoursesPage() {
           {error && <ErrorMessage message={error} />}
 
           {successMessage && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/90 p-4 text-xs text-emerald-800 flex items-center justify-between gap-3 shadow-xs">
-              <div className="flex items-center gap-2">
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-xs text-emerald-800 flex items-center justify-between gap-3 shadow-xs">
+              <div className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                 <span className="font-semibold">{successMessage}</span>
               </div>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 text-[11px] text-emerald-700 hover:bg-emerald-100"
+                className="h-7 text-[11px] text-emerald-700 hover:bg-emerald-100 rounded-full"
                 onClick={() => setSuccessMessage(null)}
               >
                 Dismiss
@@ -130,16 +129,16 @@ export default function StudentCoursesPage() {
             </div>
           )}
 
-          {/* Tab Navigation & Grace Access Banner */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-3">
+          {/* Capsule Tab Navigation & Grace Access Banner */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-4">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setActiveTab('enrolled')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   activeTab === 'enrolled'
-                    ? 'bg-blue-900 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                    ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20'
+                    : 'bg-white border border-indigo-100/80 text-slate-600 hover:bg-indigo-50/50'
                 }`}
               >
                 <BookOpen className="h-4 w-4" />
@@ -149,10 +148,10 @@ export default function StudentCoursesPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('explore')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   activeTab === 'explore'
-                    ? 'bg-blue-900 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                    ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20'
+                    : 'bg-white border border-indigo-100/80 text-slate-600 hover:bg-indigo-50/50'
                 }`}
               >
                 <Compass className="h-4 w-4" />
@@ -160,9 +159,9 @@ export default function StudentCoursesPage() {
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-950 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-100">
-              <Sparkles className="h-3.5 w-3.5 text-blue-700" />
-              <span>1st Week Free Access: Enrolled students study free in days 1–7 of each month.</span>
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-[#2563eb] bg-indigo-50/70 px-4 py-2 rounded-full border border-indigo-100/80">
+              <Sparkles className="h-3.5 w-3.5 text-[#2563eb]" />
+              <span>1st Week Free: Enrolled students study free in days 1–7 of each month.</span>
             </div>
           </div>
 
@@ -173,25 +172,24 @@ export default function StudentCoursesPage() {
           ) : activeTab === 'enrolled' ? (
             /* ENROLLED COURSES TAB */
             enrolledItems.length === 0 ? (
-              <Card className="border-slate-200 shadow-sm">
-                <CardContent className="py-16 text-center space-y-3">
-                  <GraduationCap className="mx-auto h-12 w-12 text-slate-300" />
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    No Active Course Enrollments
-                  </h3>
-                  <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                    You are not currently enrolled in any courses. Browse available online courses or visit the institute center to register for physical batches.
-                  </p>
-                  <Button
-                    size="sm"
-                    className="bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5"
+              <div className="rounded-[2rem] border-2 border-dashed border-indigo-100 bg-white p-16 text-center space-y-3">
+                <GraduationCap className="mx-auto h-12 w-12 text-indigo-200" />
+                <h3 className="text-base font-bold text-slate-800">
+                  No Active Course Enrollments
+                </h3>
+                <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                  You are not currently enrolled in any courses. Browse available online courses or visit the institute center to register for physical batches.
+                </p>
+                <div className="pt-2">
+                  <button
                     onClick={() => setActiveTab('explore')}
+                    className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold rounded-full px-5 h-10 shadow-md shadow-blue-500/20 hover:scale-105 transition-all flex items-center gap-2 mx-auto cursor-pointer"
                   >
-                    <Compass className="h-3.5 w-3.5" />
-                    Explore Online Classes
-                  </Button>
-                </CardContent>
-              </Card>
+                    <Compass className="h-4 w-4" />
+                    <span>Explore Online Classes</span>
+                  </button>
+                </div>
+              </div>
             ) : (
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {enrolledItems.map((item, idx) => {
@@ -199,12 +197,12 @@ export default function StudentCoursesPage() {
                   const courseId = course.id || (course as any)._id || `s-crs-${idx}`;
 
                   return (
-                    <Card
+                    <div
                       key={enrollment.id || courseId}
-                      className="flex flex-col justify-between border-slate-200 shadow-sm hover:border-blue-300 hover:shadow-md transition-all overflow-hidden"
+                      className="rounded-[2rem] border border-indigo-100/70 bg-white shadow-sm shadow-blue-500/5 hover:border-indigo-200 hover:shadow-md transition-all overflow-hidden flex flex-col justify-between"
                     >
                       {course.thumbnailUrl && (
-                        <div className="relative w-full aspect-video bg-slate-900 border-b border-slate-100">
+                        <div className="relative w-full aspect-video bg-slate-900 border-b border-indigo-50">
                           <Image
                             src={course.thumbnailUrl}
                             alt={course.title}
@@ -214,33 +212,33 @@ export default function StudentCoursesPage() {
                           />
                         </div>
                       )}
-                      <CardHeader className="bg-slate-50/60 pb-3 border-b border-slate-100">
+                      <div className="p-6 pb-4 bg-indigo-50/20 border-b border-slate-100">
                         <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="font-mono text-xs font-bold text-blue-900 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
+                          <span className="font-mono text-xs font-bold text-[#2563eb] bg-white px-2.5 py-0.5 rounded-full border border-indigo-100">
                             {course.code}
                           </span>
-                          <Badge variant="success" className="text-[10px]">
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
                             ENROLLED
-                          </Badge>
+                          </span>
                         </div>
-                        <CardTitle className="text-base font-bold text-slate-900">
+                        <h4 className="text-base font-extrabold text-slate-900 leading-snug">
                           {course.title}
-                        </CardTitle>
-                        <CardDescription className="line-clamp-2 text-xs mt-1">
+                        </h4>
+                        <p className="line-clamp-2 text-xs text-slate-500 mt-1 leading-relaxed">
                           {course.description}
-                        </CardDescription>
-                      </CardHeader>
+                        </p>
+                      </div>
 
-                      <CardContent className="space-y-4 pt-4 pb-4">
+                      <div className="p-6 pt-4 space-y-4">
                         {/* Learning Mode & Delivery Badges */}
                         <div className="flex flex-wrap gap-1.5">
                           <span
-                            className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold border ${
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
                               enrollment.learningMode === 'physical'
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : enrollment.learningMode === 'online'
                                 ? 'bg-purple-50 text-purple-700 border-purple-200'
-                                : 'bg-blue-50 text-blue-700 border-blue-200'
+                                : 'bg-indigo-50 text-[#2563eb] border-indigo-200'
                             }`}
                           >
                             {enrollment.learningMode === 'physical' ? (
@@ -250,22 +248,22 @@ export default function StudentCoursesPage() {
                             )}
                             Mode:{' '}
                             {enrollment.learningMode === 'physical'
-                              ? 'Physical Classroom'
+                              ? 'Physical'
                               : enrollment.learningMode === 'online'
-                              ? 'Online Virtual'
+                              ? 'Online'
                               : 'Hybrid'}
                           </span>
                           {(course.classDate || course.classTime) && (
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
                               {course.classDate && (
-                                <span className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-blue-900 border border-blue-100">
-                                  <Calendar className="h-3 w-3 text-blue-800" />
+                                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[#2563eb] border border-indigo-100">
+                                  <Calendar className="h-3 w-3" />
                                   <span>{course.classDate}</span>
                                 </span>
                               )}
                               {course.classTime && (
-                                <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-slate-700 border border-slate-200">
-                                  <Clock className="h-3 w-3 text-slate-600" />
+                                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700 border border-slate-200">
+                                  <Clock className="h-3 w-3 text-slate-500" />
                                   <span>{course.classTime}</span>
                                 </span>
                               )}
@@ -273,13 +271,13 @@ export default function StudentCoursesPage() {
                           )}
                         </div>
 
-                        <div className="space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                        <div className="space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
                           <div className="flex items-center justify-between">
                             <span className="flex items-center gap-1.5 text-slate-500">
-                              <User className="h-3.5 w-3.5" />
+                              <User className="h-3.5 w-3.5 text-indigo-400" />
                               Faculty Teacher
                             </span>
-                            <span className="font-semibold text-slate-900">
+                            <span className="font-bold text-slate-900">
                               {course.assignedTeacher
                                 ? `${course.assignedTeacher.firstName} ${course.assignedTeacher.lastName}`
                                 : 'Assigned Faculty'}
@@ -288,7 +286,7 @@ export default function StudentCoursesPage() {
 
                           <div className="flex items-center justify-between">
                             <span className="flex items-center gap-1.5 text-slate-500">
-                              <Calendar className="h-3.5 w-3.5" />
+                              <Calendar className="h-3.5 w-3.5 text-indigo-400" />
                               Enrolled Date
                             </span>
                             <span className="font-medium text-slate-700">
@@ -301,24 +299,23 @@ export default function StudentCoursesPage() {
                               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
                               Tuition Fee
                             </span>
-                            <span className="font-semibold text-emerald-600">
+                            <span className="font-extrabold text-emerald-600 font-mono">
                               {formatLKR(course.feeLKR || 0)} / mo
                             </span>
                           </div>
                         </div>
 
-                        <Link href={`/student/courses/${courseId}`} className="block w-full">
-                          <Button
-                            size="sm"
-                            className="w-full text-xs bg-blue-900 hover:bg-blue-800 text-white gap-1.5 shadow-xs"
-                          >
-                            <BookOpen className="h-3.5 w-3.5" />
-                            Enter Classroom & Materials
-                            <ArrowRight className="h-3.5 w-3.5" />
-                          </Button>
-                        </Link>
-                      </CardContent>
-                    </Card>
+                        <div className="pt-2">
+                          <Link href={`/student/courses/${courseId}`} className="block w-full">
+                            <button className="w-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold rounded-full h-10 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                              <BookOpen className="h-3.5 w-3.5" />
+                              <span>Enter Classroom & Materials</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
                   );
                 })}
               </div>
@@ -326,10 +323,10 @@ export default function StudentCoursesPage() {
           ) : (
             /* EXPLORE ONLINE CLASSES TAB (SELF-ENROLLMENT) */
             <div className="space-y-5">
-              <div className="rounded-xl border border-blue-200/80 bg-blue-50/60 p-4 text-xs text-blue-950 flex items-start gap-3">
-                <AlertCircle className="h-5 w-5 text-blue-700 shrink-0 mt-0.5" />
+              <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/60 p-4 text-xs text-indigo-950 flex items-start gap-3">
+                <AlertCircle className="h-5 w-5 text-[#2563eb] shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <p className="font-bold">Instant Online Self-Enrollment</p>
+                  <p className="font-bold text-slate-900">Instant Online Self-Enrollment</p>
                   <p className="text-slate-600 leading-relaxed">
                     Students can self-enroll into any <strong>Online Virtual</strong> or <strong>Hybrid</strong> course instantly. For strictly physical classroom batches, please contact your EnglishGate branch center manager.
                   </p>
@@ -337,26 +334,24 @@ export default function StudentCoursesPage() {
               </div>
 
               {availableForSelfEnrollment.length === 0 ? (
-                <Card className="border-slate-200 shadow-sm">
-                  <CardContent className="py-16 text-center space-y-2">
-                    <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
-                    <h3 className="text-sm font-bold text-slate-900">
-                      You are Enrolled in All Available Online Courses!
-                    </h3>
-                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                      There are currently no additional open online courses. Check back soon for new semester schedules.
-                    </p>
-                  </CardContent>
-                </Card>
+                <div className="rounded-[2rem] border border-indigo-100 bg-white p-16 text-center space-y-2">
+                  <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" />
+                  <h3 className="text-base font-bold text-slate-900">
+                    You are Enrolled in All Available Online Courses!
+                  </h3>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                    There are currently no additional open online courses. Check back soon for new semester schedules.
+                  </p>
+                </div>
               ) : (
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                   {availableForSelfEnrollment.map((course) => (
-                    <Card
+                    <div
                       key={course.id}
-                      className="flex flex-col justify-between border-slate-200 shadow-sm hover:border-blue-300 hover:shadow-md transition-all overflow-hidden"
+                      className="rounded-[2rem] border border-indigo-100/70 bg-white shadow-sm shadow-blue-500/5 hover:border-indigo-200 hover:shadow-md transition-all overflow-hidden flex flex-col justify-between"
                     >
                       {course.thumbnailUrl && (
-                        <div className="relative w-full aspect-video bg-slate-900 border-b border-slate-100">
+                        <div className="relative w-full aspect-video bg-slate-900 border-b border-indigo-50">
                           <Image
                             src={course.thumbnailUrl}
                             alt={course.title}
@@ -366,29 +361,29 @@ export default function StudentCoursesPage() {
                           />
                         </div>
                       )}
-                      <CardHeader className="bg-slate-50/60 pb-3 border-b border-slate-100">
+                      <div className="p-6 pb-4 bg-indigo-50/20 border-b border-slate-100">
                         <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="font-mono text-xs font-bold text-blue-900 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
+                          <span className="font-mono text-xs font-bold text-[#2563eb] bg-white px-2.5 py-0.5 rounded-full border border-indigo-100">
                             {course.code}
                           </span>
-                          <span className="inline-flex items-center gap-1 rounded bg-purple-50 text-purple-700 border border-purple-200 px-2 py-0.5 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200 px-2.5 py-0.5 text-[10px] font-bold">
                             <Video className="h-3 w-3" />
                             {course.deliveryMode}
                           </span>
                         </div>
-                        <CardTitle className="text-base font-bold text-slate-900">
+                        <h4 className="text-base font-extrabold text-slate-900 leading-snug">
                           {course.title}
-                        </CardTitle>
-                        <CardDescription className="line-clamp-2 text-xs mt-1">
+                        </h4>
+                        <p className="line-clamp-2 text-xs text-slate-500 mt-1 leading-relaxed">
                           {course.description}
-                        </CardDescription>
-                      </CardHeader>
+                        </p>
+                      </div>
 
-                      <CardContent className="space-y-4 pt-4 pb-4">
-                        <div className="space-y-1.5 text-xs text-slate-600">
+                      <div className="p-6 pt-4 space-y-4">
+                        <div className="space-y-2 text-xs text-slate-600">
                           <div className="flex items-center justify-between">
                             <span className="text-slate-500">Tuition Fee:</span>
-                            <span className="font-bold text-emerald-700">
+                            <span className="font-bold text-emerald-700 font-mono">
                               {formatLKR(course.feeLKR || 0)} / mo
                             </span>
                           </div>
@@ -400,41 +395,21 @@ export default function StudentCoursesPage() {
                                 : 'Assigned Faculty'}
                             </span>
                           </div>
-                          {(course.classDate || course.classTime) && (
-                            <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] font-medium">
-                              {course.classDate && (
-                                <span className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-blue-900 border border-blue-100">
-                                  <Calendar className="h-3 w-3 text-blue-800" />
-                                  <span>{course.classDate}</span>
-                                </span>
-                              )}
-                              {course.classTime && (
-                                <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-slate-700 border border-slate-200">
-                                  <Clock className="h-3 w-3 text-slate-600" />
-                                  <span>{course.classTime}</span>
-                                </span>
-                              )}
-                            </div>
-                          )}
                         </div>
 
-                        <Button
-                          size="sm"
-                          disabled={enrollSubmittingId === course.id}
-                          onClick={() => handleSelfEnroll(course.id, course.title)}
-                          className="w-full text-xs bg-emerald-700 hover:bg-emerald-600 text-white font-bold gap-1.5 shadow-xs"
-                        >
-                          {enrollSubmittingId === course.id ? (
-                            'Enrolling...'
-                          ) : (
-                            <>
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              Self-Enroll in Online Class
-                            </>
-                          )}
-                        </Button>
-                      </CardContent>
-                    </Card>
+                        <div className="pt-2">
+                          <button
+                            type="button"
+                            onClick={() => handleSelfEnroll(course.id, course.title)}
+                            disabled={enrollSubmittingId === course.id}
+                            className="w-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold rounded-full h-10 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                          >
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>{enrollSubmittingId === course.id ? 'Enrolling...' : 'Self-Enroll in Course'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   ))}
                 </div>
               )}

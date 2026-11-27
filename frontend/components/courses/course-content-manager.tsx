@@ -459,7 +459,7 @@ export function CourseContentManager({
         {embedded && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-lg bg-blue-50 flex items-center justify-center text-blue-900 border border-blue-100">
+              <div className="h-9 w-9 rounded-lg bg-blue-50 flex items-center justify-center text-[#2563eb] border border-blue-100">
                 <Layers className="h-5 w-5" />
               </div>
               <div>
@@ -477,7 +477,7 @@ export function CourseContentManager({
                   setModuleForm({ title: '', description: '', status: 'DRAFT' });
                   setIsModuleModalOpen(true);
                 }}
-                className="h-8 gap-1.5 text-xs bg-[#0c2340] hover:bg-[#132e54] text-white"
+                className="h-8 gap-1.5 text-xs bg-[#2563eb] hover:bg-[#1d4ed8] text-white"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Module
@@ -510,7 +510,7 @@ export function CourseContentManager({
 
           {/* Course Summary Banner */}
           {course && (
-            <Card className="border-slate-200 shadow-md bg-gradient-to-r from-[#0c2340] via-[#102d52] to-[#1e3a8a] text-white overflow-hidden">
+            <Card className="border-slate-200 shadow-md bg-gradient-to-r from-[#2563eb] via-[#3b82f6] to-[#60a5fa] text-white overflow-hidden">
               <CardContent className="p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -563,7 +563,7 @@ export function CourseContentManager({
               onClick={() => setActiveTab('content')}
               className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all ${
                 activeTab === 'content'
-                  ? 'border-blue-900 text-blue-900 bg-blue-50/50 rounded-t-lg'
+                  ? 'border-[#2563eb] text-[#2563eb] bg-blue-50/50 rounded-t-lg'
                   : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -611,7 +611,7 @@ export function CourseContentManager({
                     <Button
                       size="sm"
                       onClick={() => setIsModuleModalOpen(true)}
-                      className="mt-4 h-8 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                      className="mt-4 h-8 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Create First Module
@@ -997,7 +997,7 @@ export function CourseContentManager({
               <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 flex items-start gap-3 text-xs text-blue-950">
                 <ShieldCheck className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
-                  <span className="font-bold text-blue-900 block">Waiting Room & Student ID Security:</span>
+                  <span className="font-bold text-[#2563eb] block">Waiting Room & Student ID Security:</span>
                   <p className="text-blue-800 text-[11px] leading-relaxed">
                     Students will automatically enter Zoom with their standardized <strong>Student ID & Name</strong> (e.g., <code className="bg-white/80 px-1 py-0.5 rounded border border-blue-200 font-mono text-[10px]">STU2026001 - Kamal Perera</code>). In your Zoom Waiting Room, verify and admit only students whose names and IDs match your official class roster. Block or remove any unauthorized users without a valid Student ID.
                   </p>
@@ -1013,7 +1013,7 @@ export function CourseContentManager({
                       <button
                         onClick={() => setZoomStatusFilter('ALL')}
                         className={`px-3 py-1 rounded-md font-semibold transition-all ${
-                          zoomStatusFilter === 'ALL' ? 'bg-white shadow-2xs text-blue-900' : 'text-slate-600 hover:text-slate-900'
+                          zoomStatusFilter === 'ALL' ? 'bg-white shadow-2xs text-[#2563eb]' : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
                         All ({zoomMeetings.length})
@@ -1156,7 +1156,7 @@ export function CourseContentManager({
                                   <span>{meeting.zoomMeetingId}</span>
                                   <button
                                     onClick={() => handleCopy(meeting.zoomMeetingId, `id-${meeting.id}`)}
-                                    className="text-slate-400 hover:text-blue-900"
+                                    className="text-slate-400 hover:text-[#2563eb]"
                                     title="Copy ID"
                                   >
                                     {copiedId === `id-${meeting.id}` ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
@@ -1171,7 +1171,7 @@ export function CourseContentManager({
                                     <span>{meeting.passcode}</span>
                                     <button
                                       onClick={() => handleCopy(meeting.passcode!, `pass-${meeting.id}`)}
-                                      className="text-slate-400 hover:text-blue-900"
+                                      className="text-slate-400 hover:text-[#2563eb]"
                                       title="Copy Passcode"
                                     >
                                       {copiedId === `pass-${meeting.id}` ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
@@ -1320,7 +1320,7 @@ export function CourseContentManager({
                             .map((enrollment, idx) => (
                               <tr key={enrollment.enrollmentId || `tch-enr-${idx}`} className="hover:bg-slate-50/75">
                                 <td className="py-3 px-4">
-                                  <div className="h-8 w-8 rounded-full overflow-hidden bg-blue-100 flex items-center justify-center text-blue-900 font-bold text-xs border border-blue-200">
+                                  <div className="h-8 w-8 rounded-full overflow-hidden bg-blue-100 flex items-center justify-center text-[#2563eb] font-bold text-xs border border-blue-200">
                                     {enrollment.student.profileImage ? (
                                       <img
                                         src={enrollment.student.profileImage}
@@ -1332,7 +1332,7 @@ export function CourseContentManager({
                                     )}
                                   </div>
                                 </td>
-                                <td className="py-3 px-4 font-mono font-bold text-blue-900">
+                                <td className="py-3 px-4 font-mono font-bold text-[#2563eb]">
                                   {enrollment.student.userCode}
                                 </td>
                                 <td className="py-3 px-4 font-semibold text-slate-900">
@@ -1581,7 +1581,7 @@ export function CourseContentManager({
                     onChange={(e) =>
                       setDirectLinkForm({ ...directLinkForm, description: e.target.value })
                     }
-                    className="w-full rounded-md border border-slate-300 p-2 text-xs focus:border-blue-900 focus:outline-none focus:ring-1 focus:ring-blue-900"
+                    className="w-full rounded-md border border-slate-300 p-2 text-xs focus:border-[#2563eb] focus:outline-none focus:ring-1 focus:ring-[#2563eb]"
                   />
                 </div>
 
@@ -1799,7 +1799,7 @@ export function CourseContentManager({
                     placeholder="Summary of learning competencies covered in this module..."
                     value={moduleForm.description || ''}
                     onChange={(e) => setModuleForm({ ...moduleForm, description: e.target.value })}
-                    className="w-full rounded-md border border-slate-300 p-2 text-xs focus:border-blue-900 focus:outline-none"
+                    className="w-full rounded-md border border-slate-300 p-2 text-xs focus:border-[#2563eb] focus:outline-none"
                   />
                 </div>
 
@@ -1828,7 +1828,7 @@ export function CourseContentManager({
                   </Button>
                   <Button
                     type="submit"
-                    className="h-8 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                    className="h-8 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                   >
                     {editingModule ? 'Save Changes' : 'Create Module'}
                   </Button>
@@ -1919,7 +1919,7 @@ export function CourseContentManager({
                 setModuleForm({ title: '', description: '', status: 'DRAFT' });
                 setIsModuleModalOpen(true);
               }}
-              className="h-9 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+              className="h-9 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
             >
               <Plus className="h-4 w-4" />
               Add Module

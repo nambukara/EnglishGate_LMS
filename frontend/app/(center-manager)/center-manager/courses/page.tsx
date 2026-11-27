@@ -245,7 +245,7 @@ export default function CenterManagerCoursesPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               onClick={() => handleOpenEnrollModal()}
-              className="flex items-center gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white font-medium"
+              className="flex items-center gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 font-medium"
             >
               <UserPlus className="h-4 w-4" />
               <span>Enroll Student to Course</span>
@@ -338,7 +338,7 @@ export default function CenterManagerCoursesPage() {
                 <Button
                   size="sm"
                   onClick={() => handleOpenEnrollModal()}
-                  className="h-8 gap-1 text-xs bg-blue-900 hover:bg-blue-800 text-white self-start sm:self-auto"
+                  className="h-8 gap-1 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 self-start sm:self-auto"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
                   Enroll Student
@@ -468,7 +468,7 @@ export default function CenterManagerCoursesPage() {
                               <Link href={`/center-manager/courses/${course.id}`}>
                                 <Button
                                   size="sm"
-                                  className="h-7 gap-1 text-[11px] bg-blue-900 hover:bg-blue-800 text-white"
+                                  className="h-7 gap-1 text-[11px] bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                                   title="Manage course overview, attendance, payments, and students"
                                 >
                                   <span>Manage</span>
@@ -522,7 +522,7 @@ export default function CenterManagerCoursesPage() {
                   <Button
                     size="sm"
                     onClick={() => handleOpenEnrollModal(selectedCourseForStudents)}
-                    className="h-8 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                    className="h-8 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                   >
                     <UserPlus className="h-3.5 w-3.5" />
                     Enroll Student
@@ -570,7 +570,7 @@ export default function CenterManagerCoursesPage() {
                     <Button
                       size="sm"
                       onClick={() => handleOpenEnrollModal(selectedCourseForStudents)}
-                      className="mt-4 h-8 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                      className="mt-4 h-8 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                     >
                       <UserPlus className="h-3.5 w-3.5" />
                       Enroll Student Now
@@ -813,7 +813,7 @@ export default function CenterManagerCoursesPage() {
                   <Button
                     type="submit"
                     disabled={enrollLoading}
-                    className="text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                    className="text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                   >
                     {enrollLoading ? 'Enrolling...' : 'Confirm Enrollment'}
                   </Button>
