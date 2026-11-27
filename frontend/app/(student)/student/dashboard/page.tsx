@@ -120,25 +120,25 @@ function StudentDashboardContent() {
       title={`Welcome back, ${user ? user.firstName : 'Student'}!`}
       subtitle="Access your registered EnglishGate courses, learning materials, attendance history, and verified tuition receipts."
       action={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link href="/student/courses">
-            <Button size="sm" className="bg-[#0c2340] hover:bg-blue-900 text-white text-xs gap-1.5 shadow-xs font-semibold">
+            <button className="bg-gradient-to-r from-[#5f68eb] to-[#7c84f6] text-white text-xs font-bold rounded-full px-4.5 h-9.5 shadow-md shadow-indigo-500/20 hover:shadow-indigo-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer">
               <BookOpen className="h-3.5 w-3.5" />
-              My Enrolled Courses
-            </Button>
+              <span>My Enrolled Courses</span>
+            </button>
           </Link>
           <Link href="/student/profile">
-            <Button variant="outline" size="sm" className="text-xs gap-1.5 font-medium">
+            <button className="text-xs font-bold text-slate-700 border border-indigo-200/80 bg-white hover:bg-indigo-50/50 rounded-full px-4 h-9.5 transition-all flex items-center gap-1.5 cursor-pointer">
               <UserCheck className="h-3.5 w-3.5" />
-              My Profile
-            </Button>
+              <span>My Profile</span>
+            </button>
           </Link>
         </div>
       }
     >
       {/* Live Class Highlight Banner */}
       {nextMeeting ? (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0c2340] via-[#102d52] to-[#1e3a8a] p-6 text-white shadow-md">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#5f68eb] via-[#717af4] to-[#7f88f8] p-6 rounded-3xl text-white shadow-xl shadow-indigo-500/15">
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
@@ -173,7 +173,7 @@ function StudentDashboardContent() {
 
             {nextMeeting.joinUrl ? (
               <a href={nextMeeting.joinUrl} target="_blank" rel="noopener noreferrer">
-                <Button size="md" className="bg-white text-[#0c2340] hover:bg-slate-100 font-bold text-xs gap-1.5 shadow-md shrink-0">
+                <Button size="md" className="bg-white text-[#5c65e8] hover:bg-indigo-50 font-black text-xs gap-1.5 rounded-full px-5 h-10 shadow-lg shadow-indigo-950/20 hover:scale-105 active:scale-95 transition-all shrink-0">
                   <Video className="h-4 w-4 text-[#0c2340]" />
                   Join Live Zoom Session
                 </Button>

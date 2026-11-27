@@ -148,7 +148,7 @@ export default function StudentAttendancePage() {
                       className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 transition-colors"
                     >
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-extrabold text-sm text-slate-900">
                             {r.courseTitle}
                           </span>

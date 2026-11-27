@@ -513,10 +513,10 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
 
             {/* Quick role tabs */}
             {!fixedRole && (
-              <div className="flex items-center gap-1 text-xs bg-slate-100/80 p-1 rounded-xl border border-slate-200/60 shadow-inner">
+              <div className="flex overflow-x-auto max-w-full items-center gap-1 text-xs bg-slate-100/80 p-1 rounded-xl border border-slate-200/60 shadow-inner">
                 <button
                   onClick={() => { setSelectedRole(''); setPage(1); }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     !selectedRole
                       ? 'bg-white shadow-sm text-blue-950 font-bold'
                       : 'text-slate-600 hover:text-slate-900'

@@ -157,7 +157,7 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
           </button>
 
           {notificationsOpen && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div className="absolute right-[-10px] sm:right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-96 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 px-1">
                 <div>
                   <h4 className="text-xs font-bold text-slate-900">Notifications</h4>
@@ -236,7 +236,7 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
           </button>
 
           {profileOpen && (
-            <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-150 space-y-1">
+            <div className="absolute right-[-8px] sm:right-0 mt-2 w-[calc(100vw-2rem)] max-w-[260px] sm:w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-150 space-y-1">
               <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/60 rounded-xl mb-1">
                 <p className="text-xs font-bold text-slate-900 truncate">{displayName}</p>
                 {user?.userCode && (

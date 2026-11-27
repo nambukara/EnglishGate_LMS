@@ -148,7 +148,7 @@ function ResetPasswordForm() {
         </div>
         <Button
           onClick={() => router.push('/login')}
-          className="w-full bg-[#0c2340] hover:bg-[#163b66] text-white font-medium py-2.5 rounded-xl shadow-sm"
+          className="w-full rounded-full bg-gradient-to-r from-[#5f68eb] to-[#7c84f6] text-white shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:scale-[1.01] active:scale-95 font-medium py-2.5 rounded-xl shadow-sm"
         >
           Sign In Now
         </Button>
@@ -230,7 +230,7 @@ function ResetPasswordForm() {
                 </label>
                 <Link
                   href={`/forgot-password${phoneNumber ? `?phone=${encodeURIComponent(phoneNumber)}` : ''}`}
-                  className="text-xs font-semibold text-[#c9182b] hover:underline"
+                  className="text-xs font-semibold text-[#5c65e8] hover:text-[#4b54dc] font-bold hover:underline"
                 >
                   Send OTP via SMS
                 </Link>
@@ -243,7 +243,7 @@ function ResetPasswordForm() {
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                   placeholder="• • • • • •"
                   required
-                  className="tracking-[0.4em] text-center font-mono text-lg font-bold"
+                  className="tracking-[0.25em] sm:tracking-[0.4em] text-center font-mono text-base sm:text-lg font-bold"
                 />
               </div>
             </div>

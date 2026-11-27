@@ -132,7 +132,7 @@ export default function StudentCoursesPage() {
 
           {/* Tab Navigation & Grace Access Banner */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setActiveTab('enrolled')}

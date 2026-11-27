@@ -26,7 +26,7 @@ export function DashboardLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-slate-50/70 text-slate-900 font-sans">
+    <div className="flex min-h-screen bg-slate-50/70 text-slate-900 font-sans overflow-x-clip">
       <Sidebar
         currentRole={currentRole}
         isOpen={sidebarOpen}
@@ -39,12 +39,12 @@ export function DashboardLayout({
           onToggleSidebar={() => setSidebarOpen(true)}
         />
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-y-auto p-3.5 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-7xl space-y-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200/80 pb-5">
               <div className="space-y-1">
                 <Breadcrumbs items={breadcrumbs} />
-                <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl font-sans">
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900 font-sans break-words">
                   {title}
                 </h1>
                 {subtitle && (
@@ -53,7 +53,7 @@ export function DashboardLayout({
                   </p>
                 )}
               </div>
-              {action && <div className="flex items-center gap-2.5 shrink-0">{action}</div>}
+              {action && <div className="flex flex-wrap items-center gap-2 shrink-0">{action}</div>}
             </div>
 
             {children}

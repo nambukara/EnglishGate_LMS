@@ -823,10 +823,10 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
           </div>
 
           {/* Interactive Modes Tabs: 1) Roll-Call Sheet, 2) Fast Scanner, 3) History */}
-          <div className="flex border-b border-slate-200/90 gap-2">
+          <div className="flex overflow-x-auto border-b border-slate-200/90 gap-2 pb-px max-w-full">
             <button
               onClick={() => setActiveTab('sheet')}
-              className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-all flex items-center gap-2 border-b-2 ${
+              className={`shrink-0 px-4 py-2.5 text-xs font-bold rounded-t-lg transition-all flex items-center gap-2 border-b-2 ${
                 activeTab === 'sheet'
                   ? 'border-blue-900 text-blue-900 bg-white'
                   : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -841,7 +841,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                 setActiveTab('scanner');
                 setTimeout(() => scanInputRef.current?.focus(), 150);
               }}
-              className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-all flex items-center gap-2 border-b-2 ${
+              className={`shrink-0 px-4 py-2.5 text-xs font-bold rounded-t-lg transition-all flex items-center gap-2 border-b-2 ${
                 activeTab === 'scanner'
                   ? 'border-blue-900 text-blue-900 bg-white'
                   : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -857,7 +857,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
             {isManagerOrAdmin && (
               <button
                 onClick={() => setActiveTab('history')}
-                className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-all flex items-center gap-2 border-b-2 ${
+                className={`shrink-0 px-4 py-2.5 text-xs font-bold rounded-t-lg transition-all flex items-center gap-2 border-b-2 ${
                   activeTab === 'history'
                     ? 'border-blue-900 text-blue-900 bg-white'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
