@@ -18,7 +18,13 @@ import {
   ShieldAlert,
   BookOpen,
   Camera,
+  Calendar,
+  MapPin,
+  Clock,
+  DollarSign,
 } from 'lucide-react';
+import { calculateAge } from '@/lib/age';
+import { formatLKR } from '@/lib/utils';
 
 function TeacherProfileContent() {
   const { user } = useAuth();
@@ -28,6 +34,7 @@ function TeacherProfileContent() {
     teacherIdNumber?: string;
     specialization?: string[];
     bio?: string;
+    hourlyRateLKR?: number;
   } | undefined;
 
   const firstName = user?.firstName || '';
@@ -35,11 +42,17 @@ function TeacherProfileContent() {
   const email = user?.email || '—';
   const phoneNumber = user?.phoneNumber || '—';
   const gender = user?.gender || '—';
+  const address = user?.address || '—';
+  const birthday = user?.birthday;
   const userCode = user?.userCode || teacherProfile?.teacherIdNumber || '—';
   const specializations = Array.isArray(teacherProfile?.specialization)
     ? teacherProfile.specialization
     : [];
   const bio = teacherProfile?.bio || 'No academic bio recorded in institute database.';
+  const hourlyRate = teacherProfile?.hourlyRateLKR;
+  const status = user?.status || 'ACTIVE';
+  const createdAt = user?.createdAt;
+  const lastLoginAt = user?.lastLoginAt;
 
   return (
     <DashboardLayout
@@ -87,7 +100,7 @@ function TeacherProfileContent() {
               </p>
 
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                <Badge variant="success">{user?.status || 'ACTIVE'}</Badge>
+                <Badge variant={status === 'ACTIVE' ? 'success' : 'destructive'}>{status}</Badge>
                 {userCode !== '—' && <Badge variant="outline">{userCode}</Badge>}
               </div>
 
@@ -117,6 +130,19 @@ function TeacherProfileContent() {
                   <GraduationCap className="h-4 w-4 text-slate-400 flex-shrink-0" />
                   <span>Gender: {gender}</span>
                 </div>
+                <div className="flex items-center gap-2.5">
+                  <Calendar className="h-4 w-4 text-slate-400 flex-shrink-0" />
+                  <span>
+                    Birthday:{' '}
+                    {birthday
+                      ? `${new Date(birthday).toISOString().split('T')[0]} (${calculateAge(birthday)} yrs)`
+                      : '—'}
+                  </span>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="h-4 w-4 text-slate-400 flex-shrink-0 mt-0.5" />
+                  <span className="leading-snug">{address}</span>
+                </div>
               </div>
 
               {/* Read-Only Notice */}
@@ -139,7 +165,7 @@ function TeacherProfileContent() {
             <CardHeader className="pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
-                  <User className="h-4 w-4" />
+                  <User className="h-4 w-4 text-emerald-800" />
                 </div>
                 <div>
                   <CardTitle className="text-base font-bold text-slate-900">Faculty Academic Profile</CardTitle>
@@ -177,8 +203,41 @@ function TeacherProfileContent() {
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Date of Birth & Age</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">
+                    {birthday ? `${new Date(birthday).toISOString().split('T')[0]} (${calculateAge(birthday)} yrs)` : '—'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 sm:col-span-2">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Residential / Postal Address</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">{address}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Unique Faculty ID</span>
                   <p className="mt-1 text-sm font-semibold text-emerald-800 font-mono">{userCode}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                  <span className="text-[10px] font-bold text-emerald-900 uppercase tracking-wider block">Instructional Rate</span>
+                  <p className="mt-1 text-sm font-bold text-emerald-950 font-mono">
+                    {hourlyRate && hourlyRate > 0 ? `${formatLKR(hourlyRate)} / hr` : 'Standard Faculty Plan'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Account Created At</span>
+                  <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
+                    {createdAt ? new Date(createdAt).toLocaleDateString('en-GB') : '—'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Last Login Session</span>
+                  <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
+                    {lastLoginAt ? new Date(lastLoginAt).toLocaleString('en-GB') : 'Current Session'}
+                  </p>
                 </div>
               </div>
 

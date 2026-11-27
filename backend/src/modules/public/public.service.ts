@@ -42,7 +42,7 @@ export class PublicService {
 
     const [coursesDocs, total] = await Promise.all([
       CourseModel.find(query)
-        .select('title code description thumbnailUrl deliveryMode feeLKR status teacherId createdAt')
+        .select('title code description thumbnailUrl deliveryMode feeLKR status teacherId whatIsIncluded createdAt')
         .populate('teacherId', 'firstName lastName profileImage userCode')
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -79,7 +79,7 @@ export class PublicService {
    */
   public async getPublicCourseById(courseId: string) {
     const course: any = await CourseModel.findOne({ _id: courseId, status: 'ACTIVE' })
-      .select('title code description thumbnailUrl deliveryMode feeLKR status teacherId createdAt')
+      .select('title code description thumbnailUrl deliveryMode feeLKR status teacherId whatIsIncluded createdAt')
       .populate('teacherId', 'firstName lastName profileImage userCode')
       .lean();
 

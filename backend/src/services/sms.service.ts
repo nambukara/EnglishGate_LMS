@@ -20,6 +20,7 @@ export interface RegistrationSmsOptions {
   recipientName: string;
   userCode: string;
   role?: string;
+  initialPassword?: string;
 }
 
 export interface RegistrationOtpSmsOptions {
@@ -55,6 +56,16 @@ export interface ParentRegistrationSmsOptions {
   parentName: string;
   studentName: string;
   studentCode: string;
+}
+
+export interface AttendanceNotificationSmsOptions {
+  recipientPhone: string;
+  parentName?: string;
+  studentName: string;
+  studentCode?: string;
+  courseName: string;
+  status: 'PRESENT' | 'ABSENT' | string;
+  date: string;
 }
 
 /**
@@ -244,13 +255,14 @@ export class SmsService {
    * Dispatches a welcome and registration confirmation SMS to a newly registered user/student.
    */
   public async sendRegistrationSuccessSms(options: RegistrationSmsOptions): Promise<SmsSendResult> {
-    const { recipientPhone, recipientName, userCode, role = 'STUDENT' } = options;
+    const { recipientPhone, recipientName, userCode, role = 'STUDENT', initialPassword } = options;
     const loginUrl = `${config.CLIENT_URL}/login`;
 
     const roleName = role === 'STUDENT' ? 'Student' : role === 'TEACHER' ? 'Teacher' : 'Staff';
 
-    // Crafted to be concise and fit within a single 160-character SMS
-    const message = `Welcome to EnglishGate Institute, ${recipientName}! Your ${roleName} account is active. Official ID: ${userCode}. Sign in: ${loginUrl}`;
+    // Crafted to include user ID and password as requested
+    const pwdSnippet = initialPassword ? ` Password: ${initialPassword}.` : '';
+    const message = `Welcome to EnglishGate, ${recipientName}! Your ${roleName} ID: ${userCode}.${pwdSnippet} Sign in: ${loginUrl}`;
 
     return this.sendSms({
       recipientPhone,
@@ -319,6 +331,23 @@ export class SmsService {
     const { recipientPhone, studentName, receiptNumber, amountLKR, courseName, billingMonth } = options;
     const monthText = billingMonth ? ` for ${billingMonth}` : '';
     const message = `EnglishGate: Payment received. LKR ${amountLKR.toLocaleString()}${monthText} for ${courseName}. Receipt #${receiptNumber}. Student: ${studentName}. Thank you!`;
+    return this.sendSms({
+      recipientPhone,
+      message,
+    });
+  }
+
+  /**
+   * Dispatches an attendance notification SMS to parent/guardian of a minor student (<18).
+   */
+  public async sendParentAttendanceSms(options: AttendanceNotificationSmsOptions): Promise<SmsSendResult> {
+    const { recipientPhone, parentName, studentName, studentCode, courseName, status, date } = options;
+    const parentGreeting = parentName && parentName.trim().length > 0 ? `Dear ${parentName.trim()}, ` : '';
+    const statusText = status === 'PRESENT' ? 'PRESENT' : 'ABSENT';
+    const codeSnippet = studentCode ? ` (${studentCode})` : '';
+
+    const message = `${parentGreeting}Attendance Alert: Your child ${studentName}${codeSnippet} was marked ${statusText} for ${courseName} on ${date}. EnglishGate Institute. Inquiries: 0112345678`;
+
     return this.sendSms({
       recipientPhone,
       message,

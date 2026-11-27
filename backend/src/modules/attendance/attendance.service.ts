@@ -5,6 +5,8 @@ import { UserModel } from '../users/users.model';
 import { EnrollmentModel } from '../enrollments/enrollments.model';
 import { EnrollmentRepository } from '../enrollments/enrollments.repository';
 import { AttendanceModel, IAttendanceDocument } from './attendance.model';
+import { PaymentModel } from '../payments/payments.model';
+import { SubscriptionModel } from '../subscriptions/subscriptions.model';
 import {
   MarkCourseAttendanceDto,
   QuickScanAttendanceDto,
@@ -12,15 +14,62 @@ import {
   StudentAttendanceSheetItem,
   AttendanceStats,
   AttendanceHistorySessionSummary,
+  StudentPaymentStatus,
+  StudentPaymentDetails,
 } from './attendance.types';
 import { AuthenticatedUser } from '../../types';
 import { ApiError } from '../../utils/apiError';
+import { smsService } from '../../services/sms.service';
+import { isUnder18 } from '../../utils/age';
 
 export class AttendanceService {
   private enrollmentRepo: EnrollmentRepository;
 
   constructor() {
     this.enrollmentRepo = new EnrollmentRepository();
+  }
+
+  /**
+   * Helper: Sends attendance SMS notification to parent/guardian if student is under 18 and parent phone exists.
+   */
+  private async notifyParentAttendanceIfMinor(params: {
+    studentDoc: any;
+    userDoc: any;
+    courseTitle: string;
+    status: string;
+    date: string;
+  }): Promise<void> {
+    const { studentDoc, userDoc, courseTitle, status, date } = params;
+
+    // 1. Check if Parent / Guardian phone exists
+    const rawParentPhone = studentDoc?.parentPhone || studentDoc?.guardianPhone;
+    if (!rawParentPhone || typeof rawParentPhone !== 'string' || rawParentPhone.trim().length === 0) {
+      return; // No parent phone registered
+    }
+
+    // 2. Check if student is a minor (age < 18)
+    if (!userDoc?.birthday || !isUnder18(userDoc.birthday)) {
+      return; // Adult student (18+) or no birthday recorded
+    }
+
+    const parentName = studentDoc.parentName || studentDoc.guardianName || 'Parent / Guardian';
+    const studentName = `${userDoc.firstName || ''} ${userDoc.lastName || ''}`.trim() || 'Student';
+    const studentCode = userDoc.userCode || studentDoc.studentIdNumber || '';
+
+    // Asynchronously dispatch parent attendance SMS via oZoneSender gateway
+    smsService
+      .sendParentAttendanceSms({
+        recipientPhone: rawParentPhone,
+        parentName,
+        studentName,
+        studentCode,
+        courseName: courseTitle,
+        status,
+        date,
+      })
+      .catch((err) => {
+        console.error('❌ Failed to dispatch parent attendance SMS notification:', err);
+      });
   }
 
   /**
@@ -75,6 +124,31 @@ export class AttendanceService {
     const dateNormalized = dto.date.trim();
     const sessionType = dto.sessionType || 'PHYSICAL';
 
+    // Query existing attendance for the session to detect newly marked/changed status
+    const studentIds = dto.records
+      .map((r) => r.studentId)
+      .filter((id) => Types.ObjectId.isValid(id))
+      .map((id) => new Types.ObjectId(id));
+
+    const existingMap = new Map<string, string>();
+    if (AttendanceModel.db.readyState === 1 && studentIds.length > 0) {
+      const existingAttendance = await AttendanceModel.find({
+        courseId: course._id,
+        date: dateNormalized,
+        $or: [
+          { studentId: { $in: studentIds } },
+          { userId: { $in: studentIds } },
+        ],
+      }).exec();
+
+      existingAttendance.forEach((rec) => {
+        existingMap.set(rec.studentId.toString(), rec.status);
+        if (rec.userId) {
+          existingMap.set(rec.userId.toString(), rec.status);
+        }
+      });
+    }
+
     const bulkOps = [];
     const recordedStudentIds: string[] = [];
 
@@ -115,6 +189,26 @@ export class AttendanceService {
           upsert: true,
         },
       });
+
+      // Notify parent if minor student and status changed or newly marked
+      const prevStatus = existingMap.get(studentDoc._id.toString());
+      if (prevStatus !== item.status) {
+        UserModel.findById(studentDoc.userId)
+          .then((userDoc) => {
+            if (userDoc) {
+              this.notifyParentAttendanceIfMinor({
+                studentDoc,
+                userDoc,
+                courseTitle: course.title,
+                status: item.status,
+                date: dateNormalized,
+              });
+            }
+          })
+          .catch((err) => {
+            console.error('❌ Failed to fetch user doc for parent attendance notification:', err);
+          });
+      }
     }
 
     if (bulkOps.length > 0) {
@@ -123,6 +217,99 @@ export class AttendanceService {
 
     // Return the updated sheet for immediate feedback
     return this.getCourseAttendanceSheet(dto.courseId, dateNormalized, actorUser);
+  }
+
+  /**
+   * Helper: Resolve student fee payment status for a course on the attendance date
+   */
+  private resolveStudentPaymentStatus(
+    studentIdStr: string,
+    userIdStr: string,
+    courseFee: number,
+    sessionMonth: string,
+    studentPayments: any[],
+    studentSubscriptions: any[]
+  ): {
+    isPaid: boolean;
+    paymentStatus: StudentPaymentStatus;
+    paymentDetails?: StudentPaymentDetails;
+  } {
+    // 1. Free / Included courses (0 fee)
+    if (!courseFee || courseFee <= 0) {
+      return {
+        isPaid: true,
+        paymentStatus: 'FREE',
+      };
+    }
+
+    // 2. Filter payments and subscriptions for this student
+    const payments = (studentPayments || []).filter((p) => {
+      const pStudent = p.studentId?._id?.toString() || p.studentId?.toString();
+      const pUser = p.userId?._id?.toString() || p.userId?.toString();
+      return (
+        (studentIdStr && pStudent === studentIdStr) ||
+        (userIdStr && pUser === userIdStr) ||
+        (studentIdStr && pUser === studentIdStr) ||
+        (userIdStr && pStudent === userIdStr)
+      );
+    });
+
+    const subscriptions = (studentSubscriptions || []).filter((s) => {
+      const sStudent = s.studentId?._id?.toString() || s.studentId?.toString();
+      const sUser = s.userId?._id?.toString() || s.userId?.toString();
+      return (
+        (studentIdStr && sStudent === studentIdStr) ||
+        (userIdStr && sUser === userIdStr) ||
+        (studentIdStr && sUser === studentIdStr) ||
+        (userIdStr && sStudent === userIdStr)
+      );
+    });
+
+    // 3. Check for active subscription
+    const activeSub = subscriptions.find((s) => s.status === 'active');
+
+    // 4. Check for verified payment:
+    // First priority: verified payment for matching billing month
+    const verifiedPaymentForMonth = payments.find(
+      (p) => p.status === 'verified' && p.billingMonth?.toLowerCase() === sessionMonth.toLowerCase()
+    );
+    // Second priority: any verified payment for course
+    const verifiedPaymentAny = payments.find((p) => p.status === 'verified');
+
+    if (activeSub || verifiedPaymentForMonth || verifiedPaymentAny) {
+      const p = verifiedPaymentForMonth || verifiedPaymentAny;
+      return {
+        isPaid: true,
+        paymentStatus: 'PAID',
+        paymentDetails: {
+          receiptNumber: p?.receiptNumber,
+          billingMonth: p?.billingMonth || activeSub?.billingMonth || sessionMonth,
+          amountLKR: p?.amountLKR,
+          paymentMethod: p?.paymentMethod,
+        },
+      };
+    }
+
+    // 5. Check for pending payment (e.g. bank slip awaiting verification)
+    const pendingPayment = payments.find((p) => p.status === 'pending');
+    if (pendingPayment) {
+      return {
+        isPaid: false,
+        paymentStatus: 'PENDING',
+        paymentDetails: {
+          receiptNumber: pendingPayment.receiptNumber,
+          billingMonth: pendingPayment.billingMonth || sessionMonth,
+          amountLKR: pendingPayment.amountLKR,
+          paymentMethod: pendingPayment.paymentMethod,
+        },
+      };
+    }
+
+    // 6. Otherwise: Unpaid
+    return {
+      isPaid: false,
+      paymentStatus: 'NOT_PAID',
+    };
   }
 
   /**
@@ -206,7 +393,18 @@ export class AttendanceService {
       );
     }
 
-    // 3. Upsert attendance record
+    // 3. Check previous attendance record for status change
+    let prevStatus: string | undefined = undefined;
+    if (AttendanceModel.db.readyState === 1) {
+      const prevRecord = await AttendanceModel.findOne({
+        courseId: course._id,
+        studentId: studentDoc._id,
+        date: dateNormalized,
+      });
+      prevStatus = prevRecord?.status;
+    }
+
+    // 4. Upsert attendance record
     const attendanceRecord = await AttendanceModel.findOneAndUpdate(
       {
         courseId: course._id,
@@ -226,6 +424,60 @@ export class AttendanceService {
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
+    // 5. Notify parent if minor student and status changed or newly marked
+    if (prevStatus !== status) {
+      this.notifyParentAttendanceIfMinor({
+        studentDoc,
+        userDoc,
+        courseTitle: course.title,
+        status,
+        date: dateNormalized,
+      });
+    }
+
+    // 6. Resolve student's fee payment status for this course
+    const courseFee = course.feeLKR || 0;
+    const sessionDate = new Date(dateNormalized);
+    const sessionMonth = isNaN(sessionDate.getTime())
+      ? new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })
+      : sessionDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+
+    let paymentInfo: {
+      isPaid: boolean;
+      paymentStatus: StudentPaymentStatus;
+      paymentDetails?: StudentPaymentDetails;
+    } = { isPaid: true, paymentStatus: 'FREE' };
+
+    if (PaymentModel.db.readyState === 1) {
+      try {
+        const [studentPayments, studentSubscriptions] = await Promise.all([
+          PaymentModel.find({
+            courseId: course._id,
+            $or: [{ studentId: studentDoc._id }, { userId: userDoc._id }],
+          })
+            .sort({ createdAt: -1 })
+            .exec(),
+          SubscriptionModel.find({
+            courseId: course._id,
+            $or: [{ studentId: studentDoc._id }, { userId: userDoc._id }],
+          })
+            .sort({ createdAt: -1 })
+            .exec(),
+        ]);
+
+        paymentInfo = this.resolveStudentPaymentStatus(
+          studentDoc._id.toString(),
+          userDoc._id.toString(),
+          courseFee,
+          sessionMonth,
+          studentPayments,
+          studentSubscriptions
+        );
+      } catch {
+        // Graceful fallback
+      }
+    }
+
     return {
       message: `Attendance marked ${status} for ${userDoc.firstName} ${userDoc.lastName}`,
       student: {
@@ -236,6 +488,9 @@ export class AttendanceService {
         fullName: `${userDoc.firstName} ${userDoc.lastName}`,
         email: userDoc.email,
         profileImage: userDoc.profileImage,
+        isPaid: paymentInfo.isPaid,
+        paymentStatus: paymentInfo.paymentStatus,
+        paymentDetails: paymentInfo.paymentDetails,
       },
       attendance: {
         id: attendanceRecord._id.toString(),
@@ -259,6 +514,12 @@ export class AttendanceService {
   ): Promise<CourseAttendanceSheetResponse> {
     const course = await this.validateCourseAccess(courseId, actorUser);
     const dateNormalized = date.trim();
+    const today = new Date().toISOString().split('T')[0];
+
+    // Only Admin and Center Manager can view past attendance
+    if (actorUser.role === 'TEACHER' && dateNormalized < today) {
+      throw ApiError.forbidden('Only Admin and Center Manager can view past attendance');
+    }
 
     // Fetch active enrollments
     const enrollments = await this.enrollmentRepo.findByCourse(courseId);
@@ -285,6 +546,26 @@ export class AttendanceService {
     let absentCount = 0;
     let lateCount = 0;
     let excusedCount = 0;
+    let paidCount = 0;
+    let unpaidCount = 0;
+
+    // Fetch payments & subscriptions for course to determine fee payment status
+    const courseFee = course.feeLKR || 0;
+    const sessionDate = new Date(dateNormalized);
+    const sessionMonth = isNaN(sessionDate.getTime())
+      ? new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })
+      : sessionDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+
+    let coursePayments: any[] = [];
+    let courseSubscriptions: any[] = [];
+    try {
+      [coursePayments, courseSubscriptions] = await Promise.all([
+        PaymentModel.find({ courseId: course._id }).sort({ createdAt: -1 }).exec(),
+        SubscriptionModel.find({ courseId: course._id }).sort({ createdAt: -1 }).exec(),
+      ]);
+    } catch {
+      // Fallback
+    }
 
     const students: StudentAttendanceSheetItem[] = activeEnrollments.map((e) => {
       const studentObj = e.studentId as any;
@@ -323,6 +604,22 @@ export class AttendanceService {
         else if (status === 'EXCUSED') excusedCount++;
       }
 
+      // Resolve fee payment status
+      const paymentInfo = this.resolveStudentPaymentStatus(
+        studentRecordId,
+        userRecordId,
+        courseFee,
+        sessionMonth,
+        coursePayments,
+        courseSubscriptions
+      );
+
+      if (paymentInfo.isPaid) {
+        paidCount++;
+      } else {
+        unpaidCount++;
+      }
+
       return {
         enrollmentId: e._id ? e._id.toString() : (e as any).id,
         studentId: studentRecordId,
@@ -340,6 +637,9 @@ export class AttendanceService {
         sessionType,
         markedAt,
         markedBy,
+        isPaid: paymentInfo.isPaid,
+        paymentStatus: paymentInfo.paymentStatus,
+        paymentDetails: paymentInfo.paymentDetails,
       };
     });
 
@@ -358,6 +658,8 @@ export class AttendanceService {
       lateCount,
       excusedCount,
       attendanceRate,
+      paidCount,
+      unpaidCount,
     };
 
     return {
@@ -381,6 +683,10 @@ export class AttendanceService {
     courseId: string,
     actorUser: AuthenticatedUser
   ): Promise<AttendanceHistorySessionSummary[]> {
+    if (actorUser.role !== 'ADMIN' && actorUser.role !== 'CENTER_MANAGER') {
+      throw ApiError.forbidden('Only Admin and Center Manager can view past attendance history');
+    }
+
     const course = await this.validateCourseAccess(courseId, actorUser);
 
     const enrollments = await this.enrollmentRepo.findByCourse(courseId);

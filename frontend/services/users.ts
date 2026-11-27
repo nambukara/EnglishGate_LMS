@@ -52,19 +52,28 @@ export interface CreateUserPayload {
   lastName: string;
   email: string;
   phoneNumber: string;
-  password: string;
+  password?: string;
   role: UserRole;
   birthday?: string;
   gender?: 'MALE' | 'FEMALE' | 'OTHER';
+  address?: string;
   profileImage?: string;
   studentProfile?: {
     isidNumber?: string;
+    learningMode?: 'physical' | 'online' | 'hybrid';
+    registrationType?: 'ONLINE' | 'PHYSICAL';
     parentName?: string;
     parentPhone?: string;
   };
   teacherProfile?: {
     specialization?: string[];
     bio?: string;
+  };
+  centerManagerProfile?: {
+    centerName?: string;
+    branchCode?: string;
+    contactNumber?: string;
+    address?: string;
   };
 }
 
@@ -77,15 +86,24 @@ export interface UpdateUserPayload {
   status?: string;
   birthday?: string;
   gender?: 'MALE' | 'FEMALE' | 'OTHER';
+  address?: string;
   profileImage?: string;
   studentProfile?: {
     isidNumber?: string;
+    learningMode?: 'physical' | 'online' | 'hybrid';
+    registrationType?: 'ONLINE' | 'PHYSICAL';
     parentName?: string;
     parentPhone?: string;
   };
   teacherProfile?: {
     specialization?: string[];
     bio?: string;
+  };
+  centerManagerProfile?: {
+    centerName?: string;
+    branchCode?: string;
+    contactNumber?: string;
+    address?: string;
   };
 }
 
@@ -122,6 +140,11 @@ export const usersApi = {
     fetchWithCredentials<User>(`/users/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status, reason }),
+    }),
+
+  deleteUser: (id: string) =>
+    fetchWithCredentials<{ id: string; userCode?: string; deleted: boolean }>(`/users/${id}`, {
+      method: 'DELETE',
     }),
 
   uploadProfileImage: async (file: File) => {

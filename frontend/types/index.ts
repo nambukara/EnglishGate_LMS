@@ -109,6 +109,7 @@ export interface Course {
   duration?: string;
   durationWeeks?: number;
   level?: CourseLevel;
+  whatIsIncluded?: string[];
   createdBy?: {
     id: string;
     firstName: string;

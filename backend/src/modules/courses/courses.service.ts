@@ -66,6 +66,10 @@ export class CourseService {
       teacherObjectId = new Types.ObjectId(assignedTeacherDoc._id || assignedTeacherDoc.id);
     }
 
+    const whatIsIncluded = Array.isArray(dto.whatIsIncluded)
+      ? dto.whatIsIncluded.map((s) => s.trim()).filter(Boolean)
+      : [];
+
     const courseDoc = await this.courseRepo.create({
       title: dto.title.trim(),
       code: cleanCode,
@@ -77,6 +81,7 @@ export class CourseService {
       isActive: status === 'ACTIVE',
       teacherId: teacherObjectId,
       createdBy: new Types.ObjectId(adminUserId),
+      whatIsIncluded,
     } as any);
 
     // If teacher was assigned during course creation, record assignment
@@ -332,6 +337,11 @@ export class CourseService {
     if (dto.status !== undefined) {
       course.status = dto.status;
       course.isActive = dto.status === 'ACTIVE';
+    }
+    if (dto.whatIsIncluded !== undefined) {
+      course.whatIsIncluded = Array.isArray(dto.whatIsIncluded)
+        ? dto.whatIsIncluded.map((s) => s.trim()).filter(Boolean)
+        : [];
     }
 
     // Assign Teacher Update

@@ -309,9 +309,13 @@ function StudentDashboardContent() {
                 Verified receipts and payments recorded in Sri Lankan Rupees (LKR)
               </CardDescription>
             </div>
-            <Badge variant="outline" className="text-[11px] gap-1">
-              Database Records
-            </Badge>
+            <Link
+              href="/student/payments"
+              className="text-xs font-semibold text-blue-900 hover:underline flex items-center gap-1"
+            >
+              <span>View All & Submit Slip</span>
+              <ArrowRight className="h-3 w-3" />
+            </Link>
           </div>
         </CardHeader>
         <CardContent className="p-0">
@@ -331,6 +335,7 @@ function StudentDashboardContent() {
                     <th className="px-5 py-3">Payment Method</th>
                     <th className="px-5 py-3">Amount (LKR)</th>
                     <th className="px-5 py-3">Status</th>
+                    <th className="px-5 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
@@ -355,6 +360,13 @@ function StudentDashboardContent() {
                         >
                           {p.status.toUpperCase()}
                         </Badge>
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <Link href="/student/payments">
+                          <Button size="sm" variant="outline" className="h-6 px-2 text-[10px] font-semibold text-blue-900 border-slate-200">
+                            Receipt
+                          </Button>
+                        </Link>
                       </td>
                     </tr>
                   ))}

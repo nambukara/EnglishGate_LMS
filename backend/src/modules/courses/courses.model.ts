@@ -20,6 +20,7 @@ export interface ICourseDocument extends Document {
   isActive: boolean;
   teacherId?: mongoose.Types.ObjectId;
   createdBy?: mongoose.Types.ObjectId;
+  whatIsIncluded?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -112,6 +113,10 @@ const courseSchema = new Schema<ICourseDocument>(
     createdBy: {
       type: Schema.Types.ObjectId,
       ref: 'User',
+    },
+    whatIsIncluded: {
+      type: [String],
+      default: [],
     },
   },
   {

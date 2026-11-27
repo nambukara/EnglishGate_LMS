@@ -18,16 +18,33 @@ export class PaymentService {
     return this.paymentRepo.find();
   }
 
-  public async getPaymentById(id: string) {
+  public async getPaymentById(id: string, actorUser?: AuthenticatedUser) {
     const payment = await this.paymentRepo.findByIdWithPopulated(id);
     if (!payment) {
       throw ApiError.notFound('Payment record not found');
     }
+
+    if (actorUser && actorUser.role === 'STUDENT') {
+      const pUserId =
+        (payment.userId as any)?._id?.toString() ||
+        (payment.userId as any)?.toString() ||
+        String(payment.userId || '');
+      const sUserId =
+        (payment.studentId as any)?.userId?._id?.toString() ||
+        (payment.studentId as any)?.userId?.toString() ||
+        '';
+
+      if (pUserId !== actorUser.id && sUserId !== actorUser.id) {
+        throw ApiError.forbidden('You do not have permission to view this payment record');
+      }
+    }
+
     return payment;
   }
 
   /**
    * Center Manager & Admin: Record monthly tuition fee payment & activate subscription
+   * Students: Submit tuition bank transfer payment slip for pending verification
    */
   public async recordTuitionPayment(dto: CreatePaymentDto, actorUser: AuthenticatedUser) {
     // 1. Verify Course exists
@@ -37,7 +54,10 @@ export class PaymentService {
     }
 
     // 2. Resolve Student
-    const targetId = dto.studentId || dto.userId;
+    let targetId = dto.studentId || dto.userId;
+    if (actorUser.role === 'STUDENT') {
+      targetId = actorUser.id;
+    }
     if (!targetId) {
       throw ApiError.badRequest('Either studentId or userId must be specified');
     }
@@ -70,9 +90,13 @@ export class PaymentService {
       )}`;
 
     // 4. Determine status
-    // Cash at center defaults to verified immediately
-    const status =
-      dto.status || (dto.paymentMethod === 'cash_at_center' ? 'verified' : 'verified');
+    // Students can only submit pending payments; Admin/CenterManager can submit verified or pending
+    let status = dto.status;
+    if (actorUser.role === 'STUDENT') {
+      status = 'pending';
+    } else if (!status) {
+      status = dto.paymentMethod === 'cash_at_center' ? 'verified' : 'pending';
+    }
 
     // 5. Billing month
     const billingMonth =
@@ -204,10 +228,13 @@ export class PaymentService {
 
     if (actorUser.role === 'STUDENT') {
       const studentDoc = await StudentModel.findOne({ userId: actorUser.id });
-      query.$or = [{ userId: actorUser.id }];
+      const studentOr: Array<Record<string, any>> = [{ userId: actorUser.id }];
       if (studentDoc) {
-        query.$or.push({ studentId: studentDoc._id });
+        studentOr.push({ studentId: studentDoc._id });
       }
+      query.$or = studentOr;
+      if (filters.courseId) query.courseId = filters.courseId;
+      if (filters.status) query.status = filters.status;
     } else {
       if (filters.studentId) query.studentId = filters.studentId;
       if (filters.courseId) query.courseId = filters.courseId;

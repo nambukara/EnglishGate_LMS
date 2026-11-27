@@ -17,7 +17,12 @@ import {
   GraduationCap,
   ShieldAlert,
   Camera,
+  Calendar,
+  MapPin,
+  Clock,
+  KeyRound,
 } from 'lucide-react';
+import { calculateAge } from '@/lib/age';
 
 function AdminProfileContent() {
   const { user } = useAuth();
@@ -28,7 +33,12 @@ function AdminProfileContent() {
   const email = user?.email || '—';
   const phoneNumber = user?.phoneNumber || '—';
   const gender = user?.gender || '—';
+  const address = user?.address || '—';
+  const birthday = user?.birthday;
   const userCode = user?.userCode || '—';
+  const status = user?.status || 'ACTIVE';
+  const createdAt = user?.createdAt;
+  const lastLoginAt = user?.lastLoginAt;
 
   return (
     <DashboardLayout
@@ -79,7 +89,7 @@ function AdminProfileContent() {
               </p>
 
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                <Badge variant="success">{user?.status || 'ACTIVE'}</Badge>
+                <Badge variant={status === 'ACTIVE' ? 'success' : 'destructive'}>{status}</Badge>
                 {userCode !== '—' && <Badge variant="outline">{userCode}</Badge>}
               </div>
 
@@ -108,6 +118,19 @@ function AdminProfileContent() {
                 <div className="flex items-center gap-2.5">
                   <GraduationCap className="h-4 w-4 text-slate-400 flex-shrink-0" />
                   <span>Gender: {gender}</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Calendar className="h-4 w-4 text-slate-400 flex-shrink-0" />
+                  <span>
+                    Birthday:{' '}
+                    {birthday
+                      ? `${new Date(birthday).toISOString().split('T')[0]} (${calculateAge(birthday)} yrs)`
+                      : '—'}
+                  </span>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="h-4 w-4 text-slate-400 flex-shrink-0 mt-0.5" />
+                  <span className="leading-snug">{address}</span>
                 </div>
               </div>
 
@@ -141,7 +164,7 @@ function AdminProfileContent() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="pt-6">
+            <CardContent className="pt-6 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">First Name</span>
@@ -169,8 +192,39 @@ function AdminProfileContent() {
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Date of Birth & Age</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">
+                    {birthday ? `${new Date(birthday).toISOString().split('T')[0]} (${calculateAge(birthday)} yrs)` : '—'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 sm:col-span-2">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Residential / Postal Address</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">{address}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Unique Admin ID</span>
                   <p className="mt-1 text-sm font-semibold text-indigo-900 font-mono">{userCode}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200/80">
+                  <span className="text-[10px] font-bold text-indigo-950 uppercase tracking-wider block">Security Clearance</span>
+                  <p className="mt-1 text-sm font-bold text-indigo-900">Executive Level 1 (Full System Authority)</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Account Created At</span>
+                  <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
+                    {createdAt ? new Date(createdAt).toLocaleDateString('en-GB') : '—'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Last Login Session</span>
+                  <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
+                    {lastLoginAt ? new Date(lastLoginAt).toLocaleString('en-GB') : 'Current Session'}
+                  </p>
                 </div>
               </div>
             </CardContent>

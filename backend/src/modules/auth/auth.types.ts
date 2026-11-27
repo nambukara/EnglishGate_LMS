@@ -6,8 +6,10 @@ export interface StudentRegisterPayload {
   email: string;
   phoneNumber: string;
   gender: Gender;
+  address?: string;
   birthday: string;
-  isidNumber: string;
+  isidNumber?: string;
+  learningMode?: 'online' | 'physical' | 'hybrid';
   parentName?: string;
   parentPhone?: string;
   password: string;
@@ -66,6 +68,8 @@ export interface UserAuthProfile {
   address?: string;
   birthday?: Date;
   lastLoginAt?: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
   profile?: unknown;
 }
 

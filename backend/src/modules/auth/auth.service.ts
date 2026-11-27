@@ -206,6 +206,7 @@ export class AuthService {
       passwordHash,
       role: 'STUDENT',
       gender: payload.gender,
+      address: payload.address?.trim() || undefined,
       birthday: birthdayDate,
       status: 'ACTIVE',
     });
@@ -216,8 +217,8 @@ export class AuthService {
     const studentProfile = await StudentModel.create({
       userId: user._id,
       studentIdNumber,
-      isidNumber: payload.isidNumber.trim(),
-      learningMode: 'online',
+      isidNumber: payload.isidNumber?.trim() || undefined,
+      learningMode: payload.learningMode || 'online',
       registrationType: 'ONLINE',
       parentName: payload.parentName?.trim() || undefined,
       parentPhone: parentPhoneNormalized,
@@ -292,6 +293,13 @@ export class AuthService {
         phoneNumber: user.phoneNumber,
         role: user.role,
         status: user.status,
+        profileImage: user.profileImage,
+        gender: user.gender,
+        address: user.address,
+        birthday: user.birthday,
+        lastLoginAt: user.lastLoginAt,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
         profile: studentProfile.toJSON(),
       },
       tokens: {
@@ -403,6 +411,8 @@ export class AuthService {
         address: user.address,
         birthday: user.birthday,
         lastLoginAt: new Date(),
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
         profile,
       },
       tokens: {
@@ -454,6 +464,8 @@ export class AuthService {
       address: user.address,
       birthday: user.birthday,
       lastLoginAt: user.lastLoginAt,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
       profile,
     };
   }

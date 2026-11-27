@@ -17,7 +17,13 @@ import {
   ShieldAlert,
   GraduationCap,
   Camera,
+  Calendar,
+  MapPin,
+  Clock,
+  BookOpen,
+  Users,
 } from 'lucide-react';
+import { calculateAge, isUnder18 } from '@/lib/age';
 
 function StudentProfileContent() {
   const { user } = useAuth();
@@ -26,6 +32,12 @@ function StudentProfileContent() {
   const studentProfile = user?.profile as {
     isidNumber?: string;
     studentIdNumber?: string;
+    learningMode?: string;
+    registrationType?: string;
+    parentName?: string;
+    parentPhone?: string;
+    guardianName?: string;
+    guardianPhone?: string;
   } | undefined;
 
   const firstName = user?.firstName || '';
@@ -33,8 +45,17 @@ function StudentProfileContent() {
   const email = user?.email || '—';
   const phoneNumber = user?.phoneNumber || '—';
   const gender = user?.gender || '—';
+  const address = user?.address || '—';
+  const birthday = user?.birthday;
   const isidNumber = studentProfile?.isidNumber || 'Not Assigned';
   const userCode = user?.userCode || studentProfile?.studentIdNumber || '—';
+  const learningMode = studentProfile?.learningMode || 'hybrid';
+  const registrationType = studentProfile?.registrationType || 'PHYSICAL';
+  const parentName = studentProfile?.parentName || studentProfile?.guardianName || '—';
+  const parentPhone = studentProfile?.parentPhone || studentProfile?.guardianPhone || '—';
+  const createdAt = user?.createdAt;
+  const lastLoginAt = user?.lastLoginAt;
+  const status = user?.status || 'ACTIVE';
 
   return (
     <DashboardLayout
@@ -82,7 +103,7 @@ function StudentProfileContent() {
               </p>
 
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                <Badge variant="success">{user?.status || 'ACTIVE'}</Badge>
+                <Badge variant={status === 'ACTIVE' ? 'success' : 'destructive'}>{status}</Badge>
                 {userCode !== '—' && <Badge variant="outline">{userCode}</Badge>}
               </div>
 
@@ -118,6 +139,19 @@ function StudentProfileContent() {
                   <GraduationCap className="h-4 w-4 text-slate-400 flex-shrink-0" />
                   <span>Gender: {gender}</span>
                 </div>
+                <div className="flex items-center gap-2.5">
+                  <Calendar className="h-4 w-4 text-slate-400 flex-shrink-0" />
+                  <span>
+                    Birthday:{' '}
+                    {birthday
+                      ? `${new Date(birthday).toISOString().split('T')[0]} (${calculateAge(birthday)} yrs)`
+                      : '—'}
+                  </span>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="h-4 w-4 text-slate-400 flex-shrink-0 mt-0.5" />
+                  <span className="leading-snug">{address}</span>
+                </div>
               </div>
 
               {/* Read-Only Notice */}
@@ -140,17 +174,17 @@ function StudentProfileContent() {
             <CardHeader className="pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
-                  <User className="h-4 w-4" />
+                  <User className="h-4 w-4 text-blue-900" />
                 </div>
                 <div>
                   <CardTitle className="text-base font-bold text-slate-900">Institutional Student Record</CardTitle>
                   <CardDescription className="text-xs text-slate-500">
-                    Official database attributes assigned to your student account (Read-only).
+                    All registered personal identity, parent contacts, and learning mode attributes.
                   </CardDescription>
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="pt-6">
+            <CardContent className="pt-6 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">First Name</span>
@@ -178,13 +212,59 @@ function StudentProfileContent() {
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Date of Birth & Age</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">
+                    {birthday ? `${new Date(birthday).toISOString().split('T')[0]} (${calculateAge(birthday)} yrs)` : '—'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 sm:col-span-2">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Residential / Postal Address</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">{address}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">ISID Number</span>
                   <p className="mt-1 text-sm font-semibold text-blue-900 font-mono">{isidNumber}</p>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 sm:col-span-2">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Unique Student ID</span>
                   <p className="mt-1 text-sm font-semibold text-blue-900 font-mono">{userCode}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-100">
+                  <span className="text-[10px] font-bold text-blue-900 uppercase tracking-wider block">Learning Delivery Mode</span>
+                  <p className="mt-1 text-sm font-bold text-slate-900 capitalize">{learningMode}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-100">
+                  <span className="text-[10px] font-bold text-blue-900 uppercase tracking-wider block">Registration Type</span>
+                  <p className="mt-1 text-sm font-bold text-slate-900 capitalize">{registrationType}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Parent / Guardian Name</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">{parentName}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Parent / Guardian Phone</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900 font-mono">{parentPhone}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Account Created At</span>
+                  <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
+                    {createdAt ? new Date(createdAt).toLocaleDateString('en-GB') : '—'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Last Login Session</span>
+                  <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
+                    {lastLoginAt ? new Date(lastLoginAt).toLocaleString('en-GB') : 'Current Session'}
+                  </p>
                 </div>
               </div>
             </CardContent>

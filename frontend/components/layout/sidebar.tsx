@@ -38,6 +38,8 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
     ADMIN: [
       { label: 'Admin Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
       { label: 'Courses Management', href: '/admin/courses', icon: BookOpen },
+      { label: 'Tuition & Payments', href: '/admin/payments', icon: CreditCard },
+      { label: 'Mark Attendance', href: '/admin/attendance', icon: ClipboardCheck, badge: 'All' },
       { label: 'Online Zoom Classes', href: '/admin/zoom', icon: Video, badge: 'Live' },
       { label: 'All Users Roster', href: '/admin/users', icon: Users },
       { label: 'Admin Profile', href: '/admin/profile', icon: UserCheck },
@@ -52,6 +54,7 @@ export function Sidebar({ currentRole, isOpen, onClose }: SidebarProps) {
     STUDENT: [
       { label: 'Student Hub', href: '/student/dashboard', icon: LayoutDashboard },
       { label: 'My Enrolled Courses', href: '/student/courses', icon: BookOpen },
+      { label: 'Tuition & Receipts', href: '/student/payments', icon: CreditCard },
       { label: 'My Attendance', href: '/student/attendance', icon: ClipboardCheck },
       { label: 'My Student Profile', href: '/student/profile', icon: UserCheck },
     ],

@@ -17,7 +17,12 @@ import {
   GraduationCap,
   ShieldAlert,
   Camera,
+  Calendar,
+  MapPin,
+  Clock,
+  Briefcase,
 } from 'lucide-react';
+import { calculateAge } from '@/lib/age';
 
 function CenterManagerProfileContent() {
   const { user } = useAuth();
@@ -28,7 +33,14 @@ function CenterManagerProfileContent() {
   const email = user?.email || '—';
   const phoneNumber = user?.phoneNumber || '—';
   const gender = user?.gender || '—';
+  const address = user?.address || '—';
+  const birthday = user?.birthday;
   const userCode = user?.userCode || '—';
+  const status = user?.status || 'ACTIVE';
+  const createdAt = user?.createdAt;
+  const updatedAt = user?.updatedAt;
+  const lastLoginAt = user?.lastLoginAt;
+  const databaseId = user?.id || (user as any)?._id || '—';
 
   return (
     <DashboardLayout
@@ -79,7 +91,7 @@ function CenterManagerProfileContent() {
               </p>
 
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                <Badge variant="success">{user?.status || 'ACTIVE'}</Badge>
+                <Badge variant={status === 'ACTIVE' ? 'success' : 'destructive'}>{status}</Badge>
                 {userCode !== '—' && <Badge variant="outline">{userCode}</Badge>}
               </div>
 
@@ -109,6 +121,19 @@ function CenterManagerProfileContent() {
                   <GraduationCap className="h-4 w-4 text-slate-400 flex-shrink-0" />
                   <span>Gender: {gender}</span>
                 </div>
+                <div className="flex items-center gap-2.5">
+                  <Calendar className="h-4 w-4 text-slate-400 flex-shrink-0" />
+                  <span>
+                    Birthday:{' '}
+                    {birthday
+                      ? `${new Date(birthday).toISOString().split('T')[0]} (${calculateAge(birthday)} yrs)`
+                      : '—'}
+                  </span>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="h-4 w-4 text-slate-400 flex-shrink-0 mt-0.5" />
+                  <span className="leading-snug">{address}</span>
+                </div>
               </div>
 
               {/* Read-Only Notice */}
@@ -131,7 +156,7 @@ function CenterManagerProfileContent() {
             <CardHeader className="pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
-                  <User className="h-4 w-4" />
+                  <User className="h-4 w-4 text-amber-800" />
                 </div>
                 <div>
                   <CardTitle className="text-base font-bold text-slate-900">Branch Administrator Record</CardTitle>
@@ -141,7 +166,7 @@ function CenterManagerProfileContent() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="pt-6">
+            <CardContent className="pt-6 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">First Name</span>
@@ -169,9 +194,69 @@ function CenterManagerProfileContent() {
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Date of Birth & Age</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">
+                    {birthday ? `${new Date(birthday).toISOString().split('T')[0]} (${calculateAge(birthday)} yrs)` : '—'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 sm:col-span-2">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Residential / Postal Address</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">{address}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Unique Manager ID</span>
                   <p className="mt-1 text-sm font-semibold text-amber-800 font-mono">{userCode}</p>
                 </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Assigned System Role</span>
+                  <p className="mt-1 text-sm font-bold text-blue-900 font-mono">{user?.role || 'CENTER_MANAGER'}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Account Status</span>
+                  <p className="mt-1 text-sm font-bold text-emerald-700">{status}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Database Unique ID</span>
+                  <p className="mt-1 text-xs font-mono font-bold text-slate-600 truncate" title={databaseId}>
+                    {databaseId}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Account Created At</span>
+                  <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
+                    {createdAt ? new Date(createdAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' }) : '—'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Profile Last Updated</span>
+                  <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
+                    {updatedAt ? new Date(updatedAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' }) : '—'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 sm:col-span-2">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Last Login Session</span>
+                  <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
+                    {lastLoginAt ? new Date(lastLoginAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' }) : 'Current Session'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Branch Responsibilities */}
+              <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200/80 text-xs text-amber-950 space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-900 block flex items-center gap-1.5">
+                  <Building className="h-3.5 w-3.5" /> Operational Responsibilities
+                </span>
+                <p className="text-slate-600 leading-relaxed text-[11px]">
+                  Authorized to register and enroll on-premise physical students, manage daily classroom roll-call attendance, verify tuition payments, and oversee branch facilities.
+                </p>
               </div>
             </CardContent>
           </Card>

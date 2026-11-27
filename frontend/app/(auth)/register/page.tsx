@@ -38,7 +38,9 @@ export default function StudentRegisterPage() {
     phoneNumber: '',
     gender: 'MALE' as 'MALE' | 'FEMALE' | 'OTHER',
     birthday: '',
+    address: '',
     isidNumber: '',
+    learningMode: 'online' as 'online' | 'physical' | 'hybrid',
     parentName: '',
     parentPhone: '',
     password: '',
@@ -125,10 +127,6 @@ export default function StudentRegisterPage() {
     const isSLPhone = /^(?:(?:\+94|0094|94)?7[0-9]{8}|07[0-9]{8}|(?:\+94|0094|94)?(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7}|0(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7})$/.test(cleanPhone);
     if (!formData.phoneNumber.trim() || !isSLPhone) {
       errors.phoneNumber = 'Enter a valid Sri Lankan mobile number (e.g. 077 123 4567 or +94771234567)';
-    }
-
-    if (!formData.isidNumber.trim()) {
-      errors.isidNumber = 'ISID number is required (e.g. ISID-2026-001)';
     }
 
     if (!formData.birthday) {
@@ -270,8 +268,10 @@ export default function StudentRegisterPage() {
         email: formData.email.trim(),
         phoneNumber: formData.phoneNumber.trim(),
         gender: formData.gender,
+        address: formData.address.trim() || undefined,
         birthday: formData.birthday,
-        isidNumber: formData.isidNumber.trim(),
+        isidNumber: formData.isidNumber.trim() || undefined,
+        learningMode: formData.learningMode,
         parentName: formData.parentName.trim() || undefined,
         parentPhone: formData.parentPhone.trim() || undefined,
         password: formData.password,
@@ -486,15 +486,26 @@ export default function StudentRegisterPage() {
               ]}
             />
             <Input
-              label="ISID Number"
+              label="ISID Number (Optional)"
               name="isidNumber"
               value={formData.isidNumber}
               onChange={handleChange}
-              placeholder="e.g. ISID-2026-001"
+              placeholder="e.g. ISID-2026-001 (Optional)"
               error={fieldErrors.isidNumber}
-
             />
           </div>
+
+          <Select
+            label="Learning Mode"
+            name="learningMode"
+            value={formData.learningMode}
+            onChange={handleChange}
+            options={[
+              { value: 'online', label: 'Online (Zoom Virtual Classrooms)' },
+              { value: 'physical', label: 'Physical (On-Premise Institute Center)' },
+              { value: 'hybrid', label: 'Hybrid (Both Online & On-Premise)' },
+            ]}
+          />
 
           {/* Birthday Field with Live Age Indicator */}
           <div className="space-y-1.5">
@@ -569,28 +580,40 @@ export default function StudentRegisterPage() {
         <div className="space-y-3 pt-2 border-t border-slate-100">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-blue-900 text-[10px]">2</span>
-            Contact & Communication
+            Contact & Residential Address
           </div>
-          <Input
-            label="Email Address"
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            placeholder="kasun.perera@example.lk"
-            error={fieldErrors.email}
-            required
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              label="Email Address"
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="kasun.perera@example.lk"
+              error={fieldErrors.email}
+              required
+            />
+
+            <Input
+              label="Mobile Number (SL)"
+              name="phoneNumber"
+              value={formData.phoneNumber}
+              onChange={handleChange}
+              placeholder="0771234567"
+              helperText="Sri Lankan mobile (e.g. 077 123 4567 or +94771234567)"
+              error={fieldErrors.phoneNumber}
+              required
+            />
+          </div>
 
           <Input
-            label="Mobile Number (SL)"
-            name="phoneNumber"
-            value={formData.phoneNumber}
+            label="Residential Address"
+            name="address"
+            value={formData.address}
             onChange={handleChange}
-            placeholder="0771234567"
-            helperText="Sri Lankan mobile (e.g. 077 123 4567 or +94771234567)"
-            error={fieldErrors.phoneNumber}
-            required
+            placeholder="e.g. No. 124/B, Galle Road, Colombo 03"
+            helperText="Permanent or residential address"
+            error={fieldErrors.address}
           />
         </div>
 

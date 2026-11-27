@@ -6,15 +6,59 @@ import { normalizeSriLankanPhone } from '../../utils/phone';
 import { generateUniqueUserCode } from '../../utils/userCode';
 import { StudentModel } from '../students/students.model';
 import { TeacherModel } from '../teachers/teachers.model';
+import { CenterManagerModel } from '../center-managers/center-managers.model';
+import { EnrollmentModel } from '../enrollments/enrollments.model';
+import { AttendanceModel } from '../attendance/attendance.model';
 import { auditLogService } from '../audit-logs/audit-logs.service';
 import { smsService } from '../../services/sms.service';
-import { AccountStatus } from '../../types';
+import { AccountStatus, UserRole } from '../../types';
 
 export class UserService {
   private userRepo = userRepository;
 
   public async getUsers(filters: UserQueryFilters) {
-    return this.userRepo.findWithPagination(filters);
+    const result = await this.userRepo.findWithPagination(filters);
+
+    if (!result.users || result.users.length === 0) {
+      return result;
+    }
+
+    // Batch enrich with role-specific profile records from database
+    const userIds = result.users.map((u) => u._id);
+
+    const [students, teachers, centerManagers] = await Promise.all([
+      StudentModel.find({ userId: { $in: userIds } }).exec(),
+      TeacherModel.find({ userId: { $in: userIds } }).exec(),
+      CenterManagerModel.find({ userId: { $in: userIds } }).exec(),
+    ]);
+
+    const studentMap = new Map(students.map((s) => [s.userId.toString(), s]));
+    const teacherMap = new Map(teachers.map((t) => [t.userId.toString(), t]));
+    const managerMap = new Map(centerManagers.map((m) => [m.userId.toString(), m]));
+
+    const enrichedUsers = result.users.map((user) => {
+      const uObj = user.toJSON ? user.toJSON() : user;
+      const uId = (user._id || (user as any).id).toString();
+
+      let profile: unknown = null;
+      if (user.role === 'STUDENT') {
+        profile = studentMap.get(uId) || null;
+      } else if (user.role === 'TEACHER') {
+        profile = teacherMap.get(uId) || null;
+      } else if (user.role === 'CENTER_MANAGER') {
+        profile = managerMap.get(uId) || null;
+      }
+
+      return {
+        ...uObj,
+        profile,
+      };
+    });
+
+    return {
+      users: enrichedUsers,
+      meta: result.meta,
+    };
   }
 
   public async getUserById(id: string) {
@@ -28,6 +72,8 @@ export class UserService {
       profile = await StudentModel.findOne({ userId: user._id }).exec();
     } else if (user.role === 'TEACHER') {
       profile = await TeacherModel.findOne({ userId: user._id }).exec();
+    } else if (user.role === 'CENTER_MANAGER') {
+      profile = await CenterManagerModel.findOne({ userId: user._id }).exec();
     }
 
     return {
@@ -36,7 +82,17 @@ export class UserService {
     };
   }
 
-  public async createUser(data: CreateUserDto, actorId?: string) {
+  public async createUser(
+    data: CreateUserDto,
+    caller?: { id?: string; role?: UserRole } | string
+  ) {
+    const actorId = typeof caller === 'object' ? caller?.id : caller;
+    const callerRole = typeof caller === 'object' ? caller?.role : undefined;
+
+    if (callerRole === 'CENTER_MANAGER' && data.role !== 'STUDENT') {
+      throw ApiError.forbidden('Center managers are only permitted to register student learners');
+    }
+
     const email = data.email.toLowerCase().trim();
     const normalizedPhone = normalizeSriLankanPhone(data.phoneNumber);
 
@@ -52,15 +108,19 @@ export class UserService {
       throw ApiError.conflict('An account with this phone number already exists');
     }
 
-    // Hash password
-    const passwordHash = await hashPassword(data.password);
+    // Hash password (default password is user's phone number if not provided)
+    const plainPassword =
+      data.password && data.password.trim().length > 0
+        ? data.password.trim()
+        : data.phoneNumber.trim();
+    const passwordHash = await hashPassword(plainPassword);
 
     // Generate unique user code identifying role
     const userCode = await generateUniqueUserCode(data.role);
 
     const birthdayDate = data.birthday ? new Date(data.birthday) : undefined;
 
-    // Create user with only strictly required attributes
+    // Create user with all attributes
     const newUser = await this.userRepo.create({
       userCode,
       firstName: data.firstName.trim(),
@@ -70,6 +130,7 @@ export class UserService {
       passwordHash,
       role: data.role,
       gender: data.gender,
+      address: data.address?.trim() || undefined,
       birthday: birthdayDate,
       profileImage: data.profileImage?.trim() || '',
       status: data.status || 'ACTIVE',
@@ -87,9 +148,9 @@ export class UserService {
       profile = await StudentModel.create({
         userId: newUser._id,
         studentIdNumber,
-        isidNumber: data.studentProfile?.isidNumber?.trim(),
-        learningMode: (data.studentProfile as any)?.learningMode || 'physical',
-        registrationType: 'PHYSICAL',
+        isidNumber: data.studentProfile?.isidNumber?.trim() || undefined,
+        learningMode: data.studentProfile?.learningMode || (callerRole === 'CENTER_MANAGER' ? 'physical' : 'hybrid'),
+        registrationType: data.studentProfile?.registrationType || (callerRole === 'CENTER_MANAGER' ? 'PHYSICAL' : 'ONLINE'),
         parentName,
         parentPhone,
         guardianName: parentName,
@@ -103,6 +164,14 @@ export class UserService {
         specialization: data.teacherProfile?.specialization || [],
         bio: data.teacherProfile?.bio?.trim(),
       });
+    } else if (data.role === 'CENTER_MANAGER') {
+      profile = await CenterManagerModel.create({
+        userId: newUser._id,
+        centerName: 'EnglishGate Institute',
+        branchCode: newUser.userCode,
+        contactNumber: normalizedPhone,
+        address: data.address?.trim() || undefined,
+      });
     }
 
     // Record audit log
@@ -113,13 +182,14 @@ export class UserService {
       metadata: { role: newUser.role, email: newUser.email },
     });
 
-    // Dispatch Account Registration SMS via oZoneSender (Non-blocking)
+    // Dispatch Account Registration SMS via oZoneSender with User ID and Password
     smsService
       .sendRegistrationSuccessSms({
         recipientPhone: newUser.phoneNumber,
         recipientName: newUser.firstName,
         userCode: newUser.userCode,
         role: newUser.role,
+        initialPassword: plainPassword,
       })
       .catch((err) => {
         console.error('❌ Failed to dispatch user account creation SMS:', err);
@@ -145,7 +215,29 @@ export class UserService {
     };
   }
 
-  public async updateUser(id: string, data: UpdateUserDto, actorId?: string) {
+  public async updateUser(
+    id: string,
+    data: UpdateUserDto,
+    caller?: { id?: string; role?: UserRole } | string
+  ) {
+    const actorId = typeof caller === 'object' ? caller?.id : caller;
+    const callerRole = typeof caller === 'object' ? caller?.role : undefined;
+
+    const existingUser = await this.userRepo.findById(id);
+    if (!existingUser) {
+      throw ApiError.notFound(`User with id ${id} not found`);
+    }
+
+    // RBAC: Center Managers can only edit student records and cannot alter user roles
+    if (callerRole === 'CENTER_MANAGER') {
+      if (existingUser.role !== 'STUDENT') {
+        throw ApiError.forbidden('Center managers are only permitted to edit student data');
+      }
+      if (data.role && data.role !== 'STUDENT') {
+        throw ApiError.forbidden('Center managers cannot change user role');
+      }
+    }
+
     if (data.email) {
       const normalizedEmail = data.email.toLowerCase().trim();
       const existingEmail = await this.userRepo.findByEmail(normalizedEmail);
@@ -167,10 +259,13 @@ export class UserService {
     }
 
     // Separate profile fields from base user fields
-    const { studentProfile, teacherProfile, birthday, ...baseUserData } = data;
+    const { studentProfile, teacherProfile, centerManagerProfile, birthday, address, ...baseUserData } = data;
     const updatePayload: Record<string, any> = { ...baseUserData };
     if (birthday !== undefined) {
       updatePayload.birthday = birthday ? new Date(birthday) : undefined;
+    }
+    if (address !== undefined) {
+      updatePayload.address = address ? address.trim() : undefined;
     }
 
     const updated = await this.userRepo.update(id, updatePayload);
@@ -184,6 +279,12 @@ export class UserService {
       const studentUpdate: Record<string, any> = {};
       if (studentProfile.isidNumber !== undefined) {
         studentUpdate.isidNumber = studentProfile.isidNumber.trim();
+      }
+      if (studentProfile.learningMode !== undefined) {
+        studentUpdate.learningMode = studentProfile.learningMode;
+      }
+      if (studentProfile.registrationType !== undefined) {
+        studentUpdate.registrationType = studentProfile.registrationType;
       }
       if (studentProfile.parentName !== undefined || studentProfile.guardianName !== undefined) {
         const pName = (studentProfile.parentName || studentProfile.guardianName || '').trim();
@@ -224,6 +325,30 @@ export class UserService {
       );
     }
 
+    if (centerManagerProfile && (updated.role === 'CENTER_MANAGER' || data.role === 'CENTER_MANAGER')) {
+      const managerUpdate: Record<string, any> = {};
+      if (centerManagerProfile.centerName !== undefined) {
+        managerUpdate.centerName = centerManagerProfile.centerName.trim();
+      }
+      if (centerManagerProfile.branchCode !== undefined) {
+        managerUpdate.branchCode = centerManagerProfile.branchCode.trim().toUpperCase();
+      }
+      if (centerManagerProfile.contactNumber !== undefined) {
+        managerUpdate.contactNumber = centerManagerProfile.contactNumber.trim();
+      }
+      if (centerManagerProfile.address !== undefined) {
+        managerUpdate.address = centerManagerProfile.address.trim();
+      }
+      await CenterManagerModel.findOneAndUpdate(
+        { userId: id },
+        {
+          $set: managerUpdate,
+          $setOnInsert: { branchCode: updated.userCode, userId: id },
+        },
+        { upsert: true, new: true }
+      );
+    }
+
     await auditLogService.log({
       actorId,
       action: 'USER_UPDATED',
@@ -237,12 +362,19 @@ export class UserService {
   public async updateUserStatus(
     id: string,
     status: AccountStatus,
-    actorId?: string,
+    caller?: { id?: string; role?: UserRole } | string,
     reason?: string
   ) {
+    const actorId = typeof caller === 'object' ? caller?.id : caller;
+    const callerRole = typeof caller === 'object' ? caller?.role : undefined;
+
     const user = await this.userRepo.findById(id);
     if (!user) {
       throw ApiError.notFound(`User with id ${id} not found`);
+    }
+
+    if (callerRole === 'CENTER_MANAGER' && user.role !== 'STUDENT') {
+      throw ApiError.forbidden('Center managers can only update the status of student accounts');
     }
 
     const previousStatus = user.status;
@@ -256,6 +388,66 @@ export class UserService {
     });
 
     return updated ? updated.toJSON() : null;
+  }
+
+  public async deleteUser(
+    id: string,
+    caller?: { id?: string; role?: UserRole } | string
+  ) {
+    const actorId = typeof caller === 'object' ? caller?.id : caller;
+    const callerRole = typeof caller === 'object' ? caller?.role : undefined;
+
+    const user = await this.userRepo.findById(id);
+    if (!user) {
+      throw ApiError.notFound(`User with id ${id} not found`);
+    }
+
+    // Security Rule: Only suspended user accounts can be deleted
+    if (user.status !== 'SUSPENDED') {
+      throw ApiError.badRequest(
+        'Only suspended user accounts can be deleted. Please suspend the account first before deleting.'
+      );
+    }
+
+    // Prevent deleting own account
+    if (actorId && actorId.toString() === id.toString()) {
+      throw ApiError.badRequest('You cannot delete your own user account');
+    }
+
+    // Role check: Center Managers can only delete Student accounts
+    if (callerRole === 'CENTER_MANAGER' && user.role !== 'STUDENT') {
+      throw ApiError.forbidden('Center managers are only permitted to delete student accounts');
+    }
+
+    // Clean up role-specific profiles and linked operational records
+    await Promise.all([
+      StudentModel.deleteMany({ userId: id }).exec(),
+      TeacherModel.deleteMany({ userId: id }).exec(),
+      CenterManagerModel.deleteMany({ userId: id }).exec(),
+      EnrollmentModel.deleteMany({ userId: id }).exec(),
+      AttendanceModel.deleteMany({ userId: id }).exec(),
+    ]);
+
+    const deleted = await this.userRepo.delete(id);
+
+    // Record audit log
+    await auditLogService.log({
+      actorId,
+      action: 'USER_DELETED',
+      targetUserId: id,
+      metadata: {
+        role: user.role,
+        email: user.email,
+        userCode: user.userCode,
+        fullName: `${user.firstName} ${user.lastName}`,
+      },
+    });
+
+    return {
+      id,
+      userCode: user.userCode,
+      deleted: Boolean(deleted),
+    };
   }
 }
 

@@ -26,6 +26,7 @@ export interface ICourse {
   duration?: string;
   durationWeeks?: number;
   level?: CourseLevel;
+  whatIsIncluded?: string[];
   createdBy?: string;
   createdAt?: string | Date;
   updatedAt?: string | Date;
@@ -45,6 +46,7 @@ export interface CreateCourseDto {
   duration?: string;
   durationWeeks?: number;
   level?: CourseLevel;
+  whatIsIncluded?: string[];
 }
 
 export interface UpdateCourseDto {
@@ -60,6 +62,7 @@ export interface UpdateCourseDto {
   duration?: string;
   durationWeeks?: number;
   level?: CourseLevel;
+  whatIsIncluded?: string[];
 }
 
 export interface CourseQueryFilters {

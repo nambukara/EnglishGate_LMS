@@ -37,10 +37,10 @@ router.get(
   attendanceController.getMyAttendance
 );
 
-// 4. Retrieve course attendance history / aggregated sessions (Teacher, Center Manager, Admin)
+// 4. Retrieve course attendance history / aggregated sessions (Center Manager, Admin only)
 router.get(
   '/course/:courseId/history',
-  authorize('TEACHER', 'CENTER_MANAGER', 'ADMIN'),
+  authorize('ADMIN', 'CENTER_MANAGER'),
   validateRequest({ params: courseAttendanceParamSchema }),
   attendanceController.getCourseHistory
 );

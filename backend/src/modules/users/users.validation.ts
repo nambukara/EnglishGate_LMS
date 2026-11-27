@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isValidSriLankanPhone, normalizeSriLankanPhone } from '../../utils/phone';
 import { isStrongPassword } from '../../utils/password';
-import { calculateAge } from '../../utils/age';
+import { isUnder18 } from '../../utils/age';
 
 export const createUserSchema = z
   .object({
@@ -16,13 +16,14 @@ export const createUserSchema = z
       .transform(normalizeSriLankanPhone),
     password: z
       .string()
-      .min(8, 'Password must be at least 8 characters long')
-      .refine(isStrongPassword, {
+      .optional()
+      .refine((val) => !val || isStrongPassword(val), {
         message:
-          'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
+          'Password must be at least 8 characters long and contain at least one uppercase letter, one lowercase letter, one number, and one special character',
       }),
     role: z.enum(['ADMIN', 'TEACHER', 'STUDENT', 'CENTER_MANAGER']),
     gender: z.enum(['MALE', 'FEMALE', 'OTHER']).optional(),
+    address: z.string().optional(),
     birthday: z
       .string()
       .optional()
@@ -40,6 +41,8 @@ export const createUserSchema = z
     studentProfile: z
       .object({
         isidNumber: z.string().optional(),
+        learningMode: z.enum(['physical', 'online', 'hybrid']).optional(),
+        registrationType: z.enum(['ONLINE', 'PHYSICAL']).optional(),
         parentName: z.string().optional(),
         parentPhone: z.string().optional(),
         guardianName: z.string().optional(),
@@ -52,12 +55,18 @@ export const createUserSchema = z
         bio: z.string().optional(),
       })
       .optional(),
+    centerManagerProfile: z
+      .object({
+        centerName: z.string().optional(),
+        branchCode: z.string().optional(),
+        contactNumber: z.string().optional(),
+        address: z.string().optional(),
+      })
+      .optional(),
   })
   .superRefine((data, ctx) => {
-    if (data.role === 'STUDENT' && data.birthday) {
-      const age = calculateAge(data.birthday);
-      if (age < 18) {
-        const pName = data.studentProfile?.parentName || data.studentProfile?.guardianName;
+    if (data.role === 'STUDENT' && data.birthday && isUnder18(data.birthday)) {
+      const pName = data.studentProfile?.parentName || data.studentProfile?.guardianName;
         const pPhone = data.studentProfile?.parentPhone || data.studentProfile?.guardianPhone;
 
         if (!pName || pName.trim().length < 2) {
@@ -83,8 +92,7 @@ export const createUserSchema = z
           });
         }
       }
-    }
-  });
+    });
 
 export const updateUserSchema = z.object({
   firstName: z.string().min(2, 'First name must be at least 2 characters').optional(),
@@ -100,6 +108,7 @@ export const updateUserSchema = z.object({
   role: z.enum(['ADMIN', 'TEACHER', 'STUDENT', 'CENTER_MANAGER']).optional(),
   status: z.enum(['ACTIVE', 'INACTIVE', 'SUSPENDED', 'PENDING_VERIFICATION']).optional(),
   gender: z.enum(['MALE', 'FEMALE', 'OTHER']).optional(),
+  address: z.string().optional(),
   birthday: z
     .string()
     .optional()
@@ -117,6 +126,8 @@ export const updateUserSchema = z.object({
   studentProfile: z
     .object({
       isidNumber: z.string().optional(),
+      learningMode: z.enum(['physical', 'online', 'hybrid']).optional(),
+      registrationType: z.enum(['ONLINE', 'PHYSICAL']).optional(),
       parentName: z.string().optional(),
       parentPhone: z.string().optional(),
       guardianName: z.string().optional(),
@@ -127,6 +138,14 @@ export const updateUserSchema = z.object({
     .object({
       specialization: z.array(z.string()).optional(),
       bio: z.string().optional(),
+    })
+    .optional(),
+  centerManagerProfile: z
+    .object({
+      centerName: z.string().optional(),
+      branchCode: z.string().optional(),
+      contactNumber: z.string().optional(),
+      address: z.string().optional(),
     })
     .optional(),
 });

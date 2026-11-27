@@ -43,8 +43,10 @@ export interface StudentRegistrationData {
   email: string;
   phoneNumber: string;
   gender: 'MALE' | 'FEMALE' | 'OTHER';
+  address?: string;
   birthday: string;
-  isidNumber: string;
+  isidNumber?: string;
+  learningMode?: 'online' | 'physical' | 'hybrid';
   parentName?: string;
   parentPhone?: string;
   password: string;

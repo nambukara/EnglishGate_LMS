@@ -76,6 +76,20 @@ describe('RBAC & Security Authorization Tests', () => {
       expect([401, 403]).toContain(res.status);
       expect(res.body.success).toBe(false);
     });
+
+    it('DELETE /api/v1/users/:id without auth token should return 401', async () => {
+      const res = await request(app).delete('/api/v1/users/659999999999999999999991');
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+    });
+
+    it('DELETE /api/v1/users/:id with STUDENT token should return 403 or 401', async () => {
+      const res = await request(app)
+        .delete('/api/v1/users/659999999999999999999991')
+        .set('Authorization', `Bearer ${studentToken}`);
+      expect([401, 403]).toContain(res.status);
+      expect(res.body.success).toBe(false);
+    });
   });
 
   describe('Sri Lankan Phone Validation & Normalization Utility', () => {

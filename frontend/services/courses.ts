@@ -74,6 +74,7 @@ export interface CreateCoursePayload {
   duration?: string;
   durationWeeks?: number;
   level?: CourseLevel;
+  whatIsIncluded?: string[];
 }
 
 export interface UpdateCoursePayload extends Partial<CreateCoursePayload> {}

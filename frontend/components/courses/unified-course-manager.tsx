@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
@@ -32,6 +32,7 @@ import {
   CourseAttendanceSheetResponse,
   AttendanceStatus,
   AttendanceSessionType,
+  AttendanceHistorySessionSummary,
 } from '@/services/attendance';
 import {
   Course,
@@ -48,6 +49,8 @@ import { LoadingIndicator } from '@/components/common/loading-indicator';
 import { formatLKR } from '@/lib/utils';
 import {
   ArrowLeft,
+  ArrowRight,
+  Calendar,
   BookOpen,
   Layers,
   ClipboardCheck,
@@ -55,6 +58,7 @@ import {
   Users,
   CheckCircle2,
   XCircle,
+  AlertCircle,
   Clock,
   Save,
   RefreshCw,
@@ -77,6 +81,10 @@ import {
   UserCheck,
   UserX,
   Banknote,
+  Upload,
+  FileText,
+  ImageIcon,
+  Sparkles,
 } from 'lucide-react';
 
 export type UnifiedCourseTab = 'overview' | 'content' | 'attendance' | 'payments' | 'students';
@@ -178,6 +186,13 @@ export function UnifiedCourseManager({
   const [attendanceSuccess, setAttendanceSuccess] = useState<string | null>(null);
   const [attendanceUnsaved, setAttendanceUnsaved] = useState(false);
   const [attendanceSearch, setAttendanceSearch] = useState('');
+  const [attendanceSaveStatus, setAttendanceSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [attendanceLastSavedAt, setAttendanceLastSavedAt] = useState<string | null>(null);
+  const [attendanceSavingStudentId, setAttendanceSavingStudentId] = useState<string | null>(null);
+  const attendanceNoteDebounceTimerRef = useRef<Record<string, NodeJS.Timeout>>({});
+  const [attendanceViewMode, setAttendanceViewMode] = useState<'roster' | 'history'>('roster');
+  const [courseAttendanceHistory, setCourseAttendanceHistory] = useState<AttendanceHistorySessionSummary[]>([]);
+  const [loadingCourseHistory, setLoadingCourseHistory] = useState(false);
 
   // ==========================================
   // PAYMENTS & TUITION STATE
@@ -197,11 +212,14 @@ export function UnifiedCourseManager({
   const [recordPaymentReceiptNumber, setRecordPaymentReceiptNumber] = useState('');
   const [recordPaymentStatus, setRecordPaymentStatus] = useState<PaymentStatusType>('verified');
   const [recordPaymentNotes, setRecordPaymentNotes] = useState('');
+  const [recordPaymentSlipUrl, setRecordPaymentSlipUrl] = useState('');
   const [recordPaymentLoading, setRecordPaymentLoading] = useState(false);
   const [recordPaymentError, setRecordPaymentError] = useState<string | null>(null);
+  const slipFileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Receipt Modal
+  // Receipt & Slip Modals
   const [selectedReceiptPayment, setSelectedReceiptPayment] = useState<PaymentRecord | null>(null);
+  const [previewSlipPayment, setPreviewSlipPayment] = useState<PaymentRecord | null>(null);
   const [copiedReceiptId, setCopiedReceiptId] = useState<string | null>(null);
 
   // Month list for billing
@@ -258,6 +276,7 @@ export function UnifiedCourseManager({
         feeLKR: c.feeLKR,
         status: c.status,
         teacherId: firstActiveTeacherId || '',
+        whatIsIncluded: Array.isArray(c.whatIsIncluded) ? c.whatIsIncluded : [],
       });
 
       setRecordPaymentAmount(c.feeLKR || 0);
@@ -314,6 +333,26 @@ export function UnifiedCourseManager({
     }
   }, [courseId, attendanceDate]);
 
+  // 3b. Fetch Past Attendance History Sessions (Admin & Center Manager)
+  const loadCourseAttendanceHistory = useCallback(async () => {
+    if (!courseId) return;
+    setLoadingCourseHistory(true);
+    try {
+      const res = await attendanceService.getCourseAttendanceHistory(courseId);
+      setCourseAttendanceHistory(res.data || []);
+    } catch {
+      // Non-fatal
+    } finally {
+      setLoadingCourseHistory(false);
+    }
+  }, [courseId]);
+
+  useEffect(() => {
+    if (activeTab === 'attendance') {
+      loadCourseAttendanceHistory();
+    }
+  }, [activeTab, loadCourseAttendanceHistory]);
+
   // 4. Fetch Course Payments
   const fetchCoursePayments = useCallback(async () => {
     setPaymentsLoading(true);
@@ -350,12 +389,38 @@ export function UnifiedCourseManager({
   // ==========================================
   // EDIT COURSE HANDLERS
   // ==========================================
+  const handleAddIncludedItemEdit = () => {
+    setEditForm((prev) => ({
+      ...prev,
+      whatIsIncluded: [...(prev.whatIsIncluded || []), ''],
+    }));
+  };
+
+  const handleUpdateIncludedItemEdit = (index: number, val: string) => {
+    setEditForm((prev) => {
+      const list = [...(prev.whatIsIncluded || [])];
+      list[index] = val;
+      return { ...prev, whatIsIncluded: list };
+    });
+  };
+
+  const handleRemoveIncludedItemEdit = (index: number) => {
+    setEditForm((prev) => ({
+      ...prev,
+      whatIsIncluded: (prev.whatIsIncluded || []).filter((_, i) => i !== index),
+    }));
+  };
+
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setEditLoading(true);
     setGlobalError(null);
     try {
-      const res = await coursesApi.updateCourse(courseId, editForm);
+      const payload: UpdateCoursePayload = {
+        ...editForm,
+        whatIsIncluded: (editForm.whatIsIncluded || []).map((s) => s.trim()).filter(Boolean),
+      };
+      const res = await coursesApi.updateCourse(courseId, payload);
       setCourse(res.data);
       setIsEditModalOpen(false);
       setGlobalSuccess('Course details updated successfully.');
@@ -484,136 +549,231 @@ export function UnifiedCourseManager({
   };
 
   // ==========================================
-  // ATTENDANCE MARKING HANDLERS
+  // ATTENDANCE MARKING HANDLERS (Auto-save, Present & Absent only)
   // ==========================================
-  const handleSetStudentAttendanceStatus = (studentId: string, status: AttendanceStatus) => {
+  const handleSetStudentAttendanceStatus = async (studentId: string, status: 'PRESENT' | 'ABSENT') => {
+    if (!courseId) return;
+    const currentNotes = attendanceRecords[studentId]?.notes || '';
+
+    // Optimistic UI update
     setAttendanceRecords((prev) => ({
       ...prev,
       [studentId]: {
-        ...prev[studentId],
         status,
+        notes: currentNotes,
       },
     }));
-    setAttendanceUnsaved(true);
+    setAttendanceSaveStatus('saving');
+    setAttendanceSavingStudentId(studentId);
+    setAttendanceError(null);
+
+    try {
+      await attendanceService.markCourseAttendance({
+        courseId,
+        date: attendanceDate,
+        sessionType: attendanceSessionType,
+        records: [
+          {
+            studentId,
+            status,
+            notes: currentNotes,
+          },
+        ],
+      });
+      setAttendanceSaveStatus('saved');
+      setAttendanceLastSavedAt(
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      );
+    } catch (err: any) {
+      setAttendanceSaveStatus('error');
+      setAttendanceError(err.message || 'Failed to auto-save attendance');
+    } finally {
+      setAttendanceSavingStudentId(null);
+    }
   };
 
   const handleSetStudentAttendanceNote = (studentId: string, notes: string) => {
+    const currentStatus = attendanceRecords[studentId]?.status || 'NOT_MARKED';
     setAttendanceRecords((prev) => ({
       ...prev,
       [studentId]: {
-        ...prev[studentId],
+        status: currentStatus,
         notes,
       },
     }));
-    setAttendanceUnsaved(true);
+
+    if (currentStatus === 'PRESENT' || currentStatus === 'ABSENT') {
+      if (attendanceNoteDebounceTimerRef.current[studentId]) {
+        clearTimeout(attendanceNoteDebounceTimerRef.current[studentId]);
+      }
+      attendanceNoteDebounceTimerRef.current[studentId] = setTimeout(async () => {
+        if (!courseId) return;
+        setAttendanceSaveStatus('saving');
+        try {
+          await attendanceService.markCourseAttendance({
+            courseId,
+            date: attendanceDate,
+            sessionType: attendanceSessionType,
+            records: [
+              {
+                studentId,
+                status: currentStatus as 'PRESENT' | 'ABSENT',
+                notes,
+              },
+            ],
+          });
+          setAttendanceSaveStatus('saved');
+          setAttendanceLastSavedAt(
+            new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          );
+        } catch {
+          setAttendanceSaveStatus('error');
+        }
+      }, 600);
+    }
   };
 
-  const handleCourseMarkAll = (status: 'PRESENT' | 'ABSENT' | 'NOT_MARKED') => {
-    if (!attendanceSheet) return;
+  const handleCourseMarkAll = async (status: 'PRESENT' | 'ABSENT') => {
+    if (!attendanceSheet || !courseId) return;
     const updated: Record<string, { status: AttendanceStatus; notes: string }> = {};
+    const recordsToSubmit: { studentId: string; status: 'PRESENT' | 'ABSENT'; notes: string }[] = [];
+
     attendanceSheet.students.forEach((s) => {
+      const notes = attendanceRecords[s.studentId]?.notes || s.notes || '';
       updated[s.studentId] = {
         status,
-        notes: attendanceRecords[s.studentId]?.notes || '',
+        notes,
       };
-    });
-    setAttendanceRecords(updated);
-    setAttendanceUnsaved(true);
-  };
-
-  // Auto-mark other students as ABSENT while preserving already marked Present/Late/Excused students
-  const handleCourseAutoMarkOtherAbsent = () => {
-    if (!attendanceSheet) return;
-    let autoMarkedCount = 0;
-    let preservedCount = 0;
-    const updated: Record<string, { status: AttendanceStatus; notes: string }> = {};
-
-    attendanceSheet.students.forEach((s) => {
-      const current = attendanceRecords[s.studentId];
-      const curStatus = current?.status || s.status;
-
-      if (curStatus === 'PRESENT' || curStatus === 'LATE' || curStatus === 'EXCUSED') {
-        updated[s.studentId] = {
-          status: curStatus,
-          notes: current?.notes || s.notes || '',
-        };
-        preservedCount++;
-      } else {
-        updated[s.studentId] = {
-          status: 'ABSENT',
-          notes: current?.notes || s.notes || '',
-        };
-        autoMarkedCount++;
-      }
+      recordsToSubmit.push({
+        studentId: s.studentId,
+        status,
+        notes,
+      });
     });
 
     setAttendanceRecords(updated);
-    setAttendanceUnsaved(true);
-    setAttendanceSuccess(
-      `Auto-marked ${autoMarkedCount} other student(s) as ABSENT (${preservedCount} kept Present/Late). Click "Save Attendance" to finalize.`
-    );
-  };
-
-  const handleSaveCourseAttendance = async () => {
-    if (!courseId || !attendanceSheet) return;
-    setAttendanceSaving(true);
+    setAttendanceSaveStatus('saving');
     setAttendanceError(null);
-    setAttendanceSuccess(null);
+
     try {
-      const recordsToSubmit = Object.entries(attendanceRecords)
-        .filter(([_, val]) => val.status !== 'NOT_MARKED')
-        .map(([studentId, val]) => ({
-          studentId,
-          status: val.status as 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED',
-          notes: val.notes,
-        }));
-
-      if (recordsToSubmit.length === 0) {
-        setAttendanceError('Please mark at least one student before saving.');
-        setAttendanceSaving(false);
-        return;
-      }
-
       const res = await attendanceService.markCourseAttendance({
         courseId,
         date: attendanceDate,
         sessionType: attendanceSessionType,
         records: recordsToSubmit,
       });
-
       setAttendanceSheet(res.data);
-      setAttendanceUnsaved(false);
-      setAttendanceSuccess(
-        `Attendance for ${attendanceDate} saved successfully (${recordsToSubmit.length} students recorded).`
+      setAttendanceSaveStatus('saved');
+      setAttendanceLastSavedAt(
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
       );
-      setTimeout(() => setAttendanceSuccess(null), 3500);
+      setAttendanceSuccess(`All ${recordsToSubmit.length} students marked ${status} and auto-saved.`);
+      setTimeout(() => setAttendanceSuccess(null), 3000);
     } catch (err: any) {
-      setAttendanceError(err.message || 'Failed to save attendance');
-    } finally {
-      setAttendanceSaving(false);
+      setAttendanceSaveStatus('error');
+      setAttendanceError(err.message || 'Failed to auto-save attendance');
     }
+  };
+
+  // Auto-mark other students as ABSENT while preserving already marked Present students and auto-save
+  const handleCourseAutoMarkOtherAbsent = async () => {
+    if (!attendanceSheet || !courseId) return;
+    let autoMarkedCount = 0;
+    let preservedCount = 0;
+    const updated: Record<string, { status: AttendanceStatus; notes: string }> = {};
+    const recordsToSubmit: { studentId: string; status: 'PRESENT' | 'ABSENT'; notes: string }[] = [];
+
+    attendanceSheet.students.forEach((s) => {
+      const current = attendanceRecords[s.studentId];
+      const curStatus = current?.status || s.status;
+      const notes = current?.notes || s.notes || '';
+
+      if (curStatus === 'PRESENT') {
+        updated[s.studentId] = {
+          status: 'PRESENT',
+          notes,
+        };
+        recordsToSubmit.push({
+          studentId: s.studentId,
+          status: 'PRESENT',
+          notes,
+        });
+        preservedCount++;
+      } else {
+        updated[s.studentId] = {
+          status: 'ABSENT',
+          notes,
+        };
+        recordsToSubmit.push({
+          studentId: s.studentId,
+          status: 'ABSENT',
+          notes,
+        });
+        autoMarkedCount++;
+      }
+    });
+
+    setAttendanceRecords(updated);
+    setAttendanceSaveStatus('saving');
+    setAttendanceError(null);
+
+    try {
+      const res = await attendanceService.markCourseAttendance({
+        courseId,
+        date: attendanceDate,
+        sessionType: attendanceSessionType,
+        records: recordsToSubmit,
+      });
+      setAttendanceSheet(res.data);
+      setAttendanceSaveStatus('saved');
+      setAttendanceLastSavedAt(
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      );
+      setAttendanceSuccess(
+        `Auto-marked ${autoMarkedCount} student(s) as ABSENT (${preservedCount} kept Present) and auto-saved.`
+      );
+      setTimeout(() => setAttendanceSuccess(null), 3000);
+    } catch (err: any) {
+      setAttendanceSaveStatus('error');
+      setAttendanceError(err.message || 'Failed to auto-save attendance');
+    }
+  };
+
+  const handleCourseClearAll = () => {
+    if (!attendanceSheet) return;
+    const updated: Record<string, { status: AttendanceStatus; notes: string }> = {};
+    attendanceSheet.students.forEach((s) => {
+      updated[s.studentId] = {
+        status: 'NOT_MARKED',
+        notes: attendanceRecords[s.studentId]?.notes || '',
+      };
+    });
+    setAttendanceRecords(updated);
   };
 
   const courseAttendanceStats = useMemo(() => {
     if (!attendanceSheet) {
-      return { totalEnrolled: 0, present: 0, late: 0, absent: 0, excused: 0, rate: 0 };
+      return { totalEnrolled: 0, present: 0, absent: 0, rate: 0, paid: 0, unpaid: 0 };
     }
     const totalEnrolled = attendanceSheet.students.length;
     let present = 0;
-    let late = 0;
     let absent = 0;
-    let excused = 0;
+    let paid = 0;
+    let unpaid = 0;
+
+    attendanceSheet.students.forEach((s) => {
+      if (s.isPaid) paid++;
+      else unpaid++;
+    });
 
     Object.values(attendanceRecords).forEach((r) => {
       if (r.status === 'PRESENT') present++;
-      else if (r.status === 'LATE') late++;
       else if (r.status === 'ABSENT') absent++;
-      else if (r.status === 'EXCUSED') excused++;
     });
 
-    const totalMarked = present + late + absent + excused;
-    const rate = totalMarked > 0 ? Math.round(((present + late) / totalMarked) * 100) : 0;
-    return { totalEnrolled, present, late, absent, excused, rate };
+    const totalMarked = present + absent;
+    const rate = totalMarked > 0 ? Math.round((present / totalMarked) * 100) : 0;
+    return { totalEnrolled, present, absent, rate, paid, unpaid };
   }, [attendanceSheet, attendanceRecords]);
 
   // ==========================================
@@ -623,14 +783,33 @@ export function UnifiedCourseManager({
     setIsRecordPaymentModalOpen(true);
     setRecordPaymentError(null);
     const initialStudentId =
-      enrolledStudents[0]?.student?.userId || enrolledStudents[0]?.student?.studentRecordId || '';
+      enrolledStudents[0]?.student?.studentRecordId || enrolledStudents[0]?.student?.userId || '';
     setRecordPaymentStudentId(initialStudentId);
     setRecordPaymentAmount(course?.feeLKR || 0);
     setRecordPaymentMethod('cash_at_center');
     setRecordPaymentBillingMonth(currentBillingMonth);
     setRecordPaymentReceiptNumber(`REC-${Date.now().toString().slice(-6)}`);
     setRecordPaymentStatus('verified');
+    setRecordPaymentSlipUrl('');
     setRecordPaymentNotes('');
+  };
+
+  const handleSlipUploadUnified = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setRecordPaymentError('Slip file size exceeds 5MB limit.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (uploadEvent) => {
+      const result = uploadEvent.target?.result as string;
+      if (result) {
+        setRecordPaymentSlipUrl(result);
+        setRecordPaymentError(null);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleRecordPaymentSubmit = async (e: React.FormEvent) => {
@@ -655,6 +834,7 @@ export function UnifiedCourseManager({
         billingMonth: recordPaymentBillingMonth,
         receiptNumber: recordPaymentReceiptNumber,
         status: recordPaymentStatus,
+        slipUrl: recordPaymentSlipUrl || undefined,
         notes: recordPaymentNotes.trim() || undefined,
       });
 
@@ -1076,6 +1256,50 @@ export function UnifiedCourseManager({
                       </div>
                     </div>
 
+                    {/* What is Included Section */}
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          <span>What is Included in This Course</span>
+                        </h4>
+                        {role === 'ADMIN' && (
+                          <button
+                            type="button"
+                            onClick={() => setIsEditModalOpen(true)}
+                            className="text-[11px] font-semibold text-blue-900 hover:underline flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit className="h-3 w-3" />
+                            Edit Deliverables
+                          </button>
+                        )}
+                      </div>
+
+                      {course.whatIsIncluded && course.whatIsIncluded.length > 0 ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                          {course.whatIsIncluded.map((item, idx) => (
+                            <div key={idx} className="flex items-start gap-2 text-xs text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200/70 shadow-2xs">
+                              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                              <span className="font-medium">{item}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="p-3.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-center text-slate-400 text-xs">
+                          No included deliverables specified yet.
+                          {role === 'ADMIN' && (
+                            <button
+                              type="button"
+                              onClick={() => setIsEditModalOpen(true)}
+                              className="ml-1 text-blue-900 font-semibold hover:underline cursor-pointer"
+                            >
+                              Add items now
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
                     {/* Quick navigation to other unified course tabs */}
                     <div className="pt-2">
                       <h4 className="text-xs font-bold text-slate-700 mb-2">Jump to Course Tools</h4>
@@ -1313,11 +1537,145 @@ export function UnifiedCourseManager({
           )}
 
           {/* ========================================================= */}
-          {/* TAB 3 CONTENT: ATTENDANCE MARKING                         */}
+          {/* TAB 3 CONTENT: ATTENDANCE MANAGEMENT                      */}
           {/* ========================================================= */}
           {activeTab === 'attendance' && (
             <div className="space-y-6">
-              {/* Attendance Toolbar & Filters Card */}
+              {/* Sub-navigation: Roll-Call vs Past Attendance History */}
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-3 gap-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAttendanceViewMode('roster')}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                      attendanceViewMode === 'roster'
+                        ? 'bg-blue-900 text-white shadow-xs'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    <ClipboardCheck className="h-3.5 w-3.5" />
+                    <span>Daily Roll-Call Roster</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAttendanceViewMode('history');
+                      loadCourseAttendanceHistory();
+                    }}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                      attendanceViewMode === 'history'
+                        ? 'bg-blue-900 text-white shadow-xs'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    <History className="h-3.5 w-3.5" />
+                    <span>Past Attendance Sessions</span>
+                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 font-mono">
+                      {courseAttendanceHistory.length}
+                    </Badge>
+                  </button>
+                </div>
+
+                <Badge variant="outline" className="text-[10px] text-indigo-700 bg-indigo-50 border-indigo-200 font-semibold w-fit">
+                  Admin & Center Manager Access
+                </Badge>
+              </div>
+
+              {attendanceViewMode === 'history' ? (
+                /* Past Attendance History View */
+                <Card className="border-slate-200 shadow-xs bg-white">
+                  <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-slate-100">
+                    <div>
+                      <CardTitle className="text-base font-bold text-slate-900">
+                        Past Attendance Sessions History
+                      </CardTitle>
+                      <CardDescription className="text-xs">
+                        Review all past attendance roll-calls recorded for this course. Click any session to open its sheet.
+                      </CardDescription>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={loadCourseAttendanceHistory}
+                      disabled={loadingCourseHistory}
+                      className="text-xs gap-1.5"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${loadingCourseHistory ? 'animate-spin' : ''}`} />
+                      Refresh History
+                    </Button>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    {loadingCourseHistory ? (
+                      <div className="py-16">
+                        <LoadingIndicator message="Loading past attendance sessions..." />
+                      </div>
+                    ) : courseAttendanceHistory.length === 0 ? (
+                      <div className="py-16 text-center text-slate-400 space-y-2">
+                        <Calendar className="h-10 w-10 text-slate-300 mx-auto" />
+                        <p className="text-xs font-bold text-slate-700">No past attendance sessions recorded</p>
+                        <p className="text-[11px] text-slate-400">
+                          Sessions recorded in the roll-call will appear here with full stats.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {courseAttendanceHistory.map((h, idx) => (
+                          <div
+                            key={idx}
+                            className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50 transition-colors"
+                          >
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span className="font-extrabold text-sm text-slate-900 font-mono">
+                                  {h.date}
+                                </span>
+                                <Badge variant="outline" className="text-[10px]">
+                                  {h.sessionType === 'ONLINE' ? 'Zoom (Online)' : 'Classroom (Physical)'}
+                                </Badge>
+                                <Badge
+                                  variant={h.attendanceRate >= 75 ? 'success' : 'warning'}
+                                  className="text-[10px]"
+                                >
+                                  {h.attendanceRate}% Attendance
+                                </Badge>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                                <span className="text-emerald-700 font-semibold">
+                                  Present: {h.presentCount}
+                                </span>
+                                <span className="text-rose-700 font-semibold">
+                                  Absent: {h.absentCount}
+                                </span>
+                                <span className="text-slate-400">/ Total Enrolled: {h.totalEnrolled}</span>
+                              </div>
+                              {h.lastMarkedBy && (
+                                <p className="text-[10px] text-slate-400 font-mono">
+                                  Recorded by {h.lastMarkedBy.firstName} ({h.lastMarkedBy.role})
+                                </p>
+                              )}
+                            </div>
+
+                            <Button
+                              size="sm"
+                              onClick={() => {
+                                setAttendanceDate(h.date);
+                                setAttendanceViewMode('roster');
+                              }}
+                              className="text-xs gap-1.5 shrink-0 bg-blue-900 hover:bg-blue-800 text-white font-semibold"
+                            >
+                              <span>View Past Sheet</span>
+                              <ArrowRight className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ) : (
+                <>
+                  {/* Attendance Toolbar & Filters Card */}
               <Card className="border-slate-200 shadow-xs">
                 <CardContent className="p-4 sm:p-5">
                   <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -1367,8 +1725,27 @@ export function UnifiedCourseManager({
                       </div>
                     </div>
 
-                    {/* Action buttons */}
+                    {/* Action buttons (Auto-saved) */}
                     <div className="flex flex-wrap items-center gap-2 pt-2 lg:pt-0">
+                      {attendanceSaveStatus === 'saving' && (
+                        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200 shadow-xs">
+                          <RefreshCw className="h-3 w-3 animate-spin text-blue-600" />
+                          <span>Auto-saving...</span>
+                        </div>
+                      )}
+                      {attendanceSaveStatus === 'saved' && (
+                        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-xs">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                          <span>Auto-saved {attendanceLastSavedAt ? `(${attendanceLastSavedAt})` : ''}</span>
+                        </div>
+                      )}
+                      {attendanceSaveStatus === 'error' && (
+                        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-red-50 text-red-800 border border-red-200 shadow-xs">
+                          <AlertCircle className="h-3.5 w-3.5 text-red-600" />
+                          <span>Auto-save failed</span>
+                        </div>
+                      )}
+
                       <Button
                         size="sm"
                         variant="outline"
@@ -1384,24 +1761,10 @@ export function UnifiedCourseManager({
                         size="sm"
                         onClick={handleCourseAutoMarkOtherAbsent}
                         className="h-9 gap-1.5 text-xs bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-xs transition-colors"
-                        title="Keep already marked students (Present/Late) and automatically mark all other unmarked students as ABSENT"
+                        title="Keep already marked students (Present) and automatically mark all other unmarked students as ABSENT"
                       >
                         <XCircle className="h-4 w-4" />
                         MARK ABSENT
-                      </Button>
-
-                      <Button
-                        size="sm"
-                        onClick={handleSaveCourseAttendance}
-                        disabled={attendanceSaving}
-                        className="h-9 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white shadow-xs font-semibold"
-                      >
-                        {attendanceSaving ? (
-                          <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Save className="h-3.5 w-3.5" />
-                        )}
-                        Save Attendance
                       </Button>
                     </div>
                   </div>
@@ -1421,8 +1784,8 @@ export function UnifiedCourseManager({
                 </CardContent>
               </Card>
 
-              {/* Attendance KPI Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              {/* Attendance KPI Cards (Present & Absent only) */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <Card className="p-3 border-slate-200 shadow-xs bg-white">
                   <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">
                     Total Enrolled
@@ -1430,6 +1793,14 @@ export function UnifiedCourseManager({
                   <span className="text-xl font-bold text-slate-900 mt-1 block">
                     {courseAttendanceStats.totalEnrolled}
                   </span>
+                  <div className="flex items-center gap-1.5 mt-1 text-[10px] font-bold">
+                    <span className="text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">
+                      {courseAttendanceStats.paid} Paid
+                    </span>
+                    <span className="text-rose-700 bg-rose-50 px-1 py-0.2 rounded border border-rose-200">
+                      {courseAttendanceStats.unpaid} Unpaid
+                    </span>
+                  </div>
                 </Card>
 
                 <Card className="p-3 border-emerald-200 shadow-xs bg-emerald-50/50">
@@ -1441,30 +1812,12 @@ export function UnifiedCourseManager({
                   </span>
                 </Card>
 
-                <Card className="p-3 border-amber-200 shadow-xs bg-amber-50/50">
-                  <span className="text-[10px] font-semibold text-amber-700 uppercase tracking-wider block">
-                    Late
-                  </span>
-                  <span className="text-xl font-bold text-amber-800 mt-1 block">
-                    {courseAttendanceStats.late}
-                  </span>
-                </Card>
-
                 <Card className="p-3 border-rose-200 shadow-xs bg-rose-50/50">
                   <span className="text-[10px] font-semibold text-rose-700 uppercase tracking-wider block">
                     Absent
                   </span>
                   <span className="text-xl font-bold text-rose-800 mt-1 block">
                     {courseAttendanceStats.absent}
-                  </span>
-                </Card>
-
-                <Card className="p-3 border-blue-200 shadow-xs bg-blue-50/50">
-                  <span className="text-[10px] font-semibold text-blue-700 uppercase tracking-wider block">
-                    Excused
-                  </span>
-                  <span className="text-xl font-bold text-blue-800 mt-1 block">
-                    {courseAttendanceStats.excused}
                   </span>
                 </Card>
 
@@ -1486,15 +1839,9 @@ export function UnifiedCourseManager({
                       Class Roster & Daily Roll-Call
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      Mark student statuses, apply auto absent for unmarked students, and enter session remarks
+                      Mark students Present or Absent individually, apply auto absent for unmarked students, and enter session remarks. Attendance is auto-saved.
                     </CardDescription>
                   </div>
-                  {attendanceUnsaved && (
-                    <span className="text-xs font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 animate-spin" />
-                      Unsaved Changes
-                    </span>
-                  )}
                 </CardHeader>
                 <CardContent>
                   {attendanceLoading ? (
@@ -1519,6 +1866,7 @@ export function UnifiedCourseManager({
                             <TableHead className="w-12">Avatar</TableHead>
                             <TableHead className="w-32">STU Code</TableHead>
                             <TableHead>Student Name</TableHead>
+                            <TableHead className="w-36">Tuition Fee</TableHead>
                             <TableHead className="w-72">Attendance Status</TableHead>
                             <TableHead>Session Remarks</TableHead>
                           </TableRow>
@@ -1555,11 +1903,52 @@ export function UnifiedCourseManager({
                                   <span className="text-[11px] text-slate-500 block">{s.email}</span>
                                 </TableCell>
                                 <TableCell>
-                                  <div className="flex items-center gap-1">
+                                  {s.paymentStatus === 'PAID' && (
+                                    <span
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs"
+                                      title={s.paymentDetails?.receiptNumber ? `Tuition Paid (Receipt #${s.paymentDetails.receiptNumber})` : 'Tuition Paid'}
+                                    >
+                                      <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                                      PAID {s.paymentDetails?.receiptNumber ? `(${s.paymentDetails.receiptNumber})` : ''}
+                                    </span>
+                                  )}
+                                  {s.paymentStatus === 'NOT_PAID' && (
+                                    <span
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300 shadow-2xs"
+                                      title="Tuition unpaid for this billing cycle"
+                                    >
+                                      <AlertCircle className="h-3 w-3 text-rose-600" />
+                                      NOT PAID
+                                    </span>
+                                  )}
+                                  {s.paymentStatus === 'PENDING' && (
+                                    <span
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-2xs"
+                                      title="Bank slip / payment pending verification"
+                                    >
+                                      <Clock className="h-3 w-3 text-amber-600" />
+                                      PENDING
+                                    </span>
+                                  )}
+                                  {s.paymentStatus === 'FREE' && (
+                                    <span
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-300 shadow-2xs"
+                                    >
+                                      <Sparkles className="h-3 w-3 text-blue-600" />
+                                      FREE
+                                    </span>
+                                  )}
+                                  {!s.paymentStatus && (
+                                    <span className="text-[11px] text-slate-400 font-mono">-</span>
+                                  )}
+                                </TableCell>
+                                <TableCell>
+                                  <div className="flex items-center gap-1.5">
                                     <button
                                       type="button"
                                       onClick={() => handleSetStudentAttendanceStatus(s.studentId, 'PRESENT')}
-                                      className={`px-2 py-1 text-[11px] font-bold rounded transition-colors ${
+                                      disabled={attendanceSavingStudentId === s.studentId}
+                                      className={`px-2.5 py-1 text-[11px] font-bold rounded transition-colors cursor-pointer ${
                                         current.status === 'PRESENT'
                                           ? 'bg-emerald-600 text-white shadow-xs'
                                           : 'bg-slate-100 text-slate-600 hover:bg-emerald-100 hover:text-emerald-800'
@@ -1569,19 +1958,9 @@ export function UnifiedCourseManager({
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => handleSetStudentAttendanceStatus(s.studentId, 'LATE')}
-                                      className={`px-2 py-1 text-[11px] font-bold rounded transition-colors ${
-                                        current.status === 'LATE'
-                                          ? 'bg-amber-500 text-white shadow-xs'
-                                          : 'bg-slate-100 text-slate-600 hover:bg-amber-100 hover:text-amber-800'
-                                      }`}
-                                    >
-                                      Late
-                                    </button>
-                                    <button
-                                      type="button"
                                       onClick={() => handleSetStudentAttendanceStatus(s.studentId, 'ABSENT')}
-                                      className={`px-2 py-1 text-[11px] font-bold rounded transition-colors ${
+                                      disabled={attendanceSavingStudentId === s.studentId}
+                                      className={`px-2.5 py-1 text-[11px] font-bold rounded transition-colors cursor-pointer ${
                                         current.status === 'ABSENT'
                                           ? 'bg-rose-600 text-white shadow-xs'
                                           : 'bg-slate-100 text-slate-600 hover:bg-rose-100 hover:text-rose-800'
@@ -1589,17 +1968,9 @@ export function UnifiedCourseManager({
                                     >
                                       Absent
                                     </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleSetStudentAttendanceStatus(s.studentId, 'EXCUSED')}
-                                      className={`px-2 py-1 text-[11px] font-bold rounded transition-colors ${
-                                        current.status === 'EXCUSED'
-                                          ? 'bg-blue-600 text-white shadow-xs'
-                                          : 'bg-slate-100 text-slate-600 hover:bg-blue-100 hover:text-blue-800'
-                                      }`}
-                                    >
-                                      Excused
-                                    </button>
+                                    {attendanceSavingStudentId === s.studentId && (
+                                      <RefreshCw className="h-3 w-3 animate-spin text-blue-600" />
+                                    )}
                                   </div>
                                 </TableCell>
                                 <TableCell>
@@ -1622,8 +1993,10 @@ export function UnifiedCourseManager({
                   )}
                 </CardContent>
               </Card>
-            </div>
+            </>
           )}
+        </div>
+      )}
 
           {/* ========================================================= */}
           {/* TAB 4 CONTENT: TUITION & PAYMENTS                         */}
@@ -1828,17 +2201,30 @@ export function UnifiedCourseManager({
                                   {formatLKR(p.amountLKR)}
                                 </TableCell>
                                 <TableCell>
-                                  <span
-                                    className={`inline-flex rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
-                                      p.paymentMethod === 'cash_at_center'
-                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                        : p.paymentMethod === 'bank_transfer'
-                                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                                        : 'bg-purple-50 text-purple-700 border border-purple-200'
-                                    }`}
-                                  >
-                                    {p.paymentMethod.replace(/_/g, ' ')}
-                                  </span>
+                                  <div className="flex flex-col items-start gap-1">
+                                    <span
+                                      className={`inline-flex rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                        p.paymentMethod === 'cash_at_center'
+                                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                          : p.paymentMethod === 'bank_transfer'
+                                          ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                          : 'bg-purple-50 text-purple-700 border border-purple-200'
+                                      }`}
+                                    >
+                                      {p.paymentMethod.replace(/_/g, ' ')}
+                                    </span>
+                                    {p.slipUrl && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setPreviewSlipPayment(p)}
+                                        className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 hover:text-blue-900 hover:underline"
+                                        title="View Bank Deposit Slip"
+                                      >
+                                        <FileText className="h-3 w-3" />
+                                        <span>View Slip</span>
+                                      </button>
+                                    )}
+                                  </div>
                                 </TableCell>
                                 <TableCell>
                                   <Badge
@@ -2033,9 +2419,9 @@ export function UnifiedCourseManager({
           {/* MODAL: EDIT COURSE DETAILS (Admin)                        */}
           {/* ========================================================= */}
           {isEditModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-              <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
+              <div className="w-full max-w-xl max-h-[90vh] rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4 my-8 flex flex-col">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
                   <h3 className="text-base font-bold text-slate-900">Edit Course Specifications</h3>
                   <button
                     onClick={() => setIsEditModalOpen(false)}
@@ -2045,7 +2431,7 @@ export function UnifiedCourseManager({
                   </button>
                 </div>
 
-                <form onSubmit={handleEditSubmit} className="space-y-4">
+                <form onSubmit={handleEditSubmit} className="space-y-4 overflow-y-auto pr-1 flex-1">
                   <div className="space-y-1">
                     <label className="text-xs font-semibold text-slate-700">Course Title</label>
                     <Input
@@ -2124,7 +2510,70 @@ export function UnifiedCourseManager({
                     />
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                  {/* What is Included (Multi Inputs) */}
+                  <div className="space-y-3 pt-3 border-t border-slate-100">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          <span>What is Included (Deliverables & Materials)</span>
+                        </label>
+                        <p className="text-[11px] text-slate-500">
+                          Configure live sessions, certifications, lesson PDFs, and perks included in this course.
+                        </p>
+                      </div>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleAddIncludedItemEdit}
+                        className="text-xs h-7.5 text-blue-900 border-blue-200 hover:bg-blue-50 font-semibold gap-1 shrink-0"
+                      >
+                        <Plus className="h-3 w-3" />
+                        Add Item
+                      </Button>
+                    </div>
+
+                    <div className="space-y-2">
+                      {(!editForm.whatIsIncluded || editForm.whatIsIncluded.length === 0) ? (
+                        <div className="p-3 text-center rounded-lg border border-dashed border-slate-200 bg-slate-50/70 text-slate-400 text-xs">
+                          No included items added yet. Click &quot;Add Item&quot; to specify deliverables.
+                        </div>
+                      ) : (
+                        editForm.whatIsIncluded.map((item, idx) => (
+                          <div key={idx} className="flex items-center gap-2">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-600 shrink-0">
+                              {idx + 1}
+                            </span>
+                            <Input
+                              type="text"
+                              value={item}
+                              onChange={(e) => handleUpdateIncludedItemEdit(idx, e.target.value)}
+                              placeholder={`e.g. ${
+                                idx === 0
+                                  ? 'Interactive Live Zoom Virtual Lectures'
+                                  : idx === 1
+                                  ? 'Official Institute Certificate of Completion'
+                                  : 'Comprehensive PDF Grammar Handouts'
+                              }`}
+                              className="text-xs h-8.5"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveIncludedItemEdit(idx)}
+                              className="flex h-8.5 w-8.5 items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors shrink-0"
+                              title="Remove item"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 shrink-0">
                     <Button
                       type="button"
                       variant="outline"
@@ -2476,7 +2925,7 @@ export function UnifiedCourseManager({
                         const s = item.student;
                         const name = `${s?.firstName || ''} ${s?.lastName || ''}`.trim() || 'Student';
                         const code = s?.userCode || 'STU';
-                        const val = s?.userId || s?.studentRecordId || item.enrollmentId;
+                        const val = s?.studentRecordId || s?.userId || item.enrollmentId;
                         return (
                           <option key={item.enrollmentId} value={val}>
                             {name} ({code})
@@ -2513,6 +2962,60 @@ export function UnifiedCourseManager({
                       </Select>
                     </div>
                   </div>
+
+                  {recordPaymentMethod === 'bank_transfer' && (
+                    <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-semibold text-blue-900 flex items-center gap-1.5">
+                          <FileText className="h-4 w-4 text-blue-700" />
+                          <span>Bank Deposit Slip (Photo or PDF)</span>
+                        </label>
+                        {recordPaymentSlipUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setRecordPaymentSlipUrl('')}
+                            className="text-[10px] text-red-600 hover:underline"
+                          >
+                            Remove file
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <input
+                          ref={slipFileInputRef}
+                          type="file"
+                          accept="image/*,application/pdf"
+                          onChange={handleSlipUploadUnified}
+                          className="hidden"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => slipFileInputRef.current?.click()}
+                          className="text-xs h-8 gap-1.5 bg-white border-blue-200 text-blue-900 font-semibold"
+                        >
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>{recordPaymentSlipUrl ? 'Change Slip' : 'Upload Slip'}</span>
+                        </Button>
+                        <Input
+                          type="text"
+                          placeholder="Or enter deposit reference / slip URL..."
+                          value={recordPaymentSlipUrl.startsWith('data:') ? 'Attached Slip File' : recordPaymentSlipUrl}
+                          onChange={(e) => setRecordPaymentSlipUrl(e.target.value)}
+                          disabled={recordPaymentSlipUrl.startsWith('data:')}
+                          className="text-xs h-8 bg-white"
+                        />
+                      </div>
+
+                      {recordPaymentSlipUrl && recordPaymentSlipUrl.startsWith('data:image') && (
+                        <div className="mt-2 h-20 w-32 rounded-lg border border-slate-200 overflow-hidden bg-white shadow-2xs">
+                          <img src={recordPaymentSlipUrl} alt="Slip preview" className="h-full w-full object-cover" />
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
@@ -2671,6 +3174,23 @@ export function UnifiedCourseManager({
                       Note: {selectedReceiptPayment.notes}
                     </div>
                   )}
+
+                  {selectedReceiptPayment.slipUrl && (
+                    <div className="rounded-lg bg-blue-50/70 p-2.5 text-xs border border-blue-200/70 flex items-center justify-between">
+                      <span className="font-semibold text-blue-900 flex items-center gap-1.5">
+                        <FileText className="h-4 w-4" />
+                        Bank Deposit Slip Attached
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setPreviewSlipPayment(selectedReceiptPayment)}
+                        className="h-7 px-2.5 text-[11px] bg-white text-blue-900 border-blue-200 font-semibold"
+                      >
+                        View Slip
+                      </Button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
@@ -2698,6 +3218,70 @@ export function UnifiedCourseManager({
                   >
                     <Printer className="h-3.5 w-3.5 mr-1.5" />
                     Print Receipt
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ========================================================= */}
+          {/* MODAL: VIEW BANK DEPOSIT SLIP                             */}
+          {/* ========================================================= */}
+          {previewSlipPayment && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+              <div className="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-8">
+                <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-[#0c2340]">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">Bank Deposit Slip Document</h3>
+                      <p className="text-xs text-slate-500">
+                        Receipt #{previewSlipPayment.receiptNumber} &bull; {formatLKR(previewSlipPayment.amountLKR)}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setPreviewSlipPayment(null)}
+                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <div className="p-6 bg-slate-50/50 flex flex-col items-center justify-center min-h-[300px]">
+                  {previewSlipPayment.slipUrl ? (
+                    previewSlipPayment.slipUrl.startsWith('data:application/pdf') ? (
+                      <iframe
+                        src={previewSlipPayment.slipUrl}
+                        className="w-full h-96 rounded-xl border border-slate-200 shadow-xs"
+                        title="Bank Deposit Slip PDF"
+                      />
+                    ) : (
+                      <div className="max-h-[500px] overflow-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xs">
+                        <img
+                          src={previewSlipPayment.slipUrl}
+                          alt="Bank Deposit Slip"
+                          className="max-w-full h-auto object-contain rounded-lg"
+                        />
+                      </div>
+                    )
+                  ) : (
+                    <div className="text-center py-12 text-slate-400 text-xs">
+                      No slip document attached for this payment record.
+                    </div>
+                  )}
+                </div>
+
+                <div className="border-t border-slate-200 bg-white px-6 py-3 flex items-center justify-end">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPreviewSlipPayment(null)}
+                    className="text-xs"
+                  >
+                    Close Preview
                   </Button>
                 </div>
               </div>

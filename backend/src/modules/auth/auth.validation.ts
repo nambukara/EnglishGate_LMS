@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isValidSriLankanPhone, normalizeSriLankanPhone } from '../../utils/phone';
 import { isStrongPassword } from '../../utils/password';
-import { calculateAge } from '../../utils/age';
+import { isUnder18 } from '../../utils/age';
 
 export const studentRegisterSchema = z
   .object({
@@ -17,6 +17,7 @@ export const studentRegisterSchema = z
     gender: z.enum(['MALE', 'FEMALE', 'OTHER'], {
       errorMap: () => ({ message: 'Please select a gender (MALE, FEMALE, or OTHER)' }),
     }),
+    address: z.string().optional(),
     birthday: z
       .string()
       .min(1, 'Date of birth is required')
@@ -26,7 +27,8 @@ export const studentRegisterSchema = z
       }, {
         message: 'Please provide a valid date of birth in the past',
       }),
-    isidNumber: z.string().min(2, 'ISID number is required (e.g. ISID-2026)'),
+    isidNumber: z.string().optional(),
+    learningMode: z.enum(['online', 'physical', 'hybrid']).optional(),
     parentName: z.string().optional(),
     parentPhone: z.string().optional(),
     password: z
@@ -44,8 +46,7 @@ export const studentRegisterSchema = z
     path: ['confirmPassword'],
   })
   .superRefine((data, ctx) => {
-    const age = calculateAge(data.birthday);
-    if (age < 18) {
+    if (isUnder18(data.birthday)) {
       if (!data.parentName || data.parentName.trim().length < 2) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
