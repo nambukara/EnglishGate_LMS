@@ -112,19 +112,6 @@ export default function AdminCoursesPage() {
     }
   };
 
-  const getLevelBadgeVariant = (level: string) => {
-    switch (level?.toUpperCase()) {
-      case 'BEGINNER':
-        return 'bg-sky-50 text-sky-700 border-sky-200';
-      case 'INTERMEDIATE':
-        return 'bg-indigo-50 text-indigo-700 border-indigo-200';
-      case 'ADVANCED':
-        return 'bg-purple-50 text-purple-700 border-purple-200';
-      default:
-        return 'bg-slate-50 text-slate-700 border-slate-200';
-    }
-  };
-
   return (
     <ProtectedRoute allowedRoles={['ADMIN']}>
       <DashboardLayout

@@ -103,9 +103,9 @@ export default function StudentCoursesPage() {
       <DashboardLayout
         currentRole="STUDENT"
         title="My Academic Courses"
-        subtitle="Access your academic courses, learning modules, downloadable PDFs, and study resources."
+        subtitle="Access your enrolled courses, learning modules, downloadable lecture PDFs, and study resources."
         breadcrumbs={[
-          { label: 'Student Dashboard', href: '/student/dashboard' },
+          { label: 'Student Hub', href: '/student/dashboard' },
           { label: 'My Courses' },
         ]}
       >
@@ -130,15 +130,15 @@ export default function StudentCoursesPage() {
           )}
 
           {/* Capsule Tab Navigation & Grace Access Banner */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200/80 pb-4">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setActiveTab('enrolled')}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   activeTab === 'enrolled'
-                    ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20'
-                    : 'bg-white border border-indigo-100/80 text-slate-600 hover:bg-indigo-50/50'
+                    ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
+                    : 'bg-white border border-slate-200/90 text-slate-700 hover:text-[#2563eb] hover:bg-blue-50/50 hover:border-blue-200'
                 }`}
               >
                 <BookOpen className="h-4 w-4" />
@@ -150,8 +150,8 @@ export default function StudentCoursesPage() {
                 onClick={() => setActiveTab('explore')}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   activeTab === 'explore'
-                    ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20'
-                    : 'bg-white border border-indigo-100/80 text-slate-600 hover:bg-indigo-50/50'
+                    ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
+                    : 'bg-white border border-slate-200/90 text-slate-700 hover:text-[#2563eb] hover:bg-blue-50/50 hover:border-blue-200'
                 }`}
               >
                 <Compass className="h-4 w-4" />
@@ -159,7 +159,7 @@ export default function StudentCoursesPage() {
               </button>
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-[#2563eb] bg-indigo-50/70 px-4 py-2 rounded-full border border-indigo-100/80">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-[#2563eb] bg-blue-50/70 px-4 py-2 rounded-full border border-blue-200/70">
               <Sparkles className="h-3.5 w-3.5 text-[#2563eb]" />
               <span>1st Week Free: Enrolled students study free in days 1–7 of each month.</span>
             </div>
@@ -172,8 +172,8 @@ export default function StudentCoursesPage() {
           ) : activeTab === 'enrolled' ? (
             /* ENROLLED COURSES TAB */
             enrolledItems.length === 0 ? (
-              <div className="rounded-[2rem] border-2 border-dashed border-indigo-100 bg-white p-16 text-center space-y-3">
-                <GraduationCap className="mx-auto h-12 w-12 text-indigo-200" />
+              <div className="rounded-[2rem] border-2 border-dashed border-slate-200 bg-white p-16 text-center space-y-3">
+                <GraduationCap className="mx-auto h-12 w-12 text-blue-200" />
                 <h3 className="text-base font-bold text-slate-800">
                   No Active Course Enrollments
                 </h3>
@@ -183,7 +183,7 @@ export default function StudentCoursesPage() {
                 <div className="pt-2">
                   <button
                     onClick={() => setActiveTab('explore')}
-                    className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold rounded-full px-5 h-10 shadow-md shadow-blue-500/20 hover:scale-105 transition-all flex items-center gap-2 mx-auto cursor-pointer"
+                    className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full px-5 h-10 shadow-md shadow-blue-500/20 hover:scale-105 transition-all flex items-center gap-2 mx-auto cursor-pointer"
                   >
                     <Compass className="h-4 w-4" />
                     <span>Explore Online Classes</span>
@@ -199,10 +199,10 @@ export default function StudentCoursesPage() {
                   return (
                     <div
                       key={enrollment.id || courseId}
-                      className="rounded-[2rem] border border-indigo-100/70 bg-white shadow-sm shadow-blue-500/5 hover:border-indigo-200 hover:shadow-md transition-all overflow-hidden flex flex-col justify-between"
+                      className="rounded-[2rem] border border-slate-200/80 bg-white shadow-xs hover:border-blue-300 hover:shadow-md transition-all overflow-hidden flex flex-col justify-between group"
                     >
                       {course.thumbnailUrl && (
-                        <div className="relative w-full aspect-video bg-slate-900 border-b border-indigo-50">
+                        <div className="relative w-full aspect-video bg-slate-900 border-b border-slate-100">
                           <Image
                             src={course.thumbnailUrl}
                             alt={course.title}
@@ -212,16 +212,16 @@ export default function StudentCoursesPage() {
                           />
                         </div>
                       )}
-                      <div className="p-6 pb-4 bg-indigo-50/20 border-b border-slate-100">
+                      <div className="p-6 pb-4 bg-slate-50/60 border-b border-slate-100">
                         <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="font-mono text-xs font-bold text-[#2563eb] bg-white px-2.5 py-0.5 rounded-full border border-indigo-100">
+                          <span className="font-mono text-xs font-bold text-[#2563eb] bg-white px-2.5 py-0.5 rounded-full border border-blue-200/70">
                             {course.code}
                           </span>
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                             ENROLLED
                           </span>
                         </div>
-                        <h4 className="text-base font-extrabold text-slate-900 leading-snug">
+                        <h4 className="text-base font-extrabold text-slate-900 leading-snug group-hover:text-[#2563eb] transition-colors">
                           {course.title}
                         </h4>
                         <p className="line-clamp-2 text-xs text-slate-500 mt-1 leading-relaxed">
@@ -238,7 +238,7 @@ export default function StudentCoursesPage() {
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : enrollment.learningMode === 'online'
                                 ? 'bg-purple-50 text-purple-700 border-purple-200'
-                                : 'bg-indigo-50 text-[#2563eb] border-indigo-200'
+                                : 'bg-blue-50 text-[#2563eb] border-blue-200'
                             }`}
                           >
                             {enrollment.learningMode === 'physical' ? (
@@ -256,7 +256,7 @@ export default function StudentCoursesPage() {
                           {(course.classDate || course.classTime) && (
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
                               {course.classDate && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[#2563eb] border border-indigo-100">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[#2563eb] border border-blue-200/70">
                                   <Calendar className="h-3 w-3" />
                                   <span>{course.classDate}</span>
                                 </span>
@@ -274,7 +274,7 @@ export default function StudentCoursesPage() {
                         <div className="space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
                           <div className="flex items-center justify-between">
                             <span className="flex items-center gap-1.5 text-slate-500">
-                              <User className="h-3.5 w-3.5 text-indigo-400" />
+                              <User className="h-3.5 w-3.5 text-blue-500" />
                               Faculty Teacher
                             </span>
                             <span className="font-bold text-slate-900">
@@ -286,7 +286,7 @@ export default function StudentCoursesPage() {
 
                           <div className="flex items-center justify-between">
                             <span className="flex items-center gap-1.5 text-slate-500">
-                              <Calendar className="h-3.5 w-3.5 text-indigo-400" />
+                              <Calendar className="h-3.5 w-3.5 text-blue-500" />
                               Enrolled Date
                             </span>
                             <span className="font-medium text-slate-700">
@@ -307,7 +307,7 @@ export default function StudentCoursesPage() {
 
                         <div className="pt-2">
                           <Link href={`/student/courses/${courseId}`} className="block w-full">
-                            <button className="w-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold rounded-full h-10 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <button className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full h-10 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
                               <BookOpen className="h-3.5 w-3.5" />
                               <span>Enter Classroom & Materials</span>
                               <ArrowRight className="h-3.5 w-3.5" />
@@ -323,7 +323,7 @@ export default function StudentCoursesPage() {
           ) : (
             /* EXPLORE ONLINE CLASSES TAB (SELF-ENROLLMENT) */
             <div className="space-y-5">
-              <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/60 p-4 text-xs text-indigo-950 flex items-start gap-3">
+              <div className="rounded-2xl border border-blue-200/80 bg-blue-50/60 p-4 text-xs text-blue-950 flex items-start gap-3">
                 <AlertCircle className="h-5 w-5 text-[#2563eb] shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-bold text-slate-900">Instant Online Self-Enrollment</p>
@@ -334,7 +334,7 @@ export default function StudentCoursesPage() {
               </div>
 
               {availableForSelfEnrollment.length === 0 ? (
-                <div className="rounded-[2rem] border border-indigo-100 bg-white p-16 text-center space-y-2">
+                <div className="rounded-[2rem] border border-slate-200 bg-white p-16 text-center space-y-2">
                   <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" />
                   <h3 className="text-base font-bold text-slate-900">
                     You are Enrolled in All Available Online Courses!
@@ -348,10 +348,10 @@ export default function StudentCoursesPage() {
                   {availableForSelfEnrollment.map((course) => (
                     <div
                       key={course.id}
-                      className="rounded-[2rem] border border-indigo-100/70 bg-white shadow-sm shadow-blue-500/5 hover:border-indigo-200 hover:shadow-md transition-all overflow-hidden flex flex-col justify-between"
+                      className="rounded-[2rem] border border-slate-200/80 bg-white shadow-xs hover:border-blue-300 hover:shadow-md transition-all overflow-hidden flex flex-col justify-between group"
                     >
                       {course.thumbnailUrl && (
-                        <div className="relative w-full aspect-video bg-slate-900 border-b border-indigo-50">
+                        <div className="relative w-full aspect-video bg-slate-900 border-b border-slate-100">
                           <Image
                             src={course.thumbnailUrl}
                             alt={course.title}
@@ -361,9 +361,9 @@ export default function StudentCoursesPage() {
                           />
                         </div>
                       )}
-                      <div className="p-6 pb-4 bg-indigo-50/20 border-b border-slate-100">
+                      <div className="p-6 pb-4 bg-slate-50/60 border-b border-slate-100">
                         <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="font-mono text-xs font-bold text-[#2563eb] bg-white px-2.5 py-0.5 rounded-full border border-indigo-100">
+                          <span className="font-mono text-xs font-bold text-[#2563eb] bg-white px-2.5 py-0.5 rounded-full border border-blue-200/70">
                             {course.code}
                           </span>
                           <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200 px-2.5 py-0.5 text-[10px] font-bold">
@@ -371,7 +371,7 @@ export default function StudentCoursesPage() {
                             {course.deliveryMode}
                           </span>
                         </div>
-                        <h4 className="text-base font-extrabold text-slate-900 leading-snug">
+                        <h4 className="text-base font-extrabold text-slate-900 leading-snug group-hover:text-[#2563eb] transition-colors">
                           {course.title}
                         </h4>
                         <p className="line-clamp-2 text-xs text-slate-500 mt-1 leading-relaxed">
@@ -402,7 +402,7 @@ export default function StudentCoursesPage() {
                             type="button"
                             onClick={() => handleSelfEnroll(course.id, course.title)}
                             disabled={enrollSubmittingId === course.id}
-                            className="w-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold rounded-full h-10 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                            className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full h-10 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                           >
                             <Sparkles className="h-3.5 w-3.5" />
                             <span>{enrollSubmittingId === course.id ? 'Enrolling...' : 'Self-Enroll in Course'}</span>

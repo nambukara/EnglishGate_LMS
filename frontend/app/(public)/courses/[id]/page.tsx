@@ -147,22 +147,7 @@ export default function PublicCourseDetailsPage() {
           </div>
 
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-bold text-[#2563eb] bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200/60">
-                {course.code}
-              </span>
-              <span
-                className={`text-xs uppercase font-bold px-3 py-1 rounded-full ${course.deliveryMode === 'ONLINE'
-                    ? 'border border-emerald-200 text-emerald-700 bg-emerald-50'
-                    : 'border border-indigo-200 text-[#2563eb] bg-indigo-50'
-                  }`}
-              >
-                {course.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical Classroom'}
-              </span>
-              <span className="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
-                {course.status}
-              </span>
-            </div>
+
 
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 leading-tight break-words">
               {course.title}
@@ -308,9 +293,6 @@ export default function PublicCourseDetailsPage() {
                   </span>
                   <span className="text-xs text-slate-400 font-medium">/ month</span>
                 </div>
-                <p className="text-[11px] text-slate-500">
-                  Monthly billing cycle starts on the 1st of each month. Free access in 1st week of each month.
-                </p>
               </CardHeader>
 
               <CardContent className="space-y-5 p-6">
@@ -329,12 +311,7 @@ export default function PublicCourseDetailsPage() {
                   </Link>
                 </div>
 
-                <div className="pt-4 border-t border-indigo-50 space-y-2 text-xs text-slate-600">
-                  <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px]">Campus Delivery:</h4>
-                  <p className="text-slate-500 text-xs">
-                    Classes conducted at Colombo Main Campus, Kandy Hub, Gampaha Regional Branch, and streamed live nationwide via Zoom.
-                  </p>
-                </div>
+
 
                 <div className="pt-3 border-t border-indigo-50 text-xs text-slate-500">
                   <p className="font-semibold text-slate-800">Need Guidance?</p>

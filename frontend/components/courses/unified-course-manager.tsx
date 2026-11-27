@@ -1038,9 +1038,6 @@ export function UnifiedCourseManager({
                         )}
                         {course.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical Classroom'}
                       </span>
-                      <span className="text-[10px] font-semibold bg-white/10 px-2 py-0.5 rounded text-slate-200">
-                        Level: {course.level || 'Standard'}
-                      </span>
                       <Badge
                         variant={course.status === 'ACTIVE' ? 'success' : 'warning'}
                         className="text-[10px]"
@@ -1251,14 +1248,6 @@ export function UnifiedCourseManager({
                         <span className="text-xs font-semibold text-[#2563eb] mt-0.5 flex items-center gap-1.5">
                           <Clock className="h-3.5 w-3.5 text-blue-800 shrink-0" />
                           <span>{course.classTime || 'Not specified'}</span>
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
-                          Proficiency Level
-                        </span>
-                        <span className="text-xs font-semibold text-slate-800 mt-0.5 block">
-                          {course.level || 'General / Standard'}
                         </span>
                       </div>
                       <div>

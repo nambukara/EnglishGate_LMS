@@ -81,7 +81,6 @@ export interface DatabaseHealthData {
   pingMs?: number;
 }
 
-export type CourseLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type CourseStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
 export type DeliveryMode = 'PHYSICAL' | 'ONLINE' | 'HYBRID';
 export type AssignmentStatus = 'ACTIVE' | 'REMOVED';
@@ -110,7 +109,6 @@ export interface Course {
   category?: string;
   duration?: string;
   durationWeeks?: number;
-  level?: CourseLevel;
   whatIsIncluded?: string[];
   createdBy?: {
     id: string;

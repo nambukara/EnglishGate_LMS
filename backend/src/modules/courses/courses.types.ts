@@ -1,4 +1,3 @@
-export type CourseLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type CourseStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
 export type DeliveryMode = 'PHYSICAL' | 'ONLINE' | 'HYBRID';
 export type AssignmentStatus = 'ACTIVE' | 'REMOVED';
@@ -28,7 +27,6 @@ export interface ICourse {
   category?: string;
   duration?: string;
   durationWeeks?: number;
-  level?: CourseLevel;
   whatIsIncluded?: string[];
   createdBy?: string;
   createdAt?: string | Date;
@@ -51,7 +49,6 @@ export interface CreateCourseDto {
   category?: string;
   duration?: string;
   durationWeeks?: number;
-  level?: CourseLevel;
   whatIsIncluded?: string[];
 }
 
@@ -70,7 +67,6 @@ export interface UpdateCourseDto {
   category?: string;
   duration?: string;
   durationWeeks?: number;
-  level?: CourseLevel;
   whatIsIncluded?: string[];
 }
 

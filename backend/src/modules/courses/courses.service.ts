@@ -80,7 +80,6 @@ export class CourseService {
       category: dto.category?.trim() || '',
       duration: dto.duration?.trim() || '',
       durationWeeks: dto.durationWeeks,
-      level: dto.level || 'BEGINNER',
       deliveryMode,
       feeLKR: dto.feeLKR ?? 0,
       thumbnailUrl: dto.thumbnailUrl?.trim() || undefined,
@@ -372,7 +371,6 @@ export class CourseService {
     if (dto.category !== undefined) course.category = dto.category.trim();
     if (dto.duration !== undefined) course.duration = dto.duration.trim();
     if (dto.durationWeeks !== undefined) course.durationWeeks = dto.durationWeeks;
-    if (dto.level !== undefined) course.level = dto.level;
     if (dto.status !== undefined) {
       course.status = dto.status;
       course.isActive = dto.status === 'ACTIVE';

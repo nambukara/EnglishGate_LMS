@@ -41,13 +41,13 @@ export interface PublicCourseFilterParams {
   limit?: number;
   search?: string;
   category?: string;
-  level?: string;
   deliveryMode?: string;
 }
 
 export interface PublicInstituteInfo {
   activeCourses: number;
   activeTeachers: number;
+  activeStudents: number;
   branchesCount: number;
   establishedYear: number;
   currency: string;
@@ -72,7 +72,6 @@ export const publicApi = {
     if (params.limit) query.append('limit', params.limit.toString());
     if (params.search) query.append('search', params.search);
     if (params.category) query.append('category', params.category);
-    if (params.level) query.append('level', params.level);
     if (params.deliveryMode) query.append('deliveryMode', params.deliveryMode);
 
     const qs = query.toString() ? `?${query.toString()}` : '';

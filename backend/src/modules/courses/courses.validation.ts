@@ -28,9 +28,6 @@ export const createCourseSchema = z.object({
   category: z.string().optional().or(z.literal('')),
   duration: z.string().optional().or(z.literal('')),
   durationWeeks: z.number().optional(),
-  level: z
-    .enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'beginner', 'intermediate', 'advanced'])
-    .optional(),
   whatIsIncluded: z
     .array(z.string().trim().min(1, 'Included item cannot be empty'))
     .optional(),
@@ -58,9 +55,6 @@ export const updateCourseSchema = z.object({
   category: z.string().optional().or(z.literal('')),
   duration: z.string().optional().or(z.literal('')),
   durationWeeks: z.number().optional(),
-  level: z
-    .enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'beginner', 'intermediate', 'advanced'])
-    .optional(),
   whatIsIncluded: z
     .array(z.string().trim().min(1, 'Included item cannot be empty'))
     .optional(),

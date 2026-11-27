@@ -8,7 +8,6 @@ export interface PublicCourseFilter {
   limit?: number;
   search?: string;
   category?: string;
-  level?: string;
   deliveryMode?: string;
 }
 
@@ -32,17 +31,13 @@ export class PublicService {
       query.category = filter.category;
     }
 
-    if (filter.level) {
-      query.level = filter.level.toUpperCase();
-    }
-
     if (filter.deliveryMode) {
       query.deliveryMode = filter.deliveryMode.toUpperCase();
     }
 
     const [coursesDocs, total] = await Promise.all([
       CourseModel.find(query)
-        .select('title code description thumbnailUrl deliveryMode feeLKR status teacherId whatIsIncluded createdAt')
+        .select('title code description category duration durationWeeks classDate classTime thumbnailUrl deliveryMode feeLKR status teacherId whatIsIncluded createdAt')
         .populate('teacherId', 'firstName lastName profileImage userCode')
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -79,7 +74,7 @@ export class PublicService {
    */
   public async getPublicCourseById(courseId: string) {
     const course: any = await CourseModel.findOne({ _id: courseId, status: 'ACTIVE' })
-      .select('title code description thumbnailUrl deliveryMode feeLKR status teacherId whatIsIncluded createdAt')
+      .select('title code description category duration durationWeeks classDate classTime thumbnailUrl deliveryMode feeLKR status teacherId whatIsIncluded createdAt')
       .populate('teacherId', 'firstName lastName profileImage userCode')
       .lean();
 
@@ -104,14 +99,16 @@ export class PublicService {
    * Fetch verified public institute statistics and info
    */
   public async getInstituteInfo() {
-    const [activeCoursesCount, activeTeachersCount] = await Promise.all([
+    const [activeCoursesCount, activeTeachersCount, activeStudentsCount] = await Promise.all([
       CourseModel.countDocuments({ status: 'ACTIVE' }),
       UserModel.countDocuments({ role: 'TEACHER', status: 'ACTIVE' }),
+      UserModel.countDocuments({ role: 'STUDENT', status: 'ACTIVE' }),
     ]);
 
     return {
       activeCourses: activeCoursesCount,
       activeTeachers: activeTeachersCount,
+      activeStudents: activeStudentsCount,
       branchesCount: 3,
       establishedYear: 2021,
       currency: 'LKR',

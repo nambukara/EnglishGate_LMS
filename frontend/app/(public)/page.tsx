@@ -59,6 +59,7 @@ export default function ProfessionalPublicLandingPage() {
   // Course Filter & Search
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [selectedDeliveryMode, setSelectedDeliveryMode] = useState<string>('ALL');
 
   // Contact Form State
   const [formData, setFormData] = useState({
@@ -123,15 +124,17 @@ export default function ProfessionalPublicLandingPage() {
     }
   };
 
-  const categories = ['ALL', ...Array.from(new Set(courses.map((c) => c.category).filter(Boolean)))];
+  const categories = ['ALL', ...(Array.from(new Set(courses.map((c) => c.category).filter(Boolean))) as string[])];
 
   const filteredCourses = courses.filter((c) => {
     const matchesCategory = selectedCategory === 'ALL' || c.category === selectedCategory;
+    const matchesDeliveryMode = selectedDeliveryMode === 'ALL' || c.deliveryMode === selectedDeliveryMode;
     const matchesSearch =
+      !searchQuery.trim() ||
       c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
+    return matchesCategory && matchesDeliveryMode && matchesSearch;
   });
 
   const handleContactSubmit = async (e: React.FormEvent) => {
@@ -217,7 +220,7 @@ export default function ProfessionalPublicLandingPage() {
               About
             </a>
             <a
-              href="#courses"
+              href="/courses"
               onClick={() => setActiveNav('courses')}
               className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${activeNav === 'courses'
                 ? 'bg-[#2563eb] text-white shadow-xs'
@@ -237,24 +240,14 @@ export default function ProfessionalPublicLandingPage() {
               Why Us
             </a>
             <a
-              href="#hybrid-learning"
-              onClick={() => setActiveNav('timing')}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${activeNav === 'timing'
+              href="#how-it-works"
+              onClick={() => setActiveNav('how-it-works')}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${activeNav === 'how-it-works'
                 ? 'bg-[#2563eb] text-white shadow-xs'
                 : 'text-slate-600 hover:text-[#2563eb] hover:bg-white/80'
                 }`}
             >
-              Online
-            </a>
-            <a
-              href="#campuses"
-              onClick={() => setActiveNav('campuses')}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${activeNav === 'campuses'
-                ? 'bg-[#2563eb] text-white shadow-xs'
-                : 'text-slate-600 hover:text-[#2563eb] hover:bg-white/80'
-                }`}
-            >
-              Campuses
+              How It Works
             </a>
             <a
               href="#contact"
@@ -317,11 +310,11 @@ export default function ProfessionalPublicLandingPage() {
                 About Us
               </a>
               <a
-                href="#courses"
+                href="/courses"
                 onClick={() => setMobileMenuOpen(false)}
                 className="px-3.5 py-2.5 rounded-xl hover:bg-blue-50 hover:text-[#2563eb] transition-colors"
               >
-                Available Courses
+                Courses
               </a>
               <a
                 href="#why-choose-us"
@@ -331,18 +324,11 @@ export default function ProfessionalPublicLandingPage() {
                 Why Choose Us
               </a>
               <a
-                href="#hybrid-learning"
+                href="#how-it-works"
                 onClick={() => setMobileMenuOpen(false)}
                 className="px-3.5 py-2.5 rounded-xl hover:bg-blue-50 hover:text-[#2563eb] transition-colors"
               >
-                Online Learning
-              </a>
-              <a
-                href="#campuses"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3.5 py-2.5 rounded-xl hover:bg-blue-50 hover:text-[#2563eb] transition-colors"
-              >
-                Physical Campuses
+                How It Works
               </a>
               <a
                 href="#contact"
@@ -524,7 +510,13 @@ export default function ProfessionalPublicLandingPage() {
             <p className="text-xs text-slate-500 font-medium mt-0.5">Lecturers</p>
           </div>
           <div className="p-2 text-center border-t sm:border-t-0 sm:border-l border-slate-100">
-            <p className="text-2xl sm:text-3xl font-black text-slate-800">+</p>
+            <p className="text-2xl sm:text-3xl font-black text-slate-800">
+              {instituteInfo?.activeStudents !== undefined
+                ? instituteInfo.activeStudents > 0
+                  ? `${instituteInfo.activeStudents}+`
+                  : instituteInfo.activeStudents
+                : 'Enrolled'}
+            </p>
             <p className="text-xs text-slate-500 font-medium mt-0.5">Students</p>
           </div>
           <div className="p-2 text-center border-t sm:border-t-0 border-l border-slate-100">
@@ -618,36 +610,81 @@ export default function ProfessionalPublicLandingPage() {
       ======================================================== */}
       <section id="courses" className="py-20 sm:py-24 bg-[#f8f6fc]/70 border-b border-indigo-100/60 scroll-mt-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 border-b border-indigo-100/80 pb-6">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-4 py-1 text-xs font-bold text-[#2563eb] mb-2 shadow-xs">
-                Course Catalog
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 border-b border-indigo-100/80 pb-6">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-4 py-1 text-xs font-bold text-[#2563eb] shadow-xs">
+                <span> Official Course Catalog</span>
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
-                Featured Active Courses
+                Featured Institute Courses
               </h2>
-              <p className="text-slate-500 text-xs sm:text-sm mt-1 max-w-xl">
-                Browse official English programs with transparent tuition fees formatted in Sri Lankan Rupees (LKR).
+              <p className="text-slate-500 text-xs sm:text-sm max-w-xl">
+                Accredited English language programs, flexible online virtual classes, and on-premise physical batches across Sri Lanka.
               </p>
             </div>
 
             {/* Filter and Search Bar */}
-            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-              <div className="relative w-full sm:w-64">
+            <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+              <div className="relative flex-1 sm:w-64 min-w-[200px]">
                 <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                 <Input
-                  placeholder="Search course title or code..."
+                  placeholder="Search title, code (CRS-...)..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9.5 h-10 text-xs bg-white border-indigo-200/80 rounded-full focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] shadow-xs"
+                  className="pl-9.5 pr-8 h-10 text-xs bg-white border-indigo-200/80 rounded-full focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] shadow-xs"
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 text-xs"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
+              {/* Delivery Mode Filter Pills */}
+              <div className="flex items-center bg-white border border-indigo-200/80 rounded-full p-1 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setSelectedDeliveryMode('ALL')}
+                  className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${selectedDeliveryMode === 'ALL'
+                    ? 'bg-[#2563eb] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-[#2563eb]'
+                    }`}
+                >
+                  All Modes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDeliveryMode('ONLINE')}
+                  className={`px-3 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1 ${selectedDeliveryMode === 'ONLINE'
+                    ? 'bg-[#2563eb] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-[#2563eb]'
+                    }`}
+                >
+                  <Video className="h-3 w-3" />
+                  <span>Online</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDeliveryMode('PHYSICAL')}
+                  className={`px-3 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1 ${selectedDeliveryMode === 'PHYSICAL'
+                    ? 'bg-[#2563eb] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-[#2563eb]'
+                    }`}
+                >
+                  <Building className="h-3 w-3" />
+                  <span>Physical</span>
+                </button>
               </div>
 
               {categories.length > 1 && (
                 <select
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="h-10 w-full sm:w-auto rounded-full border border-indigo-200/80 bg-white px-4 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#2563eb] shadow-xs"
+                  className="h-10 rounded-full border border-indigo-200/80 bg-white px-4 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#2563eb] shadow-xs"
                 >
                   {categories.map((cat) => (
                     <option key={cat} value={cat}>
@@ -658,6 +695,29 @@ export default function ProfessionalPublicLandingPage() {
               )}
             </div>
           </div>
+
+          {/* Results Summary Counter */}
+          {!isLoadingCourses && !courseError && courses.length > 0 && (
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Showing <strong className="text-slate-800">{filteredCourses.length}</strong> of{' '}
+                <strong className="text-slate-800">{courses.length}</strong> active courses registered in database
+              </span>
+              {(searchQuery || selectedDeliveryMode !== 'ALL' || selectedCategory !== 'ALL') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedDeliveryMode('ALL');
+                    setSelectedCategory('ALL');
+                  }}
+                  className="text-[#2563eb] hover:underline font-semibold"
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Course Grid State Handling */}
           {isLoadingCourses ? (
@@ -674,18 +734,41 @@ export default function ProfessionalPublicLandingPage() {
               </Button>
             </div>
           ) : filteredCourses.length === 0 ? (
-            <div className="rounded-3xl border border-indigo-100 bg-white p-14 text-center space-y-3 shadow-xs">
-              <BookOpen className="h-10 w-10 mx-auto text-indigo-300" />
-              <h3 className="text-base font-bold text-slate-900">No Active Courses Found</h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                No active courses match your current search criteria. You can register online to be notified when enrollment opens for the next batch.
-              </p>
-              <div className="pt-2">
-                <Link href="/register">
-                  <Button size="sm" className="bg-[#2563eb] hover:bg-[#4c55dc] text-white text-xs font-bold rounded-full px-5">
-                    Register for Next Batch
+            <div className="rounded-3xl border border-indigo-100 bg-white p-14 text-center space-y-4 shadow-xs">
+              <div className="h-12 w-12 rounded-2xl bg-indigo-50 text-indigo-400 flex items-center justify-center mx-auto">
+                <BookOpen className="h-6 w-6" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-slate-900">
+                  {courses.length === 0 ? 'No Active Courses Found' : 'No Matching Courses Found'}
+                </h3>
+                <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                  {courses.length === 0
+                    ? 'There are currently no active public courses in the database. Please check back shortly or contact our admissions office.'
+                    : 'No courses match your active filter criteria. Try clearing search filters to see all available programs.'}
+                </p>
+              </div>
+              <div>
+                {courses.length > 0 ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSelectedDeliveryMode('ALL');
+                      setSelectedCategory('ALL');
+                    }}
+                    className="text-xs rounded-full border-indigo-200 text-slate-700 hover:bg-indigo-50"
+                  >
+                    Clear Filter
                   </Button>
-                </Link>
+                ) : (
+                  <a href="#contact">
+                    <Button size="sm" className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full px-5">
+                      Contact Admissions
+                    </Button>
+                  </a>
+                )}
               </div>
             </div>
           ) : (
@@ -693,40 +776,127 @@ export default function ProfessionalPublicLandingPage() {
               {filteredCourses.map((c, idx) => (
                 <Card
                   key={c.id || (c as any)._id || c.code || `crs-${idx}`}
-                  className="flex flex-col justify-between border-indigo-100/80 hover:border-indigo-300 hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-300 overflow-hidden bg-white rounded-3xl"
+                  className="flex flex-col justify-between border-indigo-100/80 hover:border-indigo-300 hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-300 overflow-hidden bg-white rounded-3xl group"
                 >
-                  <CardHeader className="space-y-2.5 pb-4">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] font-bold text-[#2563eb] bg-indigo-50 px-3 py-0.5 rounded-full border border-indigo-200/60">
-                        {c.code}
-                      </span>
-                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/60">
-                        {c.level || 'ALL LEVELS'}
-                      </span>
-                    </div>
+                  {/* Top Thumbnail / Banner */}
+                  <div>
+                    {c.thumbnailUrl ? (
+                      <div className="aspect-[16/9] w-full bg-slate-100 overflow-hidden border-b border-indigo-50 relative">
+                        <img
+                          src={c.thumbnailUrl}
+                          alt={c.title}
+                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute top-3 right-3">
+                          <span
+                            className={`text-[10px] font-bold shadow-xs px-3 py-1 rounded-full flex items-center gap-1 ${c.deliveryMode === 'ONLINE' ? 'bg-emerald-600 text-white' : 'bg-[#2563eb] text-white'
+                              }`}
+                          >
+                            {c.deliveryMode === 'ONLINE' ? (
+                              <>
+                                <Video className="h-3 w-3" />
+                                <span>Online Virtual</span>
+                              </>
+                            ) : (
+                              <>
+                                <Building className="h-3 w-3" />
+                                <span>Physical Classroom</span>
+                              </>
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="aspect-[16/9] w-full bg-gradient-to-br from-[#2563eb] via-[#3b82f6] to-[#60a5fa] p-5 flex flex-col justify-between text-white relative overflow-hidden border-b border-indigo-100">
+                        <div className="flex items-center justify-between relative z-10">
+                          <span className="font-mono text-xs font-bold bg-white/20 px-3 py-0.5 rounded-full backdrop-blur-xs">
+                            {c.code}
+                          </span>
+                          <span
+                            className={`text-[10px] font-bold shadow-xs px-3 py-1 rounded-full flex items-center gap-1 ${c.deliveryMode === 'ONLINE' ? 'bg-emerald-500/90 text-white' : 'bg-white/25 text-white'
+                              }`}
+                          >
+                            {c.deliveryMode === 'ONLINE' ? (
+                              <>
+                                <Video className="h-3 w-3" />
+                                <span>Online Virtual</span>
+                              </>
+                            ) : (
+                              <>
+                                <Building className="h-3 w-3" />
+                                <span>Physical Classroom</span>
+                              </>
+                            )}
+                          </span>
+                        </div>
+                        <div className="relative z-10 flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-2xl bg-white/20 flex items-center justify-center text-white border border-white/30 shrink-0">
+                            <GraduationCap className="h-5 w-5" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-extrabold text-sm text-white line-clamp-1 leading-snug">{c.title}</p>
+                            <p className="text-[10px] text-indigo-100">EnglishGate Institute</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
-                    <CardTitle className="text-lg font-bold text-slate-900 leading-snug">
-                      {c.title}
-                    </CardTitle>
+                    <CardHeader className="space-y-2.5 pb-4">
+                      {c.thumbnailUrl && (
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-[11px] font-bold text-[#2563eb] bg-indigo-50 px-3 py-0.5 rounded-full border border-indigo-200/60">
+                            {c.code}
+                          </span>
+                        </div>
+                      )}
 
-                    <CardDescription className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                      {c.description}
-                    </CardDescription>
+                      <CardTitle className="text-lg font-bold text-slate-900 group-hover:text-[#2563eb] transition-colors leading-snug line-clamp-2">
+                        {c.title}
+                      </CardTitle>
 
-                    <div className="flex items-center gap-3 pt-2 text-xs text-slate-600 font-medium">
-                      <span className="flex items-center gap-1 text-[#2563eb]">
-                        <Video className="h-3.5 w-3.5" />
-                        {c.deliveryMode || 'HYBRID'}
-                      </span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1 text-slate-500">
-                        <Clock className="h-3.5 w-3.5 text-slate-400" />
-                        {c.duration || `${c.durationWeeks || 12} Weeks`}
-                      </span>
-                    </div>
-                  </CardHeader>
+                      <CardDescription className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                        {c.description}
+                      </CardDescription>
 
-                  <CardContent className="space-y-3 pt-0 border-t border-indigo-50 bg-[#fafbff] p-5">
+                      {/* Course Schedule or Duration if available in DB */}
+                      <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-slate-600 font-medium">
+                        {(c.classDate || c.classTime) && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 text-[#2563eb] font-semibold text-[11px]">
+                            <Calendar className="h-3 w-3" />
+                            <span>
+                              {c.classDate ? `${c.classDate} ` : ''}
+                              {c.classTime || ''}
+                            </span>
+                          </span>
+                        )}
+                        {(c.duration || c.durationWeeks) && (
+                          <span className="inline-flex items-center gap-1 text-slate-500 text-[11px]">
+                            <Clock className="h-3 w-3 text-slate-400" />
+                            <span>{c.duration || `${c.durationWeeks} Weeks`}</span>
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Assigned Lecturer if present in DB */}
+                      {c.assignedTeacher && (
+                        <div className="flex items-center gap-2 pt-2 border-t border-indigo-50 text-xs text-slate-600">
+                          <div className="h-6 w-6 rounded-full bg-blue-100 text-[#2563eb] flex items-center justify-center font-bold text-[10px] overflow-hidden shrink-0">
+                            {c.assignedTeacher.profileImage ? (
+                              <img src={c.assignedTeacher.profileImage} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              <UserIcon className="h-3.5 w-3.5" />
+                            )}
+                          </div>
+                          <span className="font-medium truncate text-xs">
+                            Lecturer: {c.assignedTeacher.firstName} {c.assignedTeacher.lastName}
+                          </span>
+                        </div>
+                      )}
+                    </CardHeader>
+                  </div>
+
+                  {/* Card Bottom: Fee and CTA */}
+                  <CardContent className="space-y-3 pt-3 border-t border-indigo-50 bg-[#fafbff] p-5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-500 font-medium">Monthly Tuition:</span>
                       <span className="text-lg font-black text-slate-900">
@@ -734,40 +904,38 @@ export default function ProfessionalPublicLandingPage() {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <Link href={`/courses/${c.id}`} className="block">
-                        <Button variant="outline" size="sm" className="w-full text-xs font-bold border-indigo-200/80 hover:bg-white rounded-full">
-                          View Details
-                        </Button>
-                      </Link>
-                      <Link href="/register" className="block">
-                        <Button size="sm" className="w-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold gap-1 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 rounded-full">
-                          <span>Enroll Now</span>
-                          <ArrowRight className="h-3 w-3" />
-                        </Button>
-                      </Link>
-                    </div>
+                    <Link href={`/courses/${c.id}`} className="block">
+                      <Button
+                        size="sm"
+                        className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold gap-1.5 shadow-md shadow-blue-500/20 hover:shadow-blue-500/30 rounded-full h-10 transition-all"
+                      >
+                        <span>View Syllabus & Details</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
                   </CardContent>
                 </Card>
               ))}
             </div>
           )}
 
-          <div className="text-center pt-4">
-            <Link href="/courses">
-              <Button variant="outline" size="lg" className="border-indigo-200/90 hover:bg-indigo-50/50 text-slate-700 text-xs font-bold gap-2 rounded-full px-8 shadow-xs">
-                <span>View All Institute Courses</span>
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
+          {courses.length > 0 && (
+            <div className="text-center pt-4">
+              <Link href="/courses">
+                <Button variant="outline" size="lg" className="border-indigo-200/90 hover:bg-indigo-50/50 text-slate-700 text-xs font-bold gap-2 rounded-full px-8 shadow-xs">
+                  <span>Explore All Academic Courses ({courses.length})</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            </div>
+          )}
         </div>
-      </section>
+      </section >
 
       {/* ========================================================
           5. WHY CHOOSE US SECTION (GENUINE LMS CAPABILITIES)
       ======================================================== */}
-      <section id="why-choose-us" className="py-20 sm:py-24 bg-white border-b border-indigo-100/60 scroll-mt-20">
+      < section id="why-choose-us" className="py-20 sm:py-24 bg-white border-b border-indigo-100/60 scroll-mt-20" >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-4 py-1 text-xs font-bold text-[#2563eb] shadow-xs">
@@ -863,87 +1031,12 @@ export default function ProfessionalPublicLandingPage() {
             </div>
           </div>
         </div>
-      </section>
+      </section >
 
       {/* ========================================================
-          6. HYBRID LEARNING SECTION (PHYSICAL VS ONLINE)
+          6. HOW IT WORKS SECTION (STUDENT JOURNEY)
       ======================================================== */}
-      <section id="hybrid-learning" className="py-20 sm:py-24 bg-gradient-to-br from-[#191b38] via-[#232752] to-[#1a1c3d] text-white relative overflow-hidden scroll-mt-20">
-        <div className="absolute top-1/4 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-indigo-500/15 blur-[140px] pointer-events-none rounded-full" />
-
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
-          <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/40 bg-indigo-900/40 px-4 py-1 text-xs font-bold text-indigo-200 backdrop-blur-md shadow-xs">
-              {instituteConfig.hybrid.badge}
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-              {instituteConfig.hybrid.title}
-            </h2>
-            <p className="text-indigo-200/80 text-xs sm:text-sm">
-              {instituteConfig.hybrid.description}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
-            {/* Physical Learning Card */}
-            <div className="rounded-3xl border border-indigo-400/20 bg-white/5 backdrop-blur-md p-8 sm:p-10 flex flex-col justify-between space-y-6 hover:border-indigo-400/40 hover:bg-white/[0.08] transition-all shadow-xl">
-              <div className="space-y-5">
-                <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#3b82f6] flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
-                  <Building className="h-6 w-6" />
-                </div>
-                <h3 className="text-xl font-bold text-white">
-                  {instituteConfig.hybrid.physicalTitle}
-                </h3>
-                <div className="space-y-3 text-xs sm:text-sm text-indigo-100/90">
-                  {instituteConfig.hybrid.physicalPoints.map((point, idx) => (
-                    <div key={idx} className="flex items-start gap-3">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>{point}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="pt-4 border-t border-indigo-500/20">
-                <a href="#campuses" className="text-xs font-bold text-indigo-300 hover:text-white flex items-center gap-1.5 transition-colors">
-                  <span>Explore Campus Facilities</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            </div>
-
-            {/* Online Learning Card */}
-            <div className="rounded-3xl border border-indigo-400/20 bg-white/5 backdrop-blur-md p-8 sm:p-10 flex flex-col justify-between space-y-6 hover:border-indigo-400/40 hover:bg-white/[0.08] transition-all shadow-xl">
-              <div className="space-y-5">
-                <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#3b82f6] flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
-                  <Video className="h-6 w-6" />
-                </div>
-                <h3 className="text-xl font-bold text-white">
-                  {instituteConfig.hybrid.onlineTitle}
-                </h3>
-                <div className="space-y-3 text-xs sm:text-sm text-indigo-100/90">
-                  {instituteConfig.hybrid.onlinePoints.map((point, idx) => (
-                    <div key={idx} className="flex items-start gap-3">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>{point}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="pt-4 border-t border-indigo-500/20">
-                <Link href="/register" className="text-xs font-bold text-indigo-300 hover:text-white flex items-center gap-1.5 transition-colors">
-                  <span>Register for Online Batch</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          7. HOW IT WORKS SECTION (STUDENT JOURNEY)
-      ======================================================== */}
-      <section className="py-20 sm:py-24 bg-[#f8f6fc]/70 border-b border-indigo-100/60">
+      <section id="how-it-works" className="py-20 sm:py-24 bg-[#f8f6fc]/70 border-b border-indigo-100/60 scroll-mt-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-4 py-1 text-xs font-bold text-[#2563eb] shadow-xs">
@@ -995,202 +1088,10 @@ export default function ProfessionalPublicLandingPage() {
             </div>
           </div>
         </div>
-      </section>
+      </section >
 
       {/* ========================================================
-          8. STUDENT LMS BENEFITS SECTION
-      ======================================================== */}
-      <section className="py-20 sm:py-24 bg-white border-b border-indigo-100/60">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-4 py-1 text-xs font-bold text-[#2563eb] shadow-xs">
-              Student Hub Features
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
-              Benefits of the Student Portal
-            </h2>
-            <p className="text-slate-500 text-xs sm:text-sm">
-              All digital learning tools consolidated into one unified, responsive workspace.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="flex items-start gap-4 p-6 rounded-3xl bg-white border border-indigo-100/80 hover:border-indigo-300 hover:shadow-lg hover:shadow-blue-500/5 transition-all">
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 text-[#2563eb] shrink-0 border border-indigo-100/60">
-                <Video className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-900">Scheduled Zoom Live Classes</h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Join online classes directly from your timetable with meeting passcodes automatically applied.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4 p-6 rounded-3xl bg-white border border-indigo-100/80 hover:border-indigo-300 hover:shadow-lg hover:shadow-blue-500/5 transition-all">
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 text-[#2563eb] shrink-0 border border-indigo-100/60">
-                <FileText className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-900">PDF Study Handouts</h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Stream high-definition lecture slides and grammar kits directly in your browser.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4 p-6 rounded-3xl bg-white border border-indigo-100/80 hover:border-indigo-300 hover:shadow-lg hover:shadow-blue-500/5 transition-all">
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 text-[#2563eb] shrink-0 border border-indigo-100/60">
-                <Clock className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-900">Lecture Cloud Recordings</h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Never miss out; review past class recordings published by your instructor at any time.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4 p-6 rounded-3xl bg-white border border-indigo-100/80 hover:border-indigo-300 hover:shadow-lg hover:shadow-blue-500/5 transition-all">
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 text-[#2563eb] shrink-0 border border-indigo-100/60">
-                <CreditCard className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-900">Payment & Receipt Ledger</h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Check verified monthly subscriptions and download payment receipt records.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4 p-6 rounded-3xl bg-white border border-indigo-100/80 hover:border-indigo-300 hover:shadow-lg hover:shadow-blue-500/5 transition-all">
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 text-[#2563eb] shrink-0 border border-indigo-100/60">
-                <ExternalLink className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-900">Curated Learning Links</h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Direct access to teacher-approved external listening podcasts and practice exercises.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4 p-6 rounded-3xl bg-white border border-indigo-100/80 hover:border-indigo-300 hover:shadow-lg hover:shadow-blue-500/5 transition-all">
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 text-[#2563eb] shrink-0 border border-indigo-100/60">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-900">Mobile & Desktop Friendly</h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Responsive student dashboard optimized for smartphones, tablets, and laptops.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          9. PHYSICAL CAMPUS NETWORK SHOWCASE
-      ======================================================== */}
-      <section id="campuses" className="py-20 sm:py-24 bg-[#f8f6fc]/70 border-b border-indigo-100/60 scroll-mt-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
-          <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-4 py-1 text-xs font-bold text-[#2563eb] shadow-xs">
-              Regional Presence
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
-              Our Physical Campuses in Sri Lanka
-            </h2>
-            <p className="text-slate-500 text-xs sm:text-sm">
-              Visit our modern branches for in-person consultations, spoken English batches, and counter admissions.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {instituteConfig.campuses.map((campus) => (
-              <div
-                key={campus.id}
-                className="rounded-3xl border border-indigo-100/80 p-8 flex flex-col justify-between space-y-5 bg-white hover:border-indigo-300 hover:shadow-xl hover:shadow-blue-500/10 transition-all"
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#2563eb] bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200/60">
-                      {campus.badge}
-                    </span>
-                    <MapPin className="h-4 w-4 text-slate-400" />
-                  </div>
-
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900">{campus.name}</h3>
-                    <p className="text-xs text-slate-500 mt-1">{campus.address}</p>
-                  </div>
-
-                  <div className="pt-3 border-t border-indigo-50 space-y-2">
-                    <h4 className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Campus Highlights:</h4>
-                    <div className="space-y-1.5">
-                      {campus.features.map((f, fIdx) => (
-                        <div key={fIdx} className="flex items-start gap-2 text-xs text-slate-600">
-                          <Check className="h-3.5 w-3.5 text-[#2563eb] shrink-0 mt-0.5" />
-                          <span>{f}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-indigo-50 space-y-1.5 text-xs text-slate-500 font-mono">
-                  <div className="flex items-center gap-1.5">
-                    <Phone className="h-3 w-3 text-slate-400" />
-                    <span>{campus.phone}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Mail className="h-3 w-3 text-slate-400" />
-                    <span className="text-[#2563eb]">{campus.email}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          10. CALL-TO-ACTION SECTION
-      ======================================================== */}
-      <section className="py-20 sm:py-24 bg-gradient-to-r from-[#2563eb] via-[#3b82f6] to-[#60a5fa] text-white relative overflow-hidden shadow-2xl">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-white/10 blur-[130px] pointer-events-none rounded-full" />
-
-        <div className="relative mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 text-center space-y-7">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-4 py-1 text-xs font-bold text-white backdrop-blur-md shadow-xs">
-            Enrollment Open for Upcoming Term
-          </span>
-
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-            Your Learning Journey Starts Here.
-          </h2>
-
-          <p className="text-sm sm:text-base text-indigo-100 max-w-2xl mx-auto leading-relaxed">
-            Join our learning community and take the next step toward your educational and career goals with verified English mastery.
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-            <Link href="/register">
-              <Button size="lg" className="rounded-full bg-white text-[#2563eb] hover:bg-slate-50 font-bold shadow-xl shadow-blue-950/20 px-8 py-3.5 text-sm hover:scale-[1.02] active:scale-95 transition-all">
-                Register Now
-              </Button>
-            </Link>
-            <a href="#courses">
-              <Button size="lg" variant="outline" className="rounded-full border-2 border-white text-white hover:bg-white/15 font-bold px-8 py-3.5 text-sm transition-all">
-                Explore Courses
-              </Button>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          11. CONTACT & INQUIRY SECTION (CONFIGURABLE & VALIDATED)
+          7. CONTACT & INQUIRY SECTION (CONFIGURABLE & VALIDATED)
       ======================================================== */}
       <section id="contact" className="py-20 sm:py-24 bg-white border-b border-indigo-100/60 scroll-mt-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
@@ -1374,12 +1275,12 @@ export default function ProfessionalPublicLandingPage() {
             </div>
           </div>
         </div>
-      </section>
+      </section >
 
       {/* ========================================================
           12. PROFESSIONAL FOOTER (CLASS MATE / ENGLISH GATE STYLE)
       ======================================================== */}
-      <footer className="border-t border-indigo-950 bg-[#13152d] text-slate-300 pt-16 pb-12">
+      < footer className="border-t border-indigo-950 bg-[#13152d] text-slate-300 pt-16 pb-12" >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
             {/* Column 1: Brand & Description */}
@@ -1416,8 +1317,7 @@ export default function ProfessionalPublicLandingPage() {
                 <li><a href="#about" className="hover:text-[#848bf9] transition-colors">About Us</a></li>
                 <li><a href="#courses" className="hover:text-[#848bf9] transition-colors">Featured Courses</a></li>
                 <li><a href="#why-choose-us" className="hover:text-[#848bf9] transition-colors">Why Choose Us</a></li>
-                <li><a href="#hybrid-learning" className="hover:text-[#848bf9] transition-colors">Online Learning</a></li>
-                <li><a href="#campuses" className="hover:text-[#848bf9] transition-colors">Branch Campuses</a></li>
+                <li><a href="#how-it-works" className="hover:text-[#848bf9] transition-colors">How It Works</a></li>
                 <li><a href="#contact" className="hover:text-[#848bf9] transition-colors">Contact Inquiries</a></li>
               </ul>
             </div>
@@ -1459,7 +1359,7 @@ export default function ProfessionalPublicLandingPage() {
             </div>
           </div>
         </div>
-      </footer>
-    </div>
+      </footer >
+    </div >
   );
 }

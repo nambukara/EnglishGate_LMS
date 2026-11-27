@@ -1,6 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
-export type CourseLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type CourseStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
 export type DeliveryMode = 'PHYSICAL' | 'ONLINE' | 'HYBRID';
 export type AssignmentStatus = 'ACTIVE' | 'REMOVED';
@@ -13,7 +12,6 @@ export interface ICourseDocument extends Document {
   thumbnailUrl?: string;
   duration?: string;
   durationWeeks?: number;
-  level?: CourseLevel;
   deliveryMode: DeliveryMode;
   classDate?: string;
   classTime?: string;
@@ -78,12 +76,6 @@ const courseSchema = new Schema<ICourseDocument>(
     },
     durationWeeks: {
       type: Number,
-    },
-    level: {
-      type: String,
-      enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'beginner', 'intermediate', 'advanced'],
-      default: 'BEGINNER',
-      uppercase: true,
     },
     deliveryMode: {
       type: String,

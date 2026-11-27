@@ -210,7 +210,7 @@ export default function StudentPaymentsPage() {
         action={
           <button
             onClick={handleOpenSubmitModal}
-            className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold rounded-full px-5 h-10 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+            className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full px-5 h-10 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>Submit Bank Deposit Slip</span>
@@ -229,7 +229,7 @@ export default function StudentPaymentsPage() {
 
           {/* Metric KPI Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-[1.75rem] border border-indigo-100 bg-gradient-to-br from-white to-emerald-50/40 p-5 shadow-sm shadow-blue-500/5 flex items-center justify-between">
+            <div className="rounded-[1.75rem] border border-slate-200/80 bg-gradient-to-br from-white to-emerald-50/40 p-5 shadow-xs flex items-center justify-between">
               <div>
                 <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   Total Tuition Paid
@@ -247,7 +247,7 @@ export default function StudentPaymentsPage() {
               </div>
             </div>
 
-            <div className="rounded-[1.75rem] border border-indigo-100 bg-gradient-to-br from-white to-amber-50/40 p-5 shadow-sm shadow-blue-500/5 flex items-center justify-between">
+            <div className="rounded-[1.75rem] border border-slate-200/80 bg-gradient-to-br from-white to-amber-50/40 p-5 shadow-xs flex items-center justify-between">
               <div>
                 <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   Pending Verification
@@ -265,7 +265,7 @@ export default function StudentPaymentsPage() {
               </div>
             </div>
 
-            <div className="rounded-[1.75rem] border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/40 p-5 shadow-sm shadow-blue-500/5 flex items-center justify-between">
+            <div className="rounded-[1.75rem] border border-slate-200/80 bg-gradient-to-br from-white to-blue-50/40 p-5 shadow-xs flex items-center justify-between">
               <div>
                 <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   Enrolled Courses
@@ -273,24 +273,24 @@ export default function StudentPaymentsPage() {
                 <h3 className="mt-1 text-2xl font-black text-[#2563eb] font-mono">
                   {enrolledCourses.length}
                 </h3>
-                <p className="mt-1 text-[11px] text-indigo-600 font-semibold flex items-center gap-1">
+                <p className="mt-1 text-[11px] text-[#2563eb] font-semibold flex items-center gap-1">
                   <GraduationCap className="h-3 w-3" />
                   Active courses in LMS
                 </p>
               </div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-[#2563eb] shrink-0 shadow-xs">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-[#2563eb] shrink-0 shadow-xs">
                 <BookOpen className="h-6 w-6" />
               </div>
             </div>
           </div>
 
           {/* Payments History Table Card */}
-          <div className="rounded-[2rem] border border-indigo-100/70 bg-white p-6 shadow-sm shadow-blue-500/5">
+          <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                   <span>Payment History & Receipts</span>
-                  <span className="font-mono text-xs font-bold text-[#2563eb] bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-100">
+                  <span className="font-mono text-xs font-bold text-[#2563eb] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/70">
                     {payments.length} Transactions
                   </span>
                 </h3>
@@ -298,9 +298,10 @@ export default function StudentPaymentsPage() {
                   Official database receipts for tuition fees paid in Sri Lankan Rupees (LKR)
                 </p>
               </div>
+
               <button
                 onClick={handleOpenSubmitModal}
-                className="h-9 px-4 gap-1.5 text-xs bg-indigo-50 hover:bg-indigo-100/70 text-[#2563eb] font-bold rounded-full border border-indigo-200 transition-all flex items-center cursor-pointer shrink-0"
+                className="h-9 px-4 gap-1.5 text-xs bg-blue-50 hover:bg-blue-100/70 text-[#2563eb] font-bold rounded-full border border-blue-200 transition-all flex items-center cursor-pointer shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Submit New Slip</span>
@@ -314,14 +315,14 @@ export default function StudentPaymentsPage() {
                 </div>
               ) : payments.length === 0 ? (
                 <div className="py-16 text-center space-y-3">
-                  <Receipt className="mx-auto h-12 w-12 text-indigo-200" />
+                  <Receipt className="mx-auto h-12 w-12 text-blue-200" />
                   <h3 className="text-base font-bold text-slate-800">No payment records yet</h3>
                   <p className="text-xs text-slate-500 max-w-sm mx-auto">
                     You have no recorded tuition payments yet. You can submit a bank deposit slip or visit your center counter to make a payment.
                   </p>
                   <button
                     onClick={handleOpenSubmitModal}
-                    className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold rounded-full px-5 h-9 shadow-md shadow-blue-500/20 hover:scale-105 transition-all inline-flex items-center gap-2 cursor-pointer"
+                    className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full px-5 h-9 shadow-md shadow-blue-500/20 hover:scale-105 transition-all inline-flex items-center gap-2 cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Submit Bank Deposit Slip</span>
@@ -330,7 +331,7 @@ export default function StudentPaymentsPage() {
               ) : (
                 <div className="overflow-x-auto">
                   <Table>
-                    <TableHeader className="bg-indigo-50/40">
+                    <TableHeader className="bg-slate-50/80">
                       <TableRow>
                         <TableHead className="w-36 rounded-l-xl">Receipt #</TableHead>
                         <TableHead>Course</TableHead>
@@ -347,7 +348,7 @@ export default function StudentPaymentsPage() {
                         const course = p.courseId as any;
 
                         return (
-                          <TableRow key={p.id || `pmt-${idx}`} className="hover:bg-indigo-50/20 transition-colors">
+                          <TableRow key={p.id || `pmt-${idx}`} className="hover:bg-blue-50/20 transition-colors">
                             {/* Receipt Number */}
                             <TableCell>
                               <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-slate-900">
@@ -369,7 +370,7 @@ export default function StudentPaymentsPage() {
                             {/* Course */}
                             <TableCell>
                               <div>
-                                <span className="font-mono text-[10px] font-bold text-[#2563eb] bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100">
+                                <span className="font-mono text-[10px] font-bold text-[#2563eb] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200/70">
                                   {course?.code || 'CRS'}
                                 </span>
                                 <p className="font-semibold text-xs text-slate-900 truncate mt-1">
@@ -398,7 +399,7 @@ export default function StudentPaymentsPage() {
                                     p.paymentMethod === 'cash_at_center'
                                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                       : p.paymentMethod === 'bank_transfer'
-                                      ? 'bg-indigo-50 text-[#2563eb] border-indigo-200'
+                                      ? 'bg-blue-50 text-[#2563eb] border-blue-200'
                                       : 'bg-purple-50 text-purple-700 border-purple-200'
                                   }`}
                                 >
@@ -452,7 +453,7 @@ export default function StudentPaymentsPage() {
                             <TableCell className="text-right">
                               <button
                                 onClick={() => setSelectedReceiptPayment(p)}
-                                className="h-7 px-3 text-[11px] font-bold text-[#2563eb] border border-indigo-200 rounded-full hover:bg-indigo-50 transition-all flex items-center gap-1 ml-auto cursor-pointer"
+                                className="h-7 px-3 text-[11px] font-bold text-[#2563eb] border border-slate-200 rounded-full hover:bg-blue-50 hover:border-blue-200 transition-all flex items-center gap-1 ml-auto cursor-pointer"
                                 title="View Official Printable Receipt"
                               >
                                 <Receipt className="h-3 w-3" />
@@ -473,10 +474,10 @@ export default function StudentPaymentsPage() {
         {/* SUBMIT BANK DEPOSIT SLIP MODAL */}
         {isSubmitModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-            <div className="relative w-full max-w-lg rounded-[2rem] bg-white shadow-2xl border border-indigo-100 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
-              <div className="flex items-center justify-between border-b border-slate-100 bg-indigo-50/40 px-6 py-4">
+            <div className="relative w-full max-w-lg rounded-[2rem] bg-white shadow-2xl border border-slate-200 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
+              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/60 px-6 py-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-100 text-[#2563eb]">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
                     <Upload className="h-5 w-5" />
                   </div>
                   <div>
@@ -552,7 +553,7 @@ export default function StudentPaymentsPage() {
                 </div>
 
                 {/* Slip File Upload / URL */}
-                <div className="rounded-2xl border border-indigo-100 bg-indigo-50/30 p-4 space-y-2.5">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                       <FileText className="h-4 w-4 text-[#2563eb]" />
@@ -580,7 +581,7 @@ export default function StudentPaymentsPage() {
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="text-xs font-bold h-9 px-4 gap-1.5 bg-white border border-indigo-200 text-[#2563eb] rounded-full hover:bg-indigo-50 transition-all flex items-center shrink-0 cursor-pointer"
+                      className="text-xs font-bold h-9 px-4 gap-1.5 bg-white border border-slate-200 text-[#2563eb] rounded-full hover:bg-blue-50 transition-all flex items-center shrink-0 cursor-pointer"
                     >
                       <Upload className="h-3.5 w-3.5" />
                       <span>{formSlipUrl ? 'Change File' : 'Upload Slip'}</span>
@@ -627,7 +628,7 @@ export default function StudentPaymentsPage() {
                   <button
                     type="submit"
                     disabled={formLoading}
-                    className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold rounded-full px-5 h-9.5 shadow-md shadow-blue-500/20 hover:scale-105 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                    className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full px-5 h-9.5 shadow-md shadow-blue-500/20 hover:scale-105 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
                   >
                     {formLoading ? 'Submitting Slip...' : 'Submit Deposit Slip'}
                   </button>
@@ -640,14 +641,14 @@ export default function StudentPaymentsPage() {
         {/* OFFICIAL PRINTABLE RECEIPT MODAL */}
         {selectedReceiptPayment && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-            <div className="relative w-full max-w-lg rounded-[2rem] bg-white shadow-2xl border border-indigo-100 overflow-hidden my-8">
+            <div className="relative w-full max-w-lg rounded-[2rem] bg-white shadow-2xl border border-slate-200 overflow-hidden my-8">
               {/* Actions Header (Not for print) */}
-              <div className="flex items-center justify-between border-b border-slate-100 bg-indigo-50/40 px-6 py-3.5 print:hidden">
+              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/60 px-6 py-3.5 print:hidden">
                 <span className="text-xs font-bold text-slate-700">Official Student Tuition Receipt</span>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => window.print()}
-                    className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white font-bold h-8 px-3.5 text-xs rounded-full shadow-xs flex items-center gap-1.5 cursor-pointer"
+                    className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold h-8 px-3.5 text-xs rounded-full shadow-xs flex items-center gap-1.5 cursor-pointer"
                   >
                     <Printer className="h-3.5 w-3.5" />
                     <span>Print Receipt</span>
@@ -850,10 +851,10 @@ export default function StudentPaymentsPage() {
         {/* BANK DEPOSIT SLIP PREVIEW MODAL */}
         {previewSlipPayment && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-            <div className="relative w-full max-w-2xl rounded-[2rem] bg-white shadow-2xl border border-indigo-100 overflow-hidden my-8">
-              <div className="flex items-center justify-between border-b border-slate-100 bg-indigo-50/40 px-6 py-4">
+            <div className="relative w-full max-w-2xl rounded-[2rem] bg-white shadow-2xl border border-slate-200 overflow-hidden my-8">
+              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/60 px-6 py-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-100 text-[#2563eb]">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
                     <FileText className="h-5 w-5" />
                   </div>
                   <div>

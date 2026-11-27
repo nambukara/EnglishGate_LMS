@@ -5,7 +5,6 @@ import {
   CourseAssignment,
   TeacherUser,
   CourseStatus,
-  CourseLevel,
   DeliveryMode,
 } from '../types';
 
@@ -76,7 +75,6 @@ export interface CreateCoursePayload {
   category?: string;
   duration?: string;
   durationWeeks?: number;
-  level?: CourseLevel;
   whatIsIncluded?: string[];
 }
 
