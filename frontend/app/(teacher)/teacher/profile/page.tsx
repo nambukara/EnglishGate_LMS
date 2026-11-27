@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +9,8 @@ import { ProtectedRoute } from '@/components/common/protected-route';
 import { ChangePasswordCard } from '@/components/common/change-password-card';
 import { UpdateProfilePictureModal } from '@/components/common/update-profile-picture-modal';
 import { useAuth } from '@/hooks/use-auth';
+import { authApi } from '@/services/auth';
+import { User as UserType } from '@/types';
 import {
   User,
   Mail,
@@ -22,6 +24,8 @@ import {
   MapPin,
   Clock,
   DollarSign,
+  ShieldCheck,
+  Building,
 } from 'lucide-react';
 import { calculateAge } from '@/lib/age';
 import { formatLKR } from '@/lib/utils';
@@ -29,30 +33,49 @@ import { formatLKR } from '@/lib/utils';
 function TeacherProfileContent() {
   const { user } = useAuth();
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
+  const [freshUser, setFreshUser] = useState<UserType | null>(null);
 
-  const teacherProfile = user?.profile as {
+  useEffect(() => {
+    async function loadFreshProfile() {
+      try {
+        const res = await authApi.getMe();
+        if (res.data) {
+          setFreshUser(res.data as unknown as UserType);
+        }
+      } catch {
+        // Fallback to auth context
+      }
+    }
+    loadFreshProfile();
+  }, []);
+
+  const activeUser = freshUser || user;
+
+  const teacherProfile = activeUser?.profile as {
     teacherIdNumber?: string;
     specialization?: string[];
     bio?: string;
     hourlyRateLKR?: number;
   } | undefined;
 
-  const firstName = user?.firstName || '';
-  const lastName = user?.lastName || '';
-  const email = user?.email || '—';
-  const phoneNumber = user?.phoneNumber || '—';
-  const gender = user?.gender || '—';
-  const address = user?.address || '—';
-  const birthday = user?.birthday;
-  const userCode = user?.userCode || teacherProfile?.teacherIdNumber || '—';
+  const firstName = activeUser?.firstName || '';
+  const lastName = activeUser?.lastName || '';
+  const email = activeUser?.email || '—';
+  const phoneNumber = activeUser?.phoneNumber || '—';
+  const gender = activeUser?.gender || '—';
+  const address = activeUser?.address || '—';
+  const birthday = activeUser?.birthday;
+  const userCode = activeUser?.userCode || teacherProfile?.teacherIdNumber || '—';
   const specializations = Array.isArray(teacherProfile?.specialization)
     ? teacherProfile.specialization
     : [];
   const bio = teacherProfile?.bio || 'No academic bio recorded in institute database.';
   const hourlyRate = teacherProfile?.hourlyRateLKR;
-  const status = user?.status || 'ACTIVE';
-  const createdAt = user?.createdAt;
-  const lastLoginAt = user?.lastLoginAt;
+  const status = activeUser?.status || 'ACTIVE';
+  const createdAt = activeUser?.createdAt;
+  const updatedAt = activeUser?.updatedAt;
+  const lastLoginAt = activeUser?.lastLoginAt;
+  const databaseId = activeUser?.id || (activeUser as any)?._id || '—';
 
   return (
     <DashboardLayout
@@ -219,6 +242,16 @@ function TeacherProfileContent() {
                   <p className="mt-1 text-sm font-semibold text-emerald-800 font-mono">{userCode}</p>
                 </div>
 
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Assigned System Role</span>
+                  <p className="mt-1 text-sm font-bold text-blue-900 font-mono">{activeUser?.role || 'TEACHER'}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Account Status</span>
+                  <p className="mt-1 text-sm font-bold text-emerald-700">{status}</p>
+                </div>
+
                 <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
                   <span className="text-[10px] font-bold text-emerald-900 uppercase tracking-wider block">Instructional Rate</span>
                   <p className="mt-1 text-sm font-bold text-emerald-950 font-mono">
@@ -227,16 +260,30 @@ function TeacherProfileContent() {
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Database Unique ID</span>
+                  <p className="mt-1 text-xs font-mono font-bold text-slate-600 truncate" title={databaseId}>
+                    {databaseId}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Account Created At</span>
                   <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
-                    {createdAt ? new Date(createdAt).toLocaleDateString('en-GB') : '—'}
+                    {createdAt ? new Date(createdAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' }) : '—'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Profile Last Updated</span>
+                  <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
+                    {updatedAt ? new Date(updatedAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' }) : '—'}
                   </p>
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Last Login Session</span>
                   <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
-                    {lastLoginAt ? new Date(lastLoginAt).toLocaleString('en-GB') : 'Current Session'}
+                    {lastLoginAt ? new Date(lastLoginAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' }) : 'Current Session'}
                   </p>
                 </div>
               </div>

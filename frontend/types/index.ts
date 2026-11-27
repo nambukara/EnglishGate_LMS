@@ -94,6 +94,8 @@ export interface Course {
   deliveryMode: DeliveryMode;
   feeLKR: number;
   thumbnailUrl?: string;
+  classDate?: string;
+  classTime?: string;
   status: CourseStatus;
   isActive: boolean;
   teacherId?: string;

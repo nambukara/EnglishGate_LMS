@@ -15,6 +15,8 @@ export interface ICourseDocument extends Document {
   durationWeeks?: number;
   level?: CourseLevel;
   deliveryMode: DeliveryMode;
+  classDate?: string;
+  classTime?: string;
   feeLKR: number;
   status: CourseStatus;
   isActive: boolean;
@@ -88,6 +90,16 @@ const courseSchema = new Schema<ICourseDocument>(
       enum: ['PHYSICAL', 'ONLINE', 'HYBRID', 'physical', 'online', 'hybrid'],
       default: 'PHYSICAL',
       uppercase: true,
+    },
+    classDate: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    classTime: {
+      type: String,
+      trim: true,
+      default: '',
     },
     feeLKR: {
       type: Number,

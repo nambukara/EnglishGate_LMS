@@ -729,7 +729,7 @@ export default function StudentPaymentsPage() {
                       {user ? `${user.firstName} ${user.lastName}` : 'Student'}
                     </p>
                     <p className="font-mono text-[11px] text-[#0c2340] font-semibold mt-0.5">
-                      {user?.userCode || 'STU-0000'}
+                      {user?.userCode || '—'}
                     </p>
                     <p className="text-[11px] text-slate-500 mt-0.5">
                       {user?.email}

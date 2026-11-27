@@ -15,6 +15,8 @@ import {
   Lock,
   User,
   Sparkles,
+  Calendar,
+  Clock,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -184,6 +186,22 @@ export default function PublicCourseDetailsPage() {
                       ) : (
                         <span className="text-slate-500 font-normal">To be assigned</span>
                       )}
+                    </span>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-slate-50 space-y-1">
+                    <span className="text-slate-400 block font-medium">Class Days (Schedule)</span>
+                    <span className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                      <Calendar className="h-4 w-4 text-blue-900" />
+                      <span>{course.classDate || 'Schedule announced upon batch start'}</span>
+                    </span>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-slate-50 space-y-1">
+                    <span className="text-slate-400 block font-medium">Class Time (Session)</span>
+                    <span className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                      <Clock className="h-4 w-4 text-blue-900" />
+                      <span>{course.classTime || 'Standard Institute Hours'}</span>
                     </span>
                   </div>
                 </div>

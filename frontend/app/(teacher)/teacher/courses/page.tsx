@@ -11,7 +11,7 @@ import { ProtectedRoute } from '@/components/common/protected-route';
 import { coursesApi } from '@/services/courses';
 import { Course } from '@/types';
 import { formatLKR } from '@/lib/currency';
-import { BookOpen, Calendar, Video, Building, ShieldCheck, CheckCircle, ClipboardCheck } from 'lucide-react';
+import { BookOpen, Calendar, Clock, Video, Building, ShieldCheck, CheckCircle, ClipboardCheck } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
 
@@ -119,6 +119,18 @@ export default function TeacherCoursesPage() {
                         {course.deliveryMode === 'ONLINE' ? <Video className="h-3 w-3" /> : <Building className="h-3 w-3" />}
                         {course.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical Classroom'}
                       </span>
+                      {course.classDate && (
+                        <span className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-900 border border-blue-100">
+                          <Calendar className="h-3 w-3 text-blue-800" />
+                          <span>{course.classDate}</span>
+                        </span>
+                      )}
+                      {course.classTime && (
+                        <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 border border-slate-200">
+                          <Clock className="h-3 w-3 text-slate-600" />
+                          <span>{course.classTime}</span>
+                        </span>
+                      )}
                     </div>
 
                     <div className="space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
@@ -228,6 +240,18 @@ export default function TeacherCoursesPage() {
                         {selectedCourse.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical Classroom'}
                       </span>
                     </div>
+                    {selectedCourse.classDate && (
+                      <div className="mt-2">
+                        <span className="text-slate-500 block text-[11px]">Class Days</span>
+                        <span className="font-semibold text-blue-900">{selectedCourse.classDate}</span>
+                      </div>
+                    )}
+                    {selectedCourse.classTime && (
+                      <div className="mt-2">
+                        <span className="text-slate-500 block text-[11px]">Class Time</span>
+                        <span className="font-semibold text-blue-900">{selectedCourse.classTime}</span>
+                      </div>
+                    )}
                   </div>
 
                   <p className="text-[11px] text-slate-400 italic">

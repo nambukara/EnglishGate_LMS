@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +9,8 @@ import { ProtectedRoute } from '@/components/common/protected-route';
 import { ChangePasswordCard } from '@/components/common/change-password-card';
 import { UpdateProfilePictureModal } from '@/components/common/update-profile-picture-modal';
 import { useAuth } from '@/hooks/use-auth';
+import { authApi } from '@/services/auth';
+import { User as UserType } from '@/types';
 import {
   Mail,
   Phone,
@@ -22,40 +24,64 @@ import {
   Clock,
   BookOpen,
   Users,
+  Building,
 } from 'lucide-react';
 import { calculateAge, isUnder18 } from '@/lib/age';
 
 function StudentProfileContent() {
   const { user } = useAuth();
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
+  const [freshUser, setFreshUser] = useState<UserType | null>(null);
 
-  const studentProfile = user?.profile as {
+  useEffect(() => {
+    async function loadFreshProfile() {
+      try {
+        const res = await authApi.getMe();
+        if (res.data) {
+          setFreshUser(res.data as unknown as UserType);
+        }
+      } catch {
+        // Fallback to auth context
+      }
+    }
+    loadFreshProfile();
+  }, []);
+
+  const activeUser = freshUser || user;
+
+  const studentProfile = activeUser?.profile as {
     isidNumber?: string;
     studentIdNumber?: string;
     learningMode?: string;
     registrationType?: string;
+    gradeLevel?: string;
+    centerLocation?: string;
     parentName?: string;
     parentPhone?: string;
     guardianName?: string;
     guardianPhone?: string;
   } | undefined;
 
-  const firstName = user?.firstName || '';
-  const lastName = user?.lastName || '';
-  const email = user?.email || '—';
-  const phoneNumber = user?.phoneNumber || '—';
-  const gender = user?.gender || '—';
-  const address = user?.address || '—';
-  const birthday = user?.birthday;
-  const isidNumber = studentProfile?.isidNumber || 'Not Assigned';
-  const userCode = user?.userCode || studentProfile?.studentIdNumber || '—';
-  const learningMode = studentProfile?.learningMode || 'hybrid';
-  const registrationType = studentProfile?.registrationType || 'PHYSICAL';
+  const firstName = activeUser?.firstName || '';
+  const lastName = activeUser?.lastName || '';
+  const email = activeUser?.email || '—';
+  const phoneNumber = activeUser?.phoneNumber || '—';
+  const gender = activeUser?.gender || '—';
+  const address = activeUser?.address || '—';
+  const birthday = activeUser?.birthday;
+  const isidNumber = studentProfile?.isidNumber || '—';
+  const userCode = activeUser?.userCode || studentProfile?.studentIdNumber || '—';
+  const learningMode = studentProfile?.learningMode || '—';
+  const registrationType = studentProfile?.registrationType || '—';
+  const gradeLevel = studentProfile?.gradeLevel || '—';
+  const centerLocation = studentProfile?.centerLocation || '—';
   const parentName = studentProfile?.parentName || studentProfile?.guardianName || '—';
   const parentPhone = studentProfile?.parentPhone || studentProfile?.guardianPhone || '—';
-  const createdAt = user?.createdAt;
-  const lastLoginAt = user?.lastLoginAt;
-  const status = user?.status || 'ACTIVE';
+  const createdAt = activeUser?.createdAt;
+  const updatedAt = activeUser?.updatedAt;
+  const lastLoginAt = activeUser?.lastLoginAt;
+  const status = activeUser?.status || 'ACTIVE';
+  const databaseId = activeUser?.id || (activeUser as any)?._id || '—';
 
   return (
     <DashboardLayout
@@ -244,6 +270,16 @@ function StudentProfileContent() {
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Grade Level</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">{gradeLevel}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Assigned Center</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">{centerLocation}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Parent / Guardian Name</span>
                   <p className="mt-1 text-sm font-semibold text-slate-900">{parentName}</p>
                 </div>
@@ -254,16 +290,35 @@ function StudentProfileContent() {
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Account Created At</span>
-                  <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
-                    {createdAt ? new Date(createdAt).toLocaleDateString('en-GB') : '—'}
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Database Unique ID</span>
+                  <p className="mt-1 text-xs font-mono font-bold text-slate-600 truncate" title={databaseId}>
+                    {databaseId}
                   </p>
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Account Status</span>
+                  <p className="mt-1 text-sm font-bold text-emerald-700">{status}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Account Created At</span>
+                  <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
+                    {createdAt ? new Date(createdAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' }) : '—'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Profile Last Updated</span>
+                  <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
+                    {updatedAt ? new Date(updatedAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' }) : '—'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 sm:col-span-2">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Last Login Session</span>
                   <p className="mt-1 text-xs font-semibold text-slate-700 font-mono">
-                    {lastLoginAt ? new Date(lastLoginAt).toLocaleString('en-GB') : 'Current Session'}
+                    {lastLoginAt ? new Date(lastLoginAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' }) : 'Current Session'}
                   </p>
                 </div>
               </div>

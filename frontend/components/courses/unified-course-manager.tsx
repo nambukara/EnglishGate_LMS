@@ -272,6 +272,8 @@ export function UnifiedCourseManager({
         code: c.code,
         description: c.description,
         thumbnailUrl: c.thumbnailUrl,
+        classDate: c.classDate || '',
+        classTime: c.classTime || '',
         deliveryMode: c.deliveryMode,
         feeLKR: c.feeLKR,
         status: c.status,
@@ -1045,6 +1047,16 @@ export function UnifiedCourseManager({
                       >
                         {course.status}
                       </Badge>
+                      {(course.classDate || course.classTime) && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white/15 text-blue-100 border border-white/20">
+                          <Calendar className="h-3 w-3" />
+                          <span>
+                            {course.classDate ? course.classDate : ''}
+                            {course.classDate && course.classTime ? ' • ' : ''}
+                            {course.classTime ? course.classTime : ''}
+                          </span>
+                        </span>
+                      )}
                     </div>
                     <h2 className="text-xl font-bold tracking-tight text-white">{course.title}</h2>
                     <p className="text-xs text-blue-100/80 line-clamp-1 max-w-2xl">
@@ -1221,6 +1233,24 @@ export function UnifiedCourseManager({
                         </span>
                         <span className="text-xs font-semibold text-slate-800 mt-0.5 block">
                           {course.deliveryMode === 'ONLINE' ? 'Virtual Online' : 'Physical Classroom'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+                          Class Days (Schedule)
+                        </span>
+                        <span className="text-xs font-semibold text-blue-900 mt-0.5 flex items-center gap-1.5">
+                          <Calendar className="h-3.5 w-3.5 text-blue-800 shrink-0" />
+                          <span>{course.classDate || 'Not specified'}</span>
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+                          Class Time (Session)
+                        </span>
+                        <span className="text-xs font-semibold text-blue-900 mt-0.5 flex items-center gap-1.5">
+                          <Clock className="h-3.5 w-3.5 text-blue-800 shrink-0" />
+                          <span>{course.classTime || 'Not specified'}</span>
                         </span>
                       </div>
                       <div>
@@ -2495,6 +2525,96 @@ export function UnifiedCourseManager({
                         <option value="ACTIVE">ACTIVE</option>
                         <option value="ARCHIVED">ARCHIVED</option>
                       </Select>
+                    </div>
+                  </div>
+
+                  {/* Class Days & Session Time */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-blue-50/50 border border-blue-100">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5 text-blue-900" />
+                        <span>Class Days (Schedule)</span>
+                      </label>
+                      <Input
+                        type="text"
+                        placeholder="e.g. Monday, Friday or Saturday & Sunday"
+                        value={editForm.classDate || ''}
+                        onChange={(e) =>
+                          setEditForm((prev) => ({ ...prev, classDate: e.target.value }))
+                        }
+                        className="h-9 text-xs bg-white"
+                      />
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => {
+                              const fullName: Record<string, string> = {
+                                Mon: 'Monday',
+                                Tue: 'Tuesday',
+                                Wed: 'Wednesday',
+                                Thu: 'Thursday',
+                                Fri: 'Friday',
+                                Sat: 'Saturday',
+                                Sun: 'Sunday',
+                              };
+                              const name = fullName[d] || d;
+                              const cur = (editForm.classDate || '')
+                                .split(',')
+                                .map((s) => s.trim())
+                                .filter(Boolean);
+                              const next = cur.includes(name)
+                                ? cur.filter((x) => x !== name)
+                                : [...cur, name];
+                              setEditForm((prev) => ({ ...prev, classDate: next.join(', ') }));
+                            }}
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+                              (editForm.classDate || '').includes(d)
+                                ? 'bg-blue-900 text-white border-blue-900'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                            }`}
+                          >
+                            {d}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5 text-blue-900" />
+                        <span>Class Time</span>
+                      </label>
+                      <Input
+                        type="text"
+                        placeholder="e.g. 8.30 am, 1.30 pm"
+                        value={editForm.classTime || ''}
+                        onChange={(e) =>
+                          setEditForm((prev) => ({ ...prev, classTime: e.target.value }))
+                        }
+                        className="h-9 text-xs bg-white"
+                      />
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {['8.30 am', '1.30 pm', '8:30 AM - 11:30 AM', '1:30 PM - 4:30 PM'].map(
+                          (t) => (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() =>
+                                setEditForm((prev) => ({ ...prev, classTime: t }))
+                              }
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+                                editForm.classTime === t
+                                  ? 'bg-blue-900 text-white border-blue-900'
+                                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                              }`}
+                            >
+                              {t}
+                            </button>
+                          )
+                        )}
+                      </div>
                     </div>
                   </div>
 

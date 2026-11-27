@@ -12,7 +12,7 @@ import { ProtectedRoute } from '@/components/common/protected-route';
 import { coursesApi, CreateCoursePayload } from '@/services/courses';
 import { usersApi } from '@/services/users';
 import { CourseStatus, DeliveryMode, TeacherUser } from '@/types';
-import { ArrowLeft, BookOpen, CheckCircle, Save, Sparkles, UserCheck, Plus, Trash2, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle, Save, Sparkles, UserCheck, Plus, Trash2, CheckCircle2, Calendar, Clock } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { CourseThumbnailUploader } from '@/components/common/course-thumbnail-uploader';
 
@@ -25,6 +25,8 @@ export default function CreateCoursePage() {
     deliveryMode: 'PHYSICAL',
     feeLKR: 0,
     thumbnailUrl: '',
+    classDate: '',
+    classTime: '',
     status: 'DRAFT',
     teacherId: '',
   });
@@ -139,6 +141,8 @@ export default function CreateCoursePage() {
         deliveryMode: formData.deliveryMode,
         feeLKR: formData.feeLKR || 0,
         thumbnailUrl: formData.thumbnailUrl || undefined,
+        classDate: formData.classDate?.trim() || undefined,
+        classTime: formData.classTime?.trim() || undefined,
         status: formData.status || 'DRAFT',
         teacherId: formData.teacherId?.trim() || undefined,
         whatIsIncluded: cleanIncluded,
@@ -286,7 +290,113 @@ export default function CreateCoursePage() {
                   </div>
                 </div>
 
-                {/* 4. Initial Status & Assign Teacher */}
+                {/* 4. Class Days & Session Time */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-blue-50/50 border border-blue-100">
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <Calendar className="h-4 w-4 text-blue-900" />
+                      <span>Class Days (Weekly Schedule)</span>
+                    </label>
+                    <Input
+                      type="text"
+                      name="classDate"
+                      placeholder="e.g. Monday, Friday or Saturday & Sunday"
+                      value={formData.classDate || ''}
+                      onChange={handleChange}
+                      className="text-xs h-10 bg-white"
+                    />
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <span className="text-[10px] text-slate-500 font-medium mr-1">Quick Select:</span>
+                      {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => {
+                        const isSelected = (formData.classDate || '')
+                          .toLowerCase()
+                          .includes(day.toLowerCase());
+                        return (
+                          <button
+                            type="button"
+                            key={day}
+                            onClick={() => {
+                              const current = (formData.classDate || '')
+                                .split(',')
+                                .map((s) => s.trim())
+                                .filter(Boolean);
+                              let next: string[];
+                              if (current.some((c) => c.toLowerCase() === day.toLowerCase())) {
+                                next = current.filter((c) => c.toLowerCase() !== day.toLowerCase());
+                              } else {
+                                next = [...current, day];
+                              }
+                              setFormData((prev) => ({ ...prev, classDate: next.join(', ') }));
+                            }}
+                            className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors ${
+                              isSelected
+                                ? 'bg-blue-900 text-white border-blue-900 shadow-xs'
+                                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            {day.slice(0, 3)}
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({ ...prev, classDate: 'Saturday & Sunday' }))
+                        }
+                        className="px-2 py-0.5 rounded text-[11px] font-medium bg-white text-blue-900 border border-blue-200 hover:bg-blue-50"
+                      >
+                        Weekends
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({ ...prev, classDate: 'Monday to Friday' }))
+                        }
+                        className="px-2 py-0.5 rounded text-[11px] font-medium bg-white text-blue-900 border border-blue-200 hover:bg-blue-50"
+                      >
+                        Weekdays
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <Clock className="h-4 w-4 text-blue-900" />
+                      <span>Class Time (Session Hours)</span>
+                    </label>
+                    <Input
+                      type="text"
+                      name="classTime"
+                      placeholder="e.g. 8.30 am, 1.30 pm or 8:30 AM - 11:30 AM"
+                      value={formData.classTime || ''}
+                      onChange={handleChange}
+                      className="text-xs h-10 bg-white"
+                    />
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <span className="text-[10px] text-slate-500 font-medium mr-1">Presets:</span>
+                      {['8.30 am', '1.30 pm', '8:30 AM - 11:30 AM', '1:30 PM - 4:30 PM', '5.30 pm - 7.30 pm'].map(
+                        (timeOption) => (
+                          <button
+                            type="button"
+                            key={timeOption}
+                            onClick={() => {
+                              setFormData((prev) => ({ ...prev, classTime: timeOption }));
+                            }}
+                            className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors ${
+                              formData.classTime === timeOption
+                                ? 'bg-blue-900 text-white border-blue-900 shadow-xs'
+                                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            {timeOption}
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 5. Initial Status & Assign Teacher */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-slate-700">

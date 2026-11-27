@@ -68,6 +68,9 @@ export interface CreateCoursePayload {
   deliveryMode: DeliveryMode;
   feeLKR: number;
   thumbnailUrl?: string;
+  classDate?: string;
+  classTime?: string;
+  time?: string;
   status?: CourseStatus;
   teacherId?: string;
   category?: string;

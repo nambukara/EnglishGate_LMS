@@ -27,6 +27,7 @@ import {
   RefreshCw,
   Users,
   CheckCircle,
+  Calendar,
   Clock,
   Archive,
   ChevronLeft,
@@ -375,6 +376,22 @@ export default function AdminCoursesPage() {
                               <p className="line-clamp-1 text-[11px] text-slate-500 mt-0.5">
                                 {course.description}
                               </p>
+                              {(course.classDate || course.classTime) && (
+                                <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px]">
+                                  {course.classDate && (
+                                    <span className="inline-flex items-center gap-1 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 text-blue-900 font-medium">
+                                      <Calendar className="h-3 w-3 text-blue-800" />
+                                      <span>{course.classDate}</span>
+                                    </span>
+                                  )}
+                                  {course.classTime && (
+                                    <span className="inline-flex items-center gap-1 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-slate-700 font-medium">
+                                      <Clock className="h-3 w-3 text-slate-600" />
+                                      <span>{course.classTime}</span>
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </TableCell>
                           <TableCell>

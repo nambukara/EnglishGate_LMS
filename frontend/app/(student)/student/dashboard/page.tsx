@@ -281,8 +281,27 @@ function StudentDashboardContent() {
                 <CardContent className="space-y-4 pt-0">
                   <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-xs flex items-center justify-between">
                     <span className="text-slate-500 font-medium">Duration:</span>
-                    <span className="font-bold text-slate-900">{c.duration}</span>
+                    <span className="font-bold text-slate-900">
+                      {c.duration || (c.durationWeeks ? `${c.durationWeeks} Weeks` : 'Standard Curriculum')}
+                    </span>
                   </div>
+
+                  {(c.classDate || c.classTime) && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+                      {c.classDate && (
+                        <span className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-blue-900 border border-blue-100">
+                          <Calendar className="h-3 w-3 text-blue-800" />
+                          <span>{c.classDate}</span>
+                        </span>
+                      )}
+                      {c.classTime && (
+                        <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-slate-700 border border-slate-200">
+                          <Clock className="h-3 w-3 text-slate-600" />
+                          <span>{c.classTime}</span>
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   <div className="pt-1">
                     <Link href={`/student/courses/${c.id}`} className="w-full">

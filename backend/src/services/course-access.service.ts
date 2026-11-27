@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { AuthenticatedUser } from '../types';
-import { CourseAssignmentModel } from '../modules/courses/courses.model';
+import { CourseAssignmentModel, CourseModel } from '../modules/courses/courses.model';
 import { EnrollmentModel } from '../modules/enrollments/enrollments.model';
 import { StudentModel } from '../modules/students/students.model';
 import { SubscriptionModel } from '../modules/subscriptions/subscriptions.model';
@@ -41,6 +41,17 @@ export class CourseAccessService {
       }).exec();
 
       if (!activeAssignment) {
+        // Also check direct course.teacherId assignment in CourseModel
+        if (CourseModel.db?.readyState === 1) {
+          const directCourse = await CourseModel.findOne({
+            _id: courseObjectId,
+            teacherId: userObjectId,
+          }).exec();
+          if (directCourse) {
+            return { allowed: true, isStaff: true };
+          }
+        }
+
         return {
           allowed: false,
           isStaff: true,
@@ -148,12 +159,20 @@ export class CourseAccessService {
     const userObjectId = new mongoose.Types.ObjectId(user.id);
 
     if (user.role === 'TEACHER') {
-      if (CourseAssignmentModel.db.readyState !== 1) return 'ALL';
+      if (CourseAssignmentModel.db.readyState !== 1 && CourseModel.db?.readyState !== 1) return 'ALL';
       const assignments = await CourseAssignmentModel.find({
         teacherId: userObjectId,
         status: 'ACTIVE',
       }).select('courseId').exec();
-      return assignments.map((a) => a.courseId.toString());
+
+      const directCourses = CourseModel.db?.readyState === 1
+        ? await CourseModel.find({ teacherId: userObjectId }).select('_id').exec()
+        : [];
+
+      const ids = new Set<string>();
+      assignments.forEach((a) => ids.add(a.courseId.toString()));
+      directCourses.forEach((c) => ids.add(c._id.toString()));
+      return Array.from(ids);
     }
 
     if (user.role === 'STUDENT') {

@@ -21,6 +21,7 @@ import {
   User,
   ShieldCheck,
   Calendar,
+  Clock,
   Sparkles,
   CheckCircle2,
   Compass,
@@ -254,6 +255,22 @@ export default function StudentCoursesPage() {
                               ? 'Online Virtual'
                               : 'Hybrid'}
                           </span>
+                          {(course.classDate || course.classTime) && (
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+                              {course.classDate && (
+                                <span className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-blue-900 border border-blue-100">
+                                  <Calendar className="h-3 w-3 text-blue-800" />
+                                  <span>{course.classDate}</span>
+                                </span>
+                              )}
+                              {course.classTime && (
+                                <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-slate-700 border border-slate-200">
+                                  <Clock className="h-3 w-3 text-slate-600" />
+                                  <span>{course.classTime}</span>
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
 
                         <div className="space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
@@ -383,6 +400,22 @@ export default function StudentCoursesPage() {
                                 : 'Assigned Faculty'}
                             </span>
                           </div>
+                          {(course.classDate || course.classTime) && (
+                            <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] font-medium">
+                              {course.classDate && (
+                                <span className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-blue-900 border border-blue-100">
+                                  <Calendar className="h-3 w-3 text-blue-800" />
+                                  <span>{course.classDate}</span>
+                                </span>
+                              )}
+                              {course.classTime && (
+                                <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-slate-700 border border-slate-200">
+                                  <Clock className="h-3 w-3 text-slate-600" />
+                                  <span>{course.classTime}</span>
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
 
                         <Button

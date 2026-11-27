@@ -75,7 +75,7 @@ export default function StudentAttendancePage() {
       >
         <div className="space-y-6">
           {/* Summary KPI Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1 shadow-xs">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 Total Sessions
@@ -89,15 +89,7 @@ export default function StudentAttendancePage() {
                 Present
               </span>
               <p className="text-2xl font-black text-emerald-900">{summary.presentCount}</p>
-              <span className="text-[10px] text-emerald-700 font-medium">Attended On Time</span>
-            </div>
-
-            <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-1 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
-                Late
-              </span>
-              <p className="text-2xl font-black text-amber-900">{summary.lateCount}</p>
-              <span className="text-[10px] text-amber-700 font-medium">Joined Delayed</span>
+              <span className="text-[10px] text-emerald-700 font-medium">Attended Sessions</span>
             </div>
 
             <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-4 space-y-1 shadow-xs">
@@ -105,10 +97,10 @@ export default function StudentAttendancePage() {
                 Absent
               </span>
               <p className="text-2xl font-black text-rose-900">{summary.absentCount}</p>
-              <span className="text-[10px] text-rose-700 font-medium">Missed Classes</span>
+              <span className="text-[10px] text-rose-700 font-medium">Missed Sessions</span>
             </div>
 
-            <div className="col-span-2 sm:col-span-1 rounded-xl border border-blue-200 bg-blue-50/50 p-4 space-y-1 shadow-xs">
+            <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 space-y-1 shadow-xs">
               <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
                 Attendance Rate
               </span>

@@ -26,7 +26,7 @@ import { Input } from '@/components/ui/input';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { zoomService } from '@/services/zoom';
-import { coursesService } from '@/services/courses';
+import { coursesService, coursesApi } from '@/services/courses';
 import { ZoomMeeting, ZoomRecording, Course } from '@/types';
 
 export default function TeacherClassesPage() {
@@ -51,7 +51,7 @@ export default function TeacherClassesPage() {
   const [startDate, setStartDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [durationMinutes, setDurationMinutes] = useState('60');
-  const [passcode, setPasscode] = useState('EG2026');
+  const [passcode, setPasscode] = useState(() => Math.floor(100000 + Math.random() * 900000).toString());
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Load Data
@@ -65,12 +65,24 @@ export default function TeacherClassesPage() {
         coursesService.getCourses({ myCourses: true }),
       ]);
 
+      let assignedCourses = coursesRes.data || [];
+      if (assignedCourses.length === 0) {
+        try {
+          const myRes = await coursesApi.getMyAssignedCourses();
+          if (myRes.data && myRes.data.length > 0) {
+            assignedCourses = myRes.data;
+          }
+        } catch {
+          // Keep empty if none assigned
+        }
+      }
+
       setMeetings(meetingsData || []);
       setRecordings(recordingsData || []);
-      setCourses(coursesRes.data || []);
+      setCourses(assignedCourses);
 
-      if (coursesRes.data && coursesRes.data.length > 0 && !selectedCourseId) {
-        setSelectedCourseId(coursesRes.data[0].id);
+      if (assignedCourses.length > 0 && !selectedCourseId) {
+        setSelectedCourseId(assignedCourses[0].id);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to load online classes.';
@@ -717,16 +729,25 @@ export default function TeacherClassesPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Meeting Passcode
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Meeting Passcode
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setPasscode(Math.floor(100000 + Math.random() * 900000).toString())}
+                      className="text-[10px] text-blue-900 hover:underline font-medium"
+                    >
+                      Generate New
+                    </button>
+                  </div>
                   <Input
                     type="text"
                     maxLength={10}
                     value={passcode}
                     onChange={(e) => setPasscode(e.target.value)}
                     className="text-xs h-9 font-mono"
-                    placeholder="EG2026"
+                    placeholder="e.g. 748192"
                   />
                 </div>
               </div>

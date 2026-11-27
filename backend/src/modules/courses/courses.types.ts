@@ -11,6 +11,9 @@ export interface ICourse {
   deliveryMode: DeliveryMode;
   feeLKR: number;
   thumbnailUrl?: string;
+  classDate?: string;
+  classTime?: string;
+  time?: string;
   status: CourseStatus;
   isActive: boolean;
   teacherId?: string;
@@ -40,6 +43,9 @@ export interface CreateCourseDto {
   deliveryMode?: DeliveryMode;
   feeLKR?: number;
   thumbnailUrl?: string;
+  classDate?: string;
+  classTime?: string;
+  time?: string;
   status?: CourseStatus;
   teacherId?: string;
   category?: string;
@@ -56,6 +62,9 @@ export interface UpdateCourseDto {
   deliveryMode?: DeliveryMode;
   feeLKR?: number;
   thumbnailUrl?: string;
+  classDate?: string;
+  classTime?: string;
+  time?: string;
   status?: CourseStatus;
   teacherId?: string;
   category?: string;

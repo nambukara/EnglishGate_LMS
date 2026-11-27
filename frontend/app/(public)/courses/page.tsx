@@ -16,6 +16,7 @@ import {
   Sparkles,
   ShieldCheck,
   Calendar,
+  Clock,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -303,6 +304,24 @@ export default function PublicCoursesDirectoryPage() {
                       <CardDescription className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
                         {c.description}
                       </CardDescription>
+
+                      {/* Class Schedule & Timing */}
+                      {(c.classDate || c.classTime) && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 text-[11px]">
+                          {c.classDate && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-900 font-semibold border border-blue-200/60">
+                              <Calendar className="h-3 w-3 text-blue-800 shrink-0" />
+                              <span>{c.classDate}</span>
+                            </span>
+                          )}
+                          {c.classTime && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium border border-slate-200">
+                              <Clock className="h-3 w-3 text-slate-600 shrink-0" />
+                              <span>{c.classTime}</span>
+                            </span>
+                          )}
+                        </div>
+                      )}
 
                       {/* Instructor block if assigned */}
                       {c.assignedTeacher && (
