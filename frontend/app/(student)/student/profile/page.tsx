@@ -1,34 +1,22 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { ChangePasswordCard } from '@/components/common/change-password-card';
 import { UpdateProfilePictureModal } from '@/components/common/update-profile-picture-modal';
 import { useAuth } from '@/hooks/use-auth';
 import { authApi } from '@/services/auth';
-import { enrollmentsApi } from '@/services/enrollments';
-import { User as UserType, MyEnrolledCourseItem } from '@/types';
+import { User as UserType } from '@/types';
 import {
   Mail,
   Phone,
   User,
   Users,
-  GraduationCap,
   Camera,
   Calendar,
   MapPin,
-  Clock,
-  BookOpen,
-  Building,
-  Video,
   ShieldCheck,
-  ArrowRight,
-  Sparkles,
-  CheckCircle2,
 } from 'lucide-react';
 import { calculateAge } from '@/lib/age';
 
@@ -36,23 +24,15 @@ function StudentProfileContent() {
   const { user } = useAuth();
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
   const [freshUser, setFreshUser] = useState<UserType | null>(null);
-  const [enrolledCourses, setEnrolledCourses] = useState<MyEnrolledCourseItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadData() {
       setLoading(true);
       try {
-        const [meRes, enrollRes] = await Promise.allSettled([
-          authApi.getMe(),
-          enrollmentsApi.getMyEnrolledCourses(),
-        ]);
-
-        if (meRes.status === 'fulfilled' && meRes.value?.data) {
-          setFreshUser(meRes.value.data as unknown as UserType);
-        }
-        if (enrollRes.status === 'fulfilled' && enrollRes.value?.data) {
-          setEnrolledCourses(enrollRes.value.data);
+        const meRes = await authApi.getMe();
+        if (meRes?.data) {
+          setFreshUser(meRes.data as unknown as UserType);
         }
       } catch {
         // Fallback to auth context
@@ -326,13 +306,6 @@ function StudentProfileContent() {
                 Academic & Account
               </span>
 
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 font-medium">Enrolled Courses</span>
-                <span className="font-bold text-slate-900 font-mono">
-                  {loading ? '...' : enrolledCourses.length}
-                </span>
-              </div>
-
               {createdAt && (
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500 font-medium">Member Since</span>
@@ -362,74 +335,57 @@ function StudentProfileContent() {
           </div>
         </div>
 
-        {/* Right Column: Database Records & Security */}
+        {/* Right Column: Account Security & Password Management */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Card: Active Enrolled Courses from Database */}
+          {/* Card: Verified Account & Credentials Status */}
           <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xs">
             <div className="pb-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
-                  <BookOpen className="h-5 w-5" />
+                  <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900">Enrolled Courses</h3>
+                  <h3 className="text-base font-extrabold text-slate-900">Account Security & Verification</h3>
                   <p className="text-xs text-slate-500">
-                    Courses currently attached to your account in the database.
+                    Your institutional authentication status and account access protection.
                   </p>
                 </div>
               </div>
-
-              <Link href="/student/dashboard">
-                <button className="text-xs font-bold text-[#2563eb] hover:text-[#1d4ed8] flex items-center gap-1 transition-colors cursor-pointer">
-                  <span>View All</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </Link>
+              <span className="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Protected</span>
+              </span>
             </div>
 
-            <div className="pt-4">
-              {loading ? (
-                <p className="text-xs text-slate-400 py-4 text-center">Loading enrolled courses...</p>
-              ) : enrolledCourses.length === 0 ? (
-                <div className="text-center py-6 space-y-2">
-                  <BookOpen className="h-8 w-8 text-blue-200 mx-auto" />
-                  <p className="text-xs font-bold text-slate-700">No active course enrollments</p>
-                  <Link href="/student/dashboard">
-                    <button className="text-xs font-bold text-[#2563eb] hover:underline cursor-pointer">
-                      Explore available courses
-                    </button>
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {enrolledCourses.map((item, idx) => (
-                    <div
-                      key={item.enrollment.id || item.course.id || idx}
-                      className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70 hover:border-blue-200 hover:bg-blue-50/30 transition-all"
-                    >
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-[10px] font-bold text-[#2563eb] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200/70">
-                            {item.course.code}
-                          </span>
-                          <span className="text-xs font-bold text-slate-900">
-                            {item.course.title}
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-slate-500 block">
-                          Delivery: {item.course.deliveryMode} &bull; Mode: {item.enrollment.learningMode}
-                        </span>
-                      </div>
+            <div className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-1">
+                <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider block">Access Role</span>
+                <p className="font-bold text-slate-900 flex items-center gap-1.5">
+                  <User className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Enrolled Student Member</span>
+                </p>
+              </div>
 
-                      <Link href={`/student/courses/${item.course.id}`}>
-                        <button className="h-7 px-3 text-[11px] font-bold text-[#2563eb] border border-slate-200 bg-white rounded-full hover:bg-blue-50 hover:border-blue-200 transition-all cursor-pointer">
-                          Enter Classroom
-                        </button>
-                      </Link>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-1">
+                <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider block">Student Code</span>
+                <p className="font-mono font-bold text-[#2563eb]">
+                  {userCode || isidNumber || 'EG-STUDENT'}
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-1">
+                <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider block">Registered Email</span>
+                <p className="font-medium text-slate-800 truncate" title={email}>
+                  {email || 'student@englishgate.lk'}
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-1">
+                <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider block">Institute Center</span>
+                <p className="font-semibold text-slate-900">
+                  {centerLocation || 'EnglishGate Institute Sri Lanka'}
+                </p>
+              </div>
             </div>
           </div>
 

@@ -14,6 +14,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   X,
+  LogOut,
+  MessageSquare,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { UserRole } from '@/types';
@@ -45,8 +47,16 @@ export function Sidebar({
   onToggleCollapse,
 }: SidebarProps) {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [enrolledCount, setEnrolledCount] = useState<number | null>(null);
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch {
+      window.location.href = '/login';
+    }
+  };
 
   // Fetch enrolled courses count dynamically for students
   useEffect(() => {
@@ -104,6 +114,7 @@ export function Sidebar({
         dotColor: 'bg-rose-500',
       },
       { label: 'Team', href: '/admin/users', icon: Users, dotColor: 'bg-blue-600' },
+      { label: 'SMS Broadcast', href: '/admin/sms', icon: MessageSquare, dotColor: 'bg-emerald-500' },
       { label: 'Settings', href: '/admin/profile', icon: Settings },
     ],
     TEACHER: [
@@ -349,15 +360,31 @@ export function Sidebar({
           })}
         </div>
 
-        {/* Subtle Collapse / Expand Control at Bottom */}
-        {onToggleCollapse && (
-          <div className={cn('p-3 shrink-0', isCollapsed ? 'px-2' : 'px-3.5')}>
+        {/* Bottom Section: Logout Button & Collapse Control */}
+        <div className={cn('shrink-0 border-t border-slate-100 py-2.5 space-y-1', isCollapsed ? 'px-2' : 'px-3')}>
+          {/* Logout / Sign Out Button */}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className={cn(
+              'group flex items-center text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50/80 rounded-xl transition-all cursor-pointer',
+              isCollapsed ? 'w-11 h-11 mx-auto justify-center' : 'w-full gap-3 px-3 py-2.5'
+            )}
+            title="Sign Out"
+            aria-label="Sign Out"
+          >
+            <LogOut className="h-4.5 w-4.5 text-rose-500 group-hover:text-rose-600 shrink-0 transition-transform group-hover:-translate-x-0.5" />
+            {!isCollapsed && <span>Sign Out</span>}
+          </button>
+
+          {/* Subtle Collapse / Expand Control */}
+          {onToggleCollapse && (
             <button
               type="button"
               onClick={onToggleCollapse}
               className={cn(
                 'hidden lg:flex items-center text-xs font-medium text-slate-400 hover:text-slate-800 hover:bg-slate-100/70 rounded-xl transition-all cursor-pointer',
-                isCollapsed ? 'w-11 h-11 mx-auto justify-center' : 'w-full gap-3 px-3.5 py-2'
+                isCollapsed ? 'w-11 h-11 mx-auto justify-center' : 'w-full gap-3 px-3 py-2'
               )}
               title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
@@ -371,8 +398,8 @@ export function Sidebar({
                 </>
               )}
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </aside>
     </>
   );

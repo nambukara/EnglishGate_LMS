@@ -51,7 +51,9 @@ import {
   Mail,
   Phone,
   ShieldCheck,
+  MessageSquare,
 } from 'lucide-react';
+import { CourseSmsBroadcastModal } from './course-sms-broadcast-modal';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
 
@@ -89,6 +91,7 @@ export function CourseContentManager({
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isSmsModalOpen, setIsSmsModalOpen] = useState(false);
 
   // Modals state: Module
   const [isModuleModalOpen, setIsModuleModalOpen] = useState(false);
@@ -1271,15 +1274,25 @@ export function CourseContentManager({
                         </CardDescription>
                       </div>
                     </div>
-                    <div className="relative">
-                      <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-                      <Input
-                        type="text"
-                        placeholder="Search roster by student name, code, or email..."
-                        value={studentRosterSearch}
-                        onChange={(e) => setStudentRosterSearch(e.target.value)}
-                        className="h-8 pl-8 text-xs w-64 sm:w-80"
-                      />
+                    <div className="flex items-center gap-2">
+                      <div className="relative">
+                        <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                        <Input
+                          type="text"
+                          placeholder="Search roster by student name, code, or email..."
+                          value={studentRosterSearch}
+                          onChange={(e) => setStudentRosterSearch(e.target.value)}
+                          className="h-8 pl-8 text-xs w-64 sm:w-72"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsSmsModalOpen(true)}
+                        className="h-8 px-3.5 rounded-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-blue-500/20 hover:scale-[1.01] active:scale-95 transition-all shrink-0 cursor-pointer"
+                      >
+                        <MessageSquare className="h-3.5 w-3.5" />
+                        <span>Broadcast SMS</span>
+                      </button>
                     </div>
                   </div>
                 </CardHeader>
@@ -1890,6 +1903,20 @@ export function CourseContentManager({
             </div>
           </div>
         )}
+
+        {/* Bulk SMS Broadcast to Enrolled Students Modal */}
+        <CourseSmsBroadcastModal
+          isOpen={isSmsModalOpen}
+          onClose={() => setIsSmsModalOpen(false)}
+          courseId={courseId}
+          courseTitle={course?.title || 'Course'}
+          courseCode={course?.code}
+          enrolledCount={enrolledStudents.filter((e) => e.status === 'active').length}
+          onSuccess={(sent) => {
+            setSuccessMessage(`Bulk SMS successfully delivered to ${sent} enrolled students.`);
+            setTimeout(() => setSuccessMessage(null), 5000);
+          }}
+        />
       </>
     );
 

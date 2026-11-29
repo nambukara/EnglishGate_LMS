@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,6 +37,7 @@ import {
   Sparkles,
   GraduationCap,
   Upload,
+  AlertCircle,
   Image as ImageIcon,
   BookOpen,
 } from 'lucide-react';
@@ -151,6 +152,23 @@ export default function StudentPaymentsPage() {
     setTimeout(() => setCopiedId(null), 2500);
   };
 
+  const existingPaymentForSelected = useMemo(() => {
+    if (!formCourseId || !formBillingMonth) return null;
+    const targetMonth = formBillingMonth.trim().toLowerCase();
+    return payments.find((p) => {
+      const pCourseId =
+        typeof p.courseId === 'object' && p.courseId
+          ? (p.courseId as any)._id || (p.courseId as any).id
+          : p.courseId;
+      const pMonth = (p.billingMonth || '').trim().toLowerCase();
+      return (
+        pCourseId === formCourseId &&
+        pMonth === targetMonth &&
+        (p.status === 'verified' || p.status === 'pending')
+      );
+    });
+  }, [payments, formCourseId, formBillingMonth]);
+
   const handleSubmitSlip = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -165,6 +183,19 @@ export default function StudentPaymentsPage() {
     }
     if (!formSlipUrl) {
       setFormError('Please upload or attach your bank deposit slip.');
+      return;
+    }
+
+    if (existingPaymentForSelected) {
+      if (existingPaymentForSelected.status === 'verified') {
+        setFormError(
+          `Tuition fee for this course for ${formBillingMonth} has already been paid and verified (Receipt #${existingPaymentForSelected.receiptNumber}). Each course can only be paid once per month.`
+        );
+      } else {
+        setFormError(
+          `A payment for this course for ${formBillingMonth} has already been submitted and is pending verification (Receipt #${existingPaymentForSelected.receiptNumber}). Each course can only be paid once per month.`
+        );
+      }
       return;
     }
 
@@ -550,6 +581,20 @@ export default function StudentPaymentsPage() {
                   </div>
                 </div>
 
+                {existingPaymentForSelected && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3 text-xs text-amber-900 flex items-start gap-2 shadow-2xs">
+                    <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                    <div className="leading-relaxed">
+                      <strong className="font-bold">Payment Already Recorded:</strong> You already have a{' '}
+                      <span className="font-semibold underline">
+                        {existingPaymentForSelected.status === 'verified' ? 'verified payment' : 'pending slip'}
+                      </span>{' '}
+                      for this course for {formBillingMonth} (Receipt #{existingPaymentForSelected.receiptNumber}).
+                      Each course can only be paid once per month.
+                    </div>
+                  </div>
+                )}
+
                 {/* Slip File Upload / URL */}
                 <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
@@ -625,8 +670,8 @@ export default function StudentPaymentsPage() {
                   </button>
                   <button
                     type="submit"
-                    disabled={formLoading}
-                    className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full px-5 h-9.5 shadow-md shadow-blue-500/20 hover:scale-105 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                    disabled={formLoading || Boolean(existingPaymentForSelected)}
+                    className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full px-5 h-9.5 shadow-md shadow-blue-500/20 hover:scale-105 active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {formLoading ? 'Submitting Slip...' : 'Submit Deposit Slip'}
                   </button>

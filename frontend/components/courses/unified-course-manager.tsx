@@ -43,6 +43,7 @@ import {
   User,
 } from '@/types';
 import { CourseContentManager } from '@/components/courses/course-content-manager';
+import { CourseSmsBroadcastModal } from '@/components/courses/course-sms-broadcast-modal';
 import { CourseThumbnailUploader } from '@/components/common/course-thumbnail-uploader';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
@@ -85,6 +86,7 @@ import {
   FileText,
   ImageIcon,
   Sparkles,
+  MessageSquare,
 } from 'lucide-react';
 
 export type UnifiedCourseTab = 'overview' | 'content' | 'attendance' | 'payments' | 'students';
@@ -151,6 +153,7 @@ export function UnifiedCourseManager({
   // ENROLLED STUDENTS STATE
   // ==========================================
   const [enrolledStudents, setEnrolledStudents] = useState<EnrolledStudentItem[]>([]);
+  const [isSmsModalOpen, setIsSmsModalOpen] = useState(false);
   const [enrolledLoading, setEnrolledLoading] = useState(false);
   const [enrolledError, setEnrolledError] = useState<string | null>(null);
   const [enrolledSearch, setEnrolledSearch] = useState('');
@@ -2331,6 +2334,15 @@ export function UnifiedCourseManager({
                     <UserPlus className="h-3.5 w-3.5" />
                     Enroll Student
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setIsSmsModalOpen(true)}
+                    className="h-8 gap-1.5 text-xs border-blue-200 text-[#2563eb] hover:bg-blue-50 shadow-2xs cursor-pointer"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    <span>Broadcast SMS</span>
+                  </Button>
                 </div>
               </CardHeader>
               <CardContent>
@@ -3396,6 +3408,20 @@ export function UnifiedCourseManager({
               </div>
             </div>
           )}
+
+          {/* Bulk SMS Broadcast to Enrolled Students Modal */}
+          <CourseSmsBroadcastModal
+            isOpen={isSmsModalOpen}
+            onClose={() => setIsSmsModalOpen(false)}
+            courseId={courseId}
+            courseTitle={course?.title || 'Course'}
+            courseCode={course?.code}
+            enrolledCount={enrolledStudents.length}
+            onSuccess={(sent) => {
+              setGlobalSuccess(`Bulk SMS successfully delivered to ${sent} enrolled students.`);
+              setTimeout(() => setGlobalSuccess(null), 5000);
+            }}
+          />
         </div>
       </DashboardLayout>
     </ProtectedRoute>

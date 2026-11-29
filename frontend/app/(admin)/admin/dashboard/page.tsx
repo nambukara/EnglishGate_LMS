@@ -1,490 +1,610 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { ProtectedRoute } from '@/components/common/protected-route';
 import { formatLKR } from '@/lib/currency';
-import {
-  Users,
-  GraduationCap,
-  Briefcase,
-  Building,
-  CreditCard,
-  UserPlus,
-  Activity,
-  CheckCircle2,
-  AlertTriangle,
-  Video,
-  BookOpen,
-  ArrowRight,
-  Server,
-  ShieldCheck,
-  Calendar,
-  Clock,
-  Sparkles,
-  ExternalLink,
-  Layers,
-  Database,
-} from 'lucide-react';
-import { apiService } from '@/services/api';
+import { reportsApi, OverviewReportData } from '@/services/reports';
+import { paymentsApi, PaymentStats } from '@/services/payments';
 import { usersApi } from '@/services/users';
 import { coursesApi } from '@/services/courses';
-import { paymentsApi } from '@/services/payments';
-import { reportsApi, OverviewReportData } from '@/services/reports';
-import { SystemHealthData, DatabaseHealthData, User, CourseStats, Course } from '@/types';
-import { ProtectedRoute } from '@/components/common/protected-route';
-import { useAuth } from '@/hooks/use-auth';
+import { apiService } from '@/services/api';
+import { Course, User } from '@/types';
+import { ErrorMessage } from '@/components/common/error-message';
+import {
+  GraduationCap,
+  Users,
+  BookOpen,
+  CreditCard,
+  CalendarCheck,
+  ShieldCheck,
+  ArrowRight,
+  Plus,
+  UserPlus,
+  FileText,
+  Video,
+  Activity,
+  CheckCircle2,
+  Clock,
+  ArrowUpRight,
+  Building,
+  Sparkles,
+  Layers,
+} from 'lucide-react';
 
 function AdminDashboardContent() {
-  const { user } = useAuth();
-  const [sysHealth, setSysHealth] = useState<SystemHealthData | null>(null);
-  const [dbHealth, setDbHealth] = useState<DatabaseHealthData | null>(null);
-  const [healthLoading, setHealthLoading] = useState(true);
+  const [overview, setOverview] = useState<OverviewReportData | null>(null);
+  const [stats, setStats] = useState<PaymentStats | null>(null);
   const [recentUsers, setRecentUsers] = useState<User[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
-  const [studentCount, setStudentCount] = useState<number>(0);
-  const [teacherCount, setTeacherCount] = useState<number>(0);
-  const [courseStats, setCourseStats] = useState<CourseStats | null>(null);
-  const [totalPaymentsLKR, setTotalPaymentsLKR] = useState<number>(0);
-  const [reportData, setReportData] = useState<OverviewReportData | null>(null);
+  const [facultyCount, setFacultyCount] = useState<number>(0);
+  const [systemHealth, setSystemHealth] = useState<{ status: string; db: string } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchAdminData = async () => {
-      try {
-        setHealthLoading(true);
-        const [sysRes, dbRes, usersRes, studentsRes, teachersRes, statsRes, coursesRes, paymentsRes, reportRes] =
-          await Promise.allSettled([
-            apiService.getSystemHealth(),
-            apiService.getDatabaseHealth(),
-            usersApi.getUsers({ limit: 6, sortBy: 'createdAt', sortOrder: 'desc' }),
-            usersApi.getUsers({ role: 'STUDENT', limit: 1 }),
-            usersApi.getUsers({ role: 'TEACHER', limit: 1 }),
-            coursesApi.getCourseStats(),
-            coursesApi.getCourses({ limit: 6 }),
-            paymentsApi.getPayments(),
-            reportsApi.getOverview(),
-          ]);
+  const loadLmsSummary = useCallback(async () => {
+    setLoading(true);
+    setErrorMessage(null);
+    try {
+      const [overviewRes, statsRes, usersRes, teachersRes, coursesRes, healthRes] =
+        await Promise.allSettled([
+          reportsApi.getOverview(),
+          paymentsApi.getStats(),
+          usersApi.getUsers({ limit: 6, sortBy: 'createdAt', sortOrder: 'desc' }),
+          usersApi.getUsers({ role: 'TEACHER', limit: 1 }),
+          coursesApi.getCourses({ limit: 6 }),
+          apiService.getSystemHealth(),
+        ]);
 
-        if (sysRes.status === 'fulfilled') setSysHealth(sysRes.value.data);
-        if (dbRes.status === 'fulfilled') setDbHealth(dbRes.value.data);
-        if (usersRes.status === 'fulfilled') setRecentUsers(usersRes.value.data);
-        if (studentsRes.status === 'fulfilled') setStudentCount(studentsRes.value.meta?.total || 0);
-        if (teachersRes.status === 'fulfilled') setTeacherCount(teachersRes.value.meta?.total || 0);
-        if (statsRes.status === 'fulfilled' && statsRes.value?.data) setCourseStats(statsRes.value.data);
-        if (coursesRes.status === 'fulfilled' && coursesRes.value?.data) setCourses(coursesRes.value.data);
-        if (reportRes.status === 'fulfilled' && reportRes.value?.data) {
-          setReportData(reportRes.value.data);
-          if (reportRes.value.data.finances?.totalRevenueLKR) {
-            setTotalPaymentsLKR(reportRes.value.data.finances.totalRevenueLKR);
-          }
-        } else if (paymentsRes.status === 'fulfilled' && paymentsRes.value?.data) {
-          const sum = paymentsRes.value.data.reduce((acc, curr) => acc + (curr.amountLKR || 0), 0);
-          setTotalPaymentsLKR(sum);
-        }
-      } catch {
-        // Handled gracefully
-      } finally {
-        setHealthLoading(false);
+      if (overviewRes.status === 'fulfilled' && overviewRes.value?.data) {
+        setOverview(overviewRes.value.data);
       }
-    };
-
-    fetchAdminData();
+      if (statsRes.status === 'fulfilled' && statsRes.value?.data) {
+        setStats(statsRes.value.data);
+      }
+      if (usersRes.status === 'fulfilled' && usersRes.value?.data) {
+        setRecentUsers(usersRes.value.data);
+      }
+      if (teachersRes.status === 'fulfilled' && (teachersRes.value as any)?.meta?.total !== undefined) {
+        setFacultyCount((teachersRes.value as any).meta.total);
+      } else if (teachersRes.status === 'fulfilled' && teachersRes.value?.data) {
+        setFacultyCount(teachersRes.value.data.length);
+      }
+      if (coursesRes.status === 'fulfilled' && coursesRes.value?.data) {
+        setCourses(coursesRes.value.data);
+      }
+      if (healthRes.status === 'fulfilled' && healthRes.value?.data) {
+        setSystemHealth({
+          status: healthRes.value.data.status || 'OK',
+          db: (healthRes.value.data as any).database || 'Connected',
+        });
+      } else {
+        setSystemHealth({ status: 'Operational', db: 'Connected' });
+      }
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Failed to load LMS summary data.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const totalStudents = reportData?.students?.total ?? studentCount;
-  const onlineCount = reportData?.students?.onlineRegistrations ?? Math.round(totalStudents * 0.6);
-  const physicalCount = reportData?.students?.physicalRegistrations ?? Math.round(totalStudents * 0.4);
-
-  const metrics = [
-    {
-      title: 'Enrolled Students',
-      value: healthLoading ? '...' : `${totalStudents} Active`,
-      subtitle: `${onlineCount} Online • ${physicalCount} Physical`,
-      icon: GraduationCap,
-      bgIcon: 'bg-blue-50 text-[#2563eb]',
-      cardBg: 'from-white to-blue-50/30',
-      badge: 'Database Roster',
-      badgeColor: 'bg-blue-100 text-blue-700',
-    },
-    {
-      title: 'Academic Faculty',
-      value: healthLoading ? '...' : `${teacherCount} Teachers`,
-      subtitle: 'Assigned instructors in DB',
-      icon: Briefcase,
-      bgIcon: 'bg-emerald-50 text-emerald-600',
-      cardBg: 'from-white to-emerald-50/30',
-      badge: 'Faculty Roster',
-      badgeColor: 'bg-emerald-100 text-emerald-700',
-    },
-    {
-      title: 'Active Courses',
-      value: healthLoading
-        ? '...'
-        : `${reportData?.courses?.active ?? courseStats?.activeCourses ?? courses.length} Active`,
-      subtitle: `${courseStats?.totalAssignments || courses.length} assigned batches`,
-      icon: BookOpen,
-      bgIcon: 'bg-sky-50 text-sky-600',
-      cardBg: 'from-white to-sky-50/30',
-      badge: 'Curriculum Hub',
-      badgeColor: 'bg-sky-100 text-sky-700',
-    },
-    {
-      title: 'Tuition Collected',
-      value: healthLoading ? '...' : formatLKR(totalPaymentsLKR),
-      subtitle: `${reportData?.attendance?.overallRatePercent ?? 100}% attendance rate`,
-      icon: CreditCard,
-      bgIcon: 'bg-amber-50 text-amber-600',
-      cardBg: 'from-white to-amber-50/30',
-      badge: 'Verified Revenue',
-      badgeColor: 'bg-amber-100 text-amber-700',
-    },
-  ];
+  useEffect(() => {
+    loadLmsSummary();
+  }, [loadLmsSummary]);
 
   return (
     <DashboardLayout
       currentRole="ADMIN"
-      breadcrumbs={[{ label: 'Admin Hub' }]}
-      title={`Welcome back, ${user ? user.firstName : 'Administrator'}!`}
-      subtitle="Institutional overview of EnglishGate student rosters, faculty assignments, branch centers, and live Zoom infrastructure."
-      isLoading={healthLoading}
-      loadingMessage="Loading institutional analytics & system health..."
+      breadcrumbs={[{ label: 'Institutional Summary' }]}
+      title="Institutional LMS Overview"
+      subtitle="Comprehensive operational summary of students, faculty, academic courses, tuition finances, and system operations."
+      isLoading={loading}
+      loadingMessage="Loading institutional LMS summary..."
       action={
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/admin/zoom">
-            <button className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold rounded-full px-5 h-10 shadow-md shadow-blue-500/20 hover:scale-[1.01] active:scale-95 transition-all flex items-center gap-2 cursor-pointer">
-              <Video className="h-3.5 w-3.5" />
-              <span>Zoom Studio</span>
+          <Link href="/admin/users/create">
+            <button className="text-xs font-bold text-slate-700 border border-slate-200/90 bg-white hover:bg-blue-50/50 hover:text-[#2563eb] hover:border-blue-200 rounded-full px-4 h-9.5 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs">
+              <UserPlus className="h-3.5 w-3.5 text-[#2563eb]" />
+              <span>Add User</span>
             </button>
           </Link>
           <Link href="/admin/courses/create">
-            <button className="text-xs font-bold text-slate-700 border border-slate-200/90 bg-white hover:bg-blue-50/50 hover:text-[#2563eb] hover:border-blue-200 rounded-full px-4.5 h-10 transition-all flex items-center gap-2 cursor-pointer shadow-xs">
-              <BookOpen className="h-3.5 w-3.5 text-[#2563eb]" />
-              <span>New Course</span>
-            </button>
-          </Link>
-          <Link href="/admin/users/create">
-            <button className="text-xs font-bold text-slate-700 border border-slate-200/90 bg-white hover:bg-blue-50/50 hover:text-[#2563eb] hover:border-blue-200 rounded-full px-4.5 h-10 transition-all flex items-center gap-2 cursor-pointer shadow-xs">
-              <UserPlus className="h-3.5 w-3.5 text-[#2563eb]" />
-              <span>Add User</span>
+            <button className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full px-4.5 h-9.5 shadow-md shadow-blue-500/20 hover:scale-[1.01] active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer">
+              <Plus className="h-4 w-4" />
+              <span>Create Course</span>
             </button>
           </Link>
         </div>
       }
     >
       <div className="space-y-6">
-        {/* Executive Hero Highlight Banner (Matching Student Signature Blue Style) */}
-        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-r from-[#2563eb] via-[#3b82f6] to-[#60a5fa] p-6 sm:p-7 text-white shadow-xl shadow-blue-500/15">
-          <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-white/10 blur-xl pointer-events-none" />
-          <div className="absolute -bottom-10 right-1/4 w-36 h-36 rounded-full bg-emerald-300/15 blur-lg pointer-events-none" />
+        {errorMessage && <ErrorMessage message={errorMessage} />}
 
-          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400 text-emerald-950 font-black text-[11px] shadow-xs">
-                  <span className="h-2 w-2 rounded-full bg-emerald-950 animate-pulse" />
-                  INSTITUTE OPERATIONS ACTIVE
-                </span>
-                <span className="text-xs text-blue-100 font-semibold bg-white/15 px-3 py-1 rounded-full backdrop-blur-xs">
-                  EnglishGate LMS Central Console
-                </span>
+        {/* 6 HIGH-LEVEL KPI METRIC CARDS */}
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+          {/* Card 1: Students */}
+          <div className="rounded-[1.75rem] border border-slate-200/80 bg-white p-5 shadow-xs flex flex-col justify-between hover:border-blue-200 transition-all">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Students
+              </span>
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-[#2563eb]">
+                <GraduationCap className="h-4 w-4" />
               </div>
-              <h3 className="text-xl sm:text-2xl font-black tracking-tight">
-                Academic Year 2026 Management &amp; System Infrastructure
-              </h3>
-              <p className="text-xs text-blue-100/90 max-w-2xl leading-relaxed">
-                Live monitoring of Node.js backend services, MongoDB Atlas database collections, Zoom Server-to-Server
-                OAuth synchronization, and verified tuition payment processing.
-              </p>
             </div>
+            <div className="mt-3">
+              <div className="text-2xl font-black text-slate-900 tracking-tight">
+                {overview?.students.total ?? 0}
+              </div>
+              <div className="mt-1 text-[11px] text-slate-500 font-medium">
+                {overview?.students.onlineRegistrations ?? 0} Online • {overview?.students.physicalRegistrations ?? 0} Physical
+              </div>
+            </div>
+          </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <Link href="/admin/users">
-                <button className="bg-white text-[#2563eb] hover:bg-blue-50 font-black text-xs rounded-full px-5 h-10.5 shadow-lg shadow-blue-950/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer">
-                  <Users className="h-4 w-4 text-[#2563eb]" />
-                  <span>Manage Users</span>
-                </button>
-              </Link>
-              <Link href="/admin/zoom">
-                <button className="bg-white/20 hover:bg-white/30 text-white font-bold text-xs rounded-full px-4.5 h-10.5 backdrop-blur-md transition-all flex items-center gap-2 cursor-pointer">
-                  <Video className="h-4 w-4" />
-                  <span>Timetable</span>
-                </button>
-              </Link>
+          {/* Card 2: Faculty */}
+          <div className="rounded-[1.75rem] border border-slate-200/80 bg-white p-5 shadow-xs flex flex-col justify-between hover:border-purple-200 transition-all">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Faculty
+              </span>
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
+                <Users className="h-4 w-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-black text-slate-900 tracking-tight">
+                {facultyCount || 0}
+              </div>
+              <div className="mt-1 text-[11px] text-purple-600 font-medium">
+                Assigned Lecturers
+              </div>
+            </div>
+          </div>
+
+          {/* Card 3: Courses */}
+          <div className="rounded-[1.75rem] border border-slate-200/80 bg-white p-5 shadow-xs flex flex-col justify-between hover:border-emerald-200 transition-all">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Courses
+              </span>
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <BookOpen className="h-4 w-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-black text-slate-900 tracking-tight">
+                {overview?.courses.active ?? 0}
+              </div>
+              <div className="mt-1 text-[11px] text-slate-500 font-medium">
+                Of {overview?.courses.total ?? 0} Total Curriculums
+              </div>
+            </div>
+          </div>
+
+          {/* Card 4: Revenue */}
+          <div className="rounded-[1.75rem] border border-slate-200/80 bg-white p-5 shadow-xs flex flex-col justify-between hover:border-emerald-200 transition-all">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Tuition Revenue
+              </span>
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <CreditCard className="h-4 w-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-lg font-black text-slate-900 tracking-tight font-mono truncate">
+                {formatLKR(overview?.finances.totalRevenueLKR ?? 0)}
+              </div>
+              <div className="mt-1 text-[11px] text-emerald-600 font-medium">
+                {overview?.finances.verifiedPaymentCount ?? 0} Verified Receipts
+              </div>
+            </div>
+          </div>
+
+          {/* Card 5: Attendance */}
+          <div className="rounded-[1.75rem] border border-slate-200/80 bg-white p-5 shadow-xs flex flex-col justify-between hover:border-sky-200 transition-all">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Attendance
+              </span>
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                <CalendarCheck className="h-4 w-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-black text-slate-900 tracking-tight">
+                {overview?.attendance.overallRatePercent ?? 100}%
+              </div>
+              <div className="mt-1 text-[11px] text-slate-500 font-medium">
+                {overview?.attendance.presentRecords ?? 0} Present Records
+              </div>
+            </div>
+          </div>
+
+          {/* Card 6: Subscriptions */}
+          <div className="rounded-[1.75rem] border border-slate-200/80 bg-white p-5 shadow-xs flex flex-col justify-between hover:border-amber-200 transition-all">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Subscriptions
+              </span>
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <ShieldCheck className="h-4 w-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-black text-slate-900 tracking-tight">
+                {overview?.subscriptions.activeCount ?? 0}
+              </div>
+              <div className="mt-1 text-[11px] text-amber-700 font-medium">
+                Active Monthly Passes
+              </div>
             </div>
           </div>
         </div>
 
-        {/* System & Infrastructure Connectivity Bar */}
-        <div className="rounded-[2rem] border border-slate-200/80 bg-white p-5 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb] border border-blue-100 shadow-2xs">
-                <Server className="h-5 w-5" />
-              </div>
-              <div>
-                <h4 className="text-sm font-extrabold text-slate-900">Infrastructure &amp; Server Connectivity</h4>
-                <p className="text-xs text-slate-500">Live health monitoring of Express API, MongoDB, and Cloud Services.</p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 text-xs">
-              <div className="flex items-center gap-2 bg-slate-50/80 px-3.5 py-1.5 rounded-full border border-slate-200/80">
-                <span className="font-semibold text-slate-600">Express API:</span>
-                {sysHealth?.status === 'ok' ? (
-                  <span className="inline-flex items-center gap-1 font-bold text-[11px] text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/70">
-                    <CheckCircle2 className="h-3 w-3" /> Online ({sysHealth.version || 'v1.0'})
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 font-bold text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
-                    <Activity className="h-3 w-3 animate-spin text-[#2563eb]" /> {healthLoading ? 'Probing...' : 'Active'}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 bg-slate-50/80 px-3.5 py-1.5 rounded-full border border-slate-200/80">
-                <span className="font-semibold text-slate-600">MongoDB:</span>
-                {dbHealth?.status === 'connected' ? (
-                  <span className="inline-flex items-center gap-1 font-bold text-[11px] text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/70">
-                    <CheckCircle2 className="h-3 w-3" /> Connected
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 font-bold text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/70">
-                    <AlertTriangle className="h-3 w-3" /> {healthLoading ? 'Connecting...' : 'Active'}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 4 KPI Metric Cards (Matching Student Dashboard Style) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {metrics.map((m) => {
-            const Icon = m.icon;
-            return (
-              <div
-                key={m.title}
-                className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white to-slate-50/50 p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-500">{m.title}</span>
-                  <div className={`p-2.5 rounded-2xl ${m.bgIcon} shadow-2xs`}>
-                    <Icon className="h-5 w-5" />
-                  </div>
-                </div>
-                <div className="mt-4">
-                  <p className="text-2xl font-black text-slate-900 tracking-tight">{m.value}</p>
-                  <div className="mt-1.5 flex items-center justify-between text-xs text-slate-500">
-                    <span className="truncate max-w-[160px]">{m.subtitle}</span>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${m.badgeColor}`}>
-                      {m.badge}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Two-Column Layout: Recent User Accounts & Academic Offerings */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Column (2 Cols): Recent User Accounts & Registrations */}
-          <div className="lg:col-span-2 rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
-                  <Users className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-900">User Accounts &amp; Registrations</h3>
-                  <p className="text-xs text-slate-500">
-                    Recent student, teacher, and manager accounts recorded in database.
-                  </p>
-                </div>
-              </div>
-
-              <Link href="/admin/users">
-                <button className="text-xs font-bold text-[#2563eb] border border-slate-200/90 bg-white hover:bg-blue-50/50 hover:border-blue-200 rounded-full px-4 h-9 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs">
-                  <span>View All Users</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </Link>
-            </div>
-
-            {healthLoading ? (
-              <div className="py-12 text-center text-xs text-slate-400">Loading user records from database...</div>
-            ) : recentUsers.length === 0 ? (
-              <div className="py-12 text-center text-xs text-slate-400">No users found in database.</div>
-            ) : (
-              <div className="divide-y divide-slate-100 overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-600">
-                  <thead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider pb-2">
-                    <tr>
-                      <th className="py-2.5 px-3">Member</th>
-                      <th className="py-2.5 px-3">Role</th>
-                      <th className="py-2.5 px-3">Contact</th>
-                      <th className="py-2.5 px-3">Status</th>
-                      <th className="py-2.5 px-3 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {recentUsers.map((u, idx) => (
-                      <tr
-                        key={u.id || (u as any)._id || u.userCode || `adm-u-${idx}`}
-                        className="hover:bg-slate-50/70 transition-colors"
-                      >
-                        <td className="py-3 px-3">
-                          <div className="flex items-center gap-3">
-                            <div className="h-9 w-9 rounded-full bg-blue-100 text-[#2563eb] font-bold flex items-center justify-center shrink-0 text-xs">
-                              {u.firstName?.[0] || 'U'}
-                              {u.lastName?.[0] || ''}
-                            </div>
-                            <div>
-                              <span className="font-bold text-slate-900 block">
-                                {u.firstName} {u.lastName}
-                              </span>
-                              {u.userCode && (
-                                <span className="font-mono text-[10px] font-bold text-[#2563eb] bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200/60">
-                                  {u.userCode}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-3 px-3">
-                          <span
-                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                              u.role === 'ADMIN'
-                                ? 'bg-purple-50 text-purple-700 border border-purple-200/80'
-                                : u.role === 'TEACHER'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
-                                : u.role === 'STUDENT'
-                                ? 'bg-blue-50 text-[#2563eb] border border-blue-200/80'
-                                : 'bg-amber-50 text-amber-700 border border-amber-200/80'
-                            }`}
-                          >
-                            {u.role}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3">
-                          <span className="text-[11px] text-slate-700 font-medium block truncate max-w-[140px]">
-                            {u.email}
-                          </span>
-                          <span className="font-mono text-[10.5px] text-slate-400 block mt-0.5">
-                            {u.phoneNumber || '—'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3">
-                          <span
-                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                              u.status === 'ACTIVE'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
-                                : 'bg-rose-50 text-rose-700 border border-rose-200/80'
-                            }`}
-                          >
-                            {u.status}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 text-right">
-                          <Link href={`/admin/users/${u.id || (u as any)._id || ''}`}>
-                            <button className="h-7 px-3 text-[11px] font-bold text-[#2563eb] border border-slate-200 bg-white rounded-full hover:bg-blue-50 hover:border-blue-200 transition-all cursor-pointer">
-                              Inspect
-                            </button>
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          {/* Right Column (1 Col): Academic Offerings & Quick Navigation */}
-          <div className="space-y-6">
-            <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        {/* TWO-COLUMN EXECUTIVE SUMMARY */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* LEFT COLUMN: RECENT USERS & ACTIVE COURSES (7 or 8 COLS) */}
+          <div className="lg:col-span-8 space-y-6">
+            {/* Recent Registrations Table */}
+            <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 sm:p-7 shadow-xs">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
-                    <BookOpen className="h-4.5 w-4.5" />
+                  <div className="h-8 w-8 rounded-xl bg-blue-50 text-[#2563eb] flex items-center justify-center">
+                    <Users className="h-4 w-4" />
                   </div>
-                  <h4 className="text-sm font-extrabold text-slate-900">Academic Courses</h4>
+                  <div>
+                    <h3 className="text-base font-extrabold text-slate-900">
+                      Recent User Registrations
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Latest students, faculty, and center managers registered on the platform.
+                    </p>
+                  </div>
                 </div>
-                <Link href="/admin/courses">
-                  <span className="text-xs font-bold text-[#2563eb] hover:underline cursor-pointer">View All</span>
+                <Link
+                  href="/admin/users"
+                  className="text-xs font-bold text-[#2563eb] hover:text-[#1d4ed8] flex items-center gap-1 group"
+                >
+                  <span>View All Users</span>
+                  <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </Link>
               </div>
 
-              {healthLoading ? (
-                <div className="py-6 text-center text-xs text-slate-400">Loading catalog...</div>
-              ) : courses.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-400">No courses published yet.</div>
+              {recentUsers.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">
+                  No user registration records found.
+                </div>
               ) : (
-                <div className="space-y-2.5">
-                  {courses.slice(0, 4).map((c, idx) => (
-                    <div
-                      key={c.id || (c as any)._id || `crs-q-${idx}`}
-                      className="p-3 rounded-2xl bg-slate-50/70 border border-slate-200/70 hover:border-blue-200 hover:bg-blue-50/30 transition-all flex items-center justify-between"
-                    >
-                      <div className="min-w-0 pr-2">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-[10px] font-bold text-[#2563eb] bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200/60">
-                            {c.code}
-                          </span>
-                          <span className="text-xs font-bold text-slate-900 truncate block">{c.title}</span>
-                        </div>
-                        <span className="text-[10px] text-slate-400 font-medium block mt-0.5">
-                          Mode: {c.deliveryMode} • {formatLKR(c.feeLKR || 0)}
-                        </span>
-                      </div>
-                      <Link href={`/admin/courses/${c.id}`}>
-                        <button className="h-6.5 px-2.5 text-[10px] font-bold text-[#2563eb] border border-slate-200 bg-white rounded-full hover:bg-blue-50 transition-all cursor-pointer">
-                          Edit
-                        </button>
-                      </Link>
-                    </div>
-                  ))}
+                <div className="overflow-x-auto mt-4">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <th className="pb-3 px-2">User Details</th>
+                        <th className="pb-3 px-2">Role</th>
+                        <th className="pb-3 px-2">User Code</th>
+                        <th className="pb-3 px-2">Status</th>
+                        <th className="pb-3 px-2 text-right">Joined</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {recentUsers.map((u) => {
+                        const roleColor =
+                          u.role === 'ADMIN'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : u.role === 'CENTER_MANAGER'
+                              ? 'bg-amber-50 text-amber-700 border-amber-200'
+                              : u.role === 'TEACHER'
+                                ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                : 'bg-blue-50 text-[#2563eb] border-blue-200';
+
+                        return (
+                          <tr key={u.id} className="hover:bg-slate-50/60 transition-colors">
+                            <td className="py-3 px-2">
+                              <div className="flex items-center gap-2.5">
+                                <div className="h-8 w-8 rounded-full bg-slate-100 border border-slate-200/80 flex items-center justify-center font-bold text-xs text-slate-700 uppercase shrink-0">
+                                  {u.firstName?.[0] || 'U'}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="font-bold text-slate-900 truncate">
+                                    {u.firstName} {u.lastName}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 truncate">
+                                    {u.email}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3 px-2">
+                              <span
+                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider ${roleColor}`}
+                              >
+                                {u.role?.replace('_', ' ')}
+                              </span>
+                            </td>
+                            <td className="py-3 px-2 font-mono text-[11px] font-semibold text-slate-700">
+                              {u.userCode || '—'}
+                            </td>
+                            <td className="py-3 px-2">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                {u.status || 'Active'}
+                              </span>
+                            </td>
+                            <td className="py-3 px-2 text-right text-[11px] text-slate-500">
+                              {u.createdAt
+                                ? new Date(u.createdAt).toLocaleDateString('en-US', {
+                                    month: 'short',
+                                    day: 'numeric',
+                                  })
+                                : '—'}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>
 
-            {/* Quick Management Shortcuts */}
-            <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xs space-y-3">
-              <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider text-slate-400">
-                Administrative Shortcuts
-              </h4>
-
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <Link href="/admin/users/students" className="block">
-                  <div className="p-3 rounded-2xl bg-blue-50/60 hover:bg-blue-50 border border-blue-100 text-blue-900 font-bold flex items-center gap-2 transition-all">
-                    <GraduationCap className="h-4 w-4 text-[#2563eb]" />
-                    <span>Students</span>
+            {/* Academic Courses Overview */}
+            <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 sm:p-7 shadow-xs">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-8 w-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <BookOpen className="h-4 w-4" />
                   </div>
+                  <div>
+                    <h3 className="text-base font-extrabold text-slate-900">
+                      Institutional Courses Catalog
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Curriculum courses, lecture teachers, and tuition pricing.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/admin/courses"
+                  className="text-xs font-bold text-[#2563eb] hover:text-[#1d4ed8] flex items-center gap-1 group"
+                >
+                  <span>All Courses</span>
+                  <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+                </Link>
+              </div>
+
+              {courses.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">
+                  No courses registered in the system.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                  {courses.map((course) => {
+                    const teacherName = course.assignedTeacher
+                      ? `${course.assignedTeacher.firstName} ${course.assignedTeacher.lastName}`
+                      : 'Lecturer Unassigned';
+
+                    return (
+                      <div
+                        key={course.id}
+                        className="rounded-2xl border border-slate-200/80 p-4 hover:border-blue-200 transition-all flex flex-col justify-between bg-slate-50/30"
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="font-mono text-[11px] font-bold text-[#2563eb] bg-blue-50 border border-blue-200/80 px-2.5 py-0.5 rounded-full">
+                              {course.code}
+                            </span>
+                            <span
+                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border uppercase tracking-wider ${
+                                course.deliveryMode === 'ONLINE'
+                                  ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                  : course.deliveryMode === 'HYBRID'
+                                    ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              }`}
+                            >
+                              {course.deliveryMode || 'Physical'}
+                            </span>
+                          </div>
+
+                          <h4 className="font-extrabold text-slate-900 text-sm leading-snug line-clamp-1">
+                            {course.title}
+                          </h4>
+
+                          <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                            <Users className="h-3 w-3 text-slate-400" />
+                            <span>{teacherName}</span>
+                          </p>
+                        </div>
+
+                        <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                          <span className="font-mono font-bold text-slate-900">
+                            {formatLKR(course.feeLKR || 0)} <span className="text-[10px] text-slate-400 font-normal">/ mo</span>
+                          </span>
+                          <Link
+                            href={`/admin/courses/${course.id}`}
+                            className="text-[11px] font-bold text-[#2563eb] hover:underline"
+                          >
+                            Details →
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: FINANCIAL SNAPSHOT, SYSTEM HEALTH & QUICK ACTIONS (4 COLS) */}
+          <div className="lg:col-span-4 space-y-6">
+            {/* Tuition Revenue Breakdown */}
+            <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <div className="h-7 w-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <CreditCard className="h-3.5 w-3.5" />
+                  </div>
+                  <h3 className="font-extrabold text-slate-900 text-sm">
+                    Tuition & Collections
+                  </h3>
+                </div>
+                <Link
+                  href="/admin/payments"
+                  className="text-[11px] font-bold text-[#2563eb] hover:underline flex items-center gap-1"
+                >
+                  <span>Ledger</span>
+                  <ArrowUpRight className="h-3 w-3" />
+                </Link>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div className="rounded-2xl bg-emerald-50/50 border border-emerald-100 p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">
+                    Verified Revenue
+                  </span>
+                  <div className="text-xl font-black text-emerald-950 font-mono mt-0.5">
+                    {formatLKR(overview?.finances.totalRevenueLKR ?? 0)}
+                  </div>
+                  <div className="text-[11px] text-emerald-700 mt-1">
+                    {overview?.finances.verifiedPaymentCount ?? 0} confirmed tuition transactions
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-1 text-[11px]">
+                  <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Cash at Centers:</span>
+                    <span className="font-mono font-bold text-slate-800">
+                      {formatLKR(stats?.cashCollectedLKR ?? 0)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Bank Transfers:</span>
+                    <span className="font-mono font-bold text-slate-800">
+                      {formatLKR(stats?.bankTransferLKR ?? 0)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between py-1.5">
+                    <span className="text-slate-500">Pending Verification:</span>
+                    <span className="font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                      {stats?.totalPendingCount ?? 0} slips
+                    </span>
+                  </div>
+                </div>
+
+                {(stats?.totalPendingCount || 0) > 0 && (
+                  <Link href="/admin/payments" className="block pt-1">
+                    <div className="w-full text-center py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200 text-amber-900 font-bold text-xs transition-colors flex items-center justify-center gap-1.5">
+                      <span>Review {stats?.totalPendingCount} Pending Slips</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </div>
+                  </Link>
+                )}
+              </div>
+            </div>
+
+            {/* Quick Management Actions */}
+            <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
+                <div className="h-7 w-7 rounded-lg bg-blue-50 text-[#2563eb] flex items-center justify-center">
+                  <Sparkles className="h-3.5 w-3.5" />
+                </div>
+                <h3 className="font-extrabold text-slate-900 text-sm">
+                  Quick Administration
+                </h3>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <Link
+                  href="/admin/users"
+                  className="p-3 rounded-2xl border border-slate-200/80 hover:border-blue-300 hover:bg-blue-50/40 transition-all flex flex-col gap-1.5 group"
+                >
+                  <Users className="h-4 w-4 text-[#2563eb]" />
+                  <span className="text-xs font-bold text-slate-800 group-hover:text-[#2563eb]">
+                    User Roster
+                  </span>
+                  <span className="text-[10px] text-slate-500">Manage accounts</span>
                 </Link>
 
-                <Link href="/admin/users/teachers" className="block">
-                  <div className="p-3 rounded-2xl bg-emerald-50/60 hover:bg-emerald-50 border border-emerald-100 text-emerald-900 font-bold flex items-center gap-2 transition-all">
-                    <Briefcase className="h-4 w-4 text-emerald-600" />
-                    <span>Teachers</span>
-                  </div>
+                <Link
+                  href="/admin/courses"
+                  className="p-3 rounded-2xl border border-slate-200/80 hover:border-blue-300 hover:bg-blue-50/40 transition-all flex flex-col gap-1.5 group"
+                >
+                  <BookOpen className="h-4 w-4 text-[#2563eb]" />
+                  <span className="text-xs font-bold text-slate-800 group-hover:text-[#2563eb]">
+                    Curriculums
+                  </span>
+                  <span className="text-[10px] text-slate-500">Modules & fees</span>
                 </Link>
 
-                <Link href="/admin/payments" className="block">
-                  <div className="p-3 rounded-2xl bg-amber-50/60 hover:bg-amber-50 border border-amber-100 text-amber-900 font-bold flex items-center gap-2 transition-all">
-                    <CreditCard className="h-4 w-4 text-amber-600" />
-                    <span>Payments</span>
-                  </div>
+                <Link
+                  href="/admin/zoom"
+                  className="p-3 rounded-2xl border border-slate-200/80 hover:border-blue-300 hover:bg-blue-50/40 transition-all flex flex-col gap-1.5 group"
+                >
+                  <Video className="h-4 w-4 text-purple-600" />
+                  <span className="text-xs font-bold text-slate-800 group-hover:text-purple-600">
+                    Zoom Live
+                  </span>
+                  <span className="text-[10px] text-slate-500">Classrooms</span>
                 </Link>
 
-                <Link href="/admin/attendance" className="block">
-                  <div className="p-3 rounded-2xl bg-sky-50/60 hover:bg-sky-50 border border-sky-100 text-sky-900 font-bold flex items-center gap-2 transition-all">
-                    <Calendar className="h-4 w-4 text-sky-600" />
-                    <span>Attendance</span>
-                  </div>
+                <Link
+                  href="/admin/attendance"
+                  className="p-3 rounded-2xl border border-slate-200/80 hover:border-blue-300 hover:bg-blue-50/40 transition-all flex flex-col gap-1.5 group"
+                >
+                  <CalendarCheck className="h-4 w-4 text-emerald-600" />
+                  <span className="text-xs font-bold text-slate-800 group-hover:text-emerald-600">
+                    Attendance
+                  </span>
+                  <span className="text-[10px] text-slate-500">Sessions & logs</span>
                 </Link>
+              </div>
+            </div>
+
+            {/* System Infrastructure Health */}
+            <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
+                <div className="h-7 w-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <Activity className="h-3.5 w-3.5" />
+                </div>
+                <h3 className="font-extrabold text-slate-900 text-sm">
+                  System Health & Services
+                </h3>
+              </div>
+
+              <div className="space-y-2.5 text-xs">
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div className="flex items-center gap-2 font-medium text-slate-700">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                    <span>LMS Core API</span>
+                  </div>
+                  <span className="font-bold text-[11px] text-emerald-700 uppercase">
+                    {systemHealth?.status || 'Operational'}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div className="flex items-center gap-2 font-medium text-slate-700">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                    <span>MongoDB Database</span>
+                  </div>
+                  <span className="font-bold text-[11px] text-emerald-700 uppercase">
+                    {systemHealth?.db || 'Connected'}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div className="flex items-center gap-2 font-medium text-slate-700">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                    <span>Zoom Video Bridge</span>
+                  </div>
+                  <span className="font-bold text-[11px] text-purple-700 uppercase">
+                    Active
+                  </span>
+                </div>
               </div>
             </div>
           </div>

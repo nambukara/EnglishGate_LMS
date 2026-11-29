@@ -14,8 +14,6 @@ import {
   RefreshCw,
   Save,
   BookOpen,
-  QrCode,
-  ScanLine,
   History,
   Check,
   ShieldCheck,
@@ -58,7 +56,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [sessionType, setSessionType] = useState<AttendanceSessionType>('PHYSICAL');
 
-  const [activeTab, setActiveTab] = useState<'sheet' | 'scanner' | 'history'>('sheet');
+  const [activeTab, setActiveTab] = useState<'sheet' | 'history'>('sheet');
   const [sheetData, setSheetData] = useState<CourseAttendanceSheetResponse | null>(null);
   const [historyData, setHistoryData] = useState<AttendanceHistorySessionSummary[]>([]);
 
@@ -71,70 +69,16 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
   const [savingStudentId, setSavingStudentId] = useState<string | null>(null);
   const noteDebounceTimerRef = useRef<Record<string, NodeJS.Timeout>>({});
 
-  // Scanner state
-  const [scanInput, setScanInput] = useState('');
-  const [scanStatus] = useState<'PRESENT'>('PRESENT');
-  const [scanMessage, setScanMessage] = useState<{
-    type: 'success' | 'error';
-    text: string;
-    studentName?: string;
-    isPaid?: boolean;
-    paymentStatus?: 'PAID' | 'NOT_PAID' | 'PENDING' | 'FREE';
-    receiptNumber?: string;
-  } | null>(null);
-  const [scannedRecentList, setScannedRecentList] = useState<
-    Array<{
-      id: string;
-      fullName: string;
-      userCode: string;
-      time: string;
-      status: string;
-      isPaid?: boolean;
-      paymentStatus?: 'PAID' | 'NOT_PAID' | 'PENDING' | 'FREE';
-      receiptNumber?: string;
-    }>
-  >([]);
-  const scanInputRef = useRef<HTMLInputElement>(null);
-
   // Loading & notification states
   const [loadingCourses, setLoadingCourses] = useState(true);
   const [loadingSheet, setLoadingSheet] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [scanning, setScanning] = useState(false);
   const [searchFilter, setSearchFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [paymentFilter, setPaymentFilter] = useState<'ALL' | 'PAID' | 'NOT_PAID'>('ALL');
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  // Web Audio chime for scanner feedback
-  const playBeep = useCallback((success: boolean) => {
-    try {
-      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-
-      if (success) {
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime); // A5 tone
-        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.18);
-      } else {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(220, audioCtx.currentTime); // Low error tone
-        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.3);
-      }
-    } catch {
-      // Audio not supported or blocked by browser autoplay policy
-    }
-  }, []);
 
   // 1. Load initial courses
   useEffect(() => {
@@ -437,84 +381,6 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
     setStudentRecords(updated);
   };
 
-  // Handle Quick Scan submission
-  const handleScanSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const id = scanInput.trim();
-    if (!id || !selectedCourseId) return;
-
-    setScanning(true);
-    setScanMessage(null);
-
-    try {
-      const res = await attendanceService.quickScanAttendance({
-        courseId: selectedCourseId,
-        studentIdentifier: id,
-        date: selectedDate,
-        status: scanStatus,
-        sessionType,
-        notes: 'Barcode/QR verification',
-      });
-
-      playBeep(true);
-      const student = res.data.student;
-      const studentName = student.fullName;
-      const isPaid = student.isPaid;
-      const paymentStatus = student.paymentStatus;
-      const receiptNumber = student.paymentDetails?.receiptNumber;
-
-      setScanMessage({
-        type: 'success',
-        text: `Verified & Marked ${scanStatus}!`,
-        studentName,
-        isPaid,
-        paymentStatus,
-        receiptNumber,
-      });
-
-      // Prepend to recent scans list
-      setScannedRecentList((prev) => [
-        {
-          id: student.id,
-          fullName: studentName,
-          userCode: student.userCode,
-          time: new Date().toLocaleTimeString('en-US', {
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-          }),
-          status: scanStatus,
-          isPaid,
-          paymentStatus,
-          receiptNumber,
-        },
-        ...prev.slice(0, 19),
-      ]);
-
-      // Update local sheet state immediately
-      setStudentRecords((prev) => ({
-        ...prev,
-        [res.data.student.id]: {
-          status: scanStatus,
-          notes: 'Barcode/QR verification',
-        },
-      }));
-
-      setScanInput('');
-      loadSheet();
-    } catch (err: unknown) {
-      playBeep(false);
-      const msg = err instanceof Error ? err.message : 'Scanning failed';
-      setScanMessage({
-        type: 'error',
-        text: msg,
-      });
-    } finally {
-      setScanning(false);
-      scanInputRef.current?.focus();
-    }
-  };
-
   // Filter students in sheet
   const filteredStudents = (sheetData?.students || []).filter((s) => {
     const matchesSearch =
@@ -651,215 +517,208 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
             </div>
           )}
 
-          {/* Top Control Bar: Course Selector, Date, & Delivery Mode */}
-          <Card className="border-slate-200 bg-white shadow-xs">
-            <CardContent className="p-5">
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                {/* Course Selection */}
-                <div className="md:col-span-5 space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <BookOpen className="h-3.5 w-3.5 text-[#2563eb]" />
-                    Select Course *
-                  </label>
-                  {loadingCourses ? (
-                    <div className="h-10 rounded-md bg-slate-100 animate-pulse" />
-                  ) : courses.length === 0 ? (
-                    <div className="text-xs text-slate-500 italic p-2 border rounded-md">
-                      No active courses available
-                    </div>
-                  ) : (
-                    <select
-                      value={selectedCourseId}
-                      onChange={(e) => setSelectedCourseId(e.target.value)}
-                      className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#2563eb] shadow-xs"
-                    >
-                      {courses.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.code} — {c.title} ({c.deliveryMode})
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-
-                {/* Date Picker */}
-                <div className="md:col-span-3 space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                      <Calendar className="h-3.5 w-3.5 text-[#2563eb]" />
-                      Session Date
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedDate(todayStr)
-                      }
-                      className="text-[10px] font-bold text-[#2563eb] hover:underline"
-                    >
-                      Today
-                    </button>
+          {/* Top Control Bar: Course Selector, Date, & Delivery Mode (Matching Student Page Aesthetic) */}
+          <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xs">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+              {/* Course Selection */}
+              <div className="md:col-span-5 space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <BookOpen className="h-3.5 w-3.5 text-[#2563eb]" />
+                  Select Course *
+                </label>
+                {loadingCourses ? (
+                  <div className="h-10 rounded-xl bg-slate-100 animate-pulse" />
+                ) : courses.length === 0 ? (
+                  <div className="text-xs text-slate-500 italic p-2 border rounded-xl">
+                    No active courses available
                   </div>
-                  <Input
-                    type="date"
-                    value={selectedDate}
-                    onChange={(e) => {
-                      if (!isManagerOrAdmin && e.target.value < todayStr) {
-                        return;
-                      }
-                      setSelectedDate(e.target.value);
-                    }}
-                    max={!isManagerOrAdmin ? todayStr : undefined}
-                    min={!isManagerOrAdmin ? todayStr : undefined}
-                    className="text-xs h-10 font-mono font-medium"
-                  />
-                  {!isManagerOrAdmin && (
-                    <p className="text-[10px] text-slate-400">
-                      Teachers take today&apos;s session only. Admin & Center Manager view past attendance.
-                    </p>
-                  )}
-                  {isManagerOrAdmin && selectedDate < todayStr && (
-                    <p className="text-[10px] font-semibold text-indigo-700">
-                      Viewing Past Attendance for {selectedDate}
-                    </p>
-                  )}
-                </div>
-
-                {/* Session Mode Toggle */}
-                <div className="md:col-span-4 space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Class Session Mode</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSessionType('PHYSICAL')}
-                      className={`h-10 px-3 rounded-md text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
-                        sessionType === 'PHYSICAL' ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20' : 'bg-white text-slate-700 border-blue-200/80 hover:bg-blue-50/50'
-                      }`}
-                    >
-                      <span>Classroom (Physical)</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setSessionType('ONLINE')}
-                      className={`h-10 px-3 rounded-md text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
-                        sessionType === 'ONLINE' ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20' : 'bg-white text-slate-700 border-blue-200/80 hover:bg-blue-50/50'
-                      }`}
-                    >
-                      <span>Zoom (Online)</span>
-                    </button>
-                  </div>
-                </div>
+                ) : (
+                  <select
+                    value={selectedCourseId}
+                    onChange={(e) => setSelectedCourseId(e.target.value)}
+                    className="flex h-10 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#2563eb] shadow-xs cursor-pointer"
+                  >
+                    {courses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code} — {c.title} ({c.deliveryMode})
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
-              {selectedCourse && (
-                <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-xs text-slate-500 gap-2">
-                  <div className="flex items-center gap-3">
-                    <span className="font-semibold text-slate-800">
-                      {selectedCourse.title}
-                    </span>
-                    <Badge variant="outline" className="font-mono text-[10px]">
-                      {selectedCourse.code}
-                    </Badge>
-                    <Badge variant="info" className="text-[10px]">
-                      {selectedCourse.deliveryMode}
-                    </Badge>
-                  </div>
-                  <div className="text-[11px] text-slate-500 font-medium">
-                    Managing as{' '}
-                    <strong className="text-slate-800 uppercase">{role}</strong>
-                  </div>
+              {/* Date Picker */}
+              <div className="md:col-span-3 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5 text-[#2563eb]" />
+                    Session Date
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDate(todayStr)}
+                    className="text-[10px] font-bold text-[#2563eb] hover:underline cursor-pointer"
+                  >
+                    Today
+                  </button>
                 </div>
-              )}
-            </CardContent>
-          </Card>
+                <Input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => {
+                    if (!isManagerOrAdmin && e.target.value < todayStr) {
+                      return;
+                    }
+                    setSelectedDate(e.target.value);
+                  }}
+                  max={!isManagerOrAdmin ? todayStr : undefined}
+                  min={!isManagerOrAdmin ? todayStr : undefined}
+                  className="text-xs h-10 font-mono font-medium rounded-xl border-slate-200"
+                />
+                {!isManagerOrAdmin && (
+                  <p className="text-[10px] text-slate-400">
+                    Teachers take today&apos;s session only. Admin &amp; Center Manager view past attendance.
+                  </p>
+                )}
+                {isManagerOrAdmin && selectedDate < todayStr && (
+                  <p className="text-[10px] font-semibold text-[#2563eb]">
+                    Viewing Past Attendance for {selectedDate}
+                  </p>
+                )}
+              </div>
 
-          {/* Quick Metrics / Attendance KPI Cards (Present & Absent only) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              {/* Session Mode Toggle */}
+              <div className="md:col-span-4 space-y-1.5">
+                <label className="text-xs font-bold text-slate-700">Class Session Mode</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSessionType('PHYSICAL')}
+                    className={`h-10 px-3 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      sessionType === 'PHYSICAL'
+                        ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
+                        : 'bg-white text-slate-700 border border-slate-200 hover:bg-blue-50/50'
+                    }`}
+                  >
+                    <span>Classroom (Physical)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSessionType('ONLINE')}
+                    className={`h-10 px-3 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      sessionType === 'ONLINE'
+                        ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
+                        : 'bg-white text-slate-700 border border-slate-200 hover:bg-blue-50/50'
+                    }`}
+                  >
+                    <span>Zoom (Online)</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {selectedCourse && (
+              <div className="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between text-xs text-slate-500 gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="font-extrabold text-slate-900">
+                    {selectedCourse.title}
+                  </span>
+                  <span className="font-mono text-[10px] font-bold text-[#2563eb] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/70">
+                    {selectedCourse.code}
+                  </span>
+                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                    {selectedCourse.deliveryMode}
+                  </span>
+                </div>
+                <div className="text-[11px] text-slate-500 font-medium">
+                  Managing as{' '}
+                  <strong className="text-slate-800 uppercase">{role}</strong>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Quick Metrics / Attendance KPI Cards (Matching Student Attendance Design) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="rounded-[1.75rem] border border-slate-200/80 bg-white p-5 space-y-1 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                 Total Enrolled
               </span>
-              <p className="text-xl font-black text-slate-900">{liveStats.totalEnrolled}</p>
-              <div className="flex items-center gap-1.5 text-[10px] font-bold">
-                <span className="text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+              <p className="text-2xl font-black text-slate-900 tracking-tight">
+                {liveStats.totalEnrolled}
+              </p>
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold pt-0.5">
+                <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                   {liveStats.paid} Paid
                 </span>
-                <span className="text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200">
+                <span className="text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
                   {liveStats.unpaid} Unpaid
                 </span>
               </div>
             </div>
 
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 space-y-1 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+            <div className="rounded-[1.75rem] border border-emerald-100 bg-emerald-50/40 p-5 space-y-1 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
                 Present
               </span>
-              <p className="text-xl font-black text-emerald-900">{liveStats.present}</p>
-              <span className="text-[10px] text-emerald-700 font-medium">Attended Class</span>
+              <p className="text-2xl font-black text-emerald-950 tracking-tight">
+                {liveStats.present}
+              </p>
+              <span className="text-[11px] text-emerald-700 font-medium">Attended Class</span>
             </div>
 
-            <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-3.5 space-y-1 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700">
+            <div className="rounded-[1.75rem] border border-rose-100 bg-rose-50/40 p-5 space-y-1 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 block">
                 Absent
               </span>
-              <p className="text-xl font-black text-rose-900">{liveStats.absent}</p>
-              <span className="text-[10px] text-rose-700 font-medium">Not Attended</span>
+              <p className="text-2xl font-black text-rose-950 tracking-tight">
+                {liveStats.absent}
+              </p>
+              <span className="text-[11px] text-rose-700 font-medium">Not Attended</span>
             </div>
 
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 space-y-1 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">
+            <div className="rounded-[1.75rem] border border-blue-100 bg-blue-50/40 p-5 space-y-1 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#2563eb] block">
                 Attendance Rate
               </span>
-              <p className="text-xl font-black text-indigo-950">{liveStats.rate}%</p>
-              <div className="w-full bg-indigo-200 h-1.5 rounded-full overflow-hidden mt-1">
+              <p className="text-2xl font-black text-slate-900 tracking-tight">
+                {liveStats.rate}%
+              </p>
+              <div className="w-full bg-blue-200/60 h-2 rounded-full overflow-hidden mt-1.5">
                 <div
-                  className="bg-indigo-600 h-full rounded-full transition-all duration-300"
+                  className="bg-[#2563eb] h-full rounded-full transition-all duration-300"
                   style={{ width: `${liveStats.rate}%` }}
                 />
               </div>
             </div>
           </div>
 
-          {/* Interactive Modes Tabs: 1) Roll-Call Sheet, 2) Fast Scanner, 3) History */}
-          <div className="flex overflow-x-auto border-b border-slate-200/90 gap-2 pb-px max-w-full">
+          {/* Interactive Mode Tabs: Roll-Call Roster & Past History (QR Scanner Removed) */}
+          <div className="flex overflow-x-auto border-b border-slate-200/80 gap-2 pb-3 max-w-full">
             <button
               onClick={() => setActiveTab('sheet')}
               className={`shrink-0 px-5 py-2.5 text-xs font-bold rounded-full transition-all flex items-center gap-2 cursor-pointer ${
-                activeTab === 'sheet' ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20' : 'bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/50'
+                activeTab === 'sheet'
+                  ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
+                  : 'bg-white border border-slate-200/90 text-slate-700 hover:text-[#2563eb] hover:bg-blue-50/50'
               }`}
             >
               <ClipboardCheck className="h-4 w-4" />
               <span>Roll-Call Roster</span>
             </button>
 
-            <button
-              onClick={() => {
-                setActiveTab('scanner');
-                setTimeout(() => scanInputRef.current?.focus(), 150);
-              }}
-              className={`shrink-0 px-5 py-2.5 text-xs font-bold rounded-full transition-all flex items-center gap-2 cursor-pointer ${
-                activeTab === 'scanner' ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20' : 'bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/50'
-              }`}
-            >
-              <ScanLine className="h-4 w-4" />
-              <span>Instant QR / Barcode Scanner</span>
-              <Badge variant="secondary" className="text-[9px] px-1.5 py-0 h-4">
-                Fast
-              </Badge>
-            </button>
-
             {isManagerOrAdmin && (
               <button
                 onClick={() => setActiveTab('history')}
                 className={`shrink-0 px-5 py-2.5 text-xs font-bold rounded-full transition-all flex items-center gap-2 cursor-pointer ${
-                  activeTab === 'history' ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20' : 'bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/50'
+                  activeTab === 'history'
+                    ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
+                    : 'bg-white border border-slate-200/90 text-slate-700 hover:text-[#2563eb] hover:bg-blue-50/50'
                 }`}
               >
-                <History className="h-4 w-4 text-indigo-700" />
-                <span>Past Sessions & History</span>
-                <Badge variant="outline" className="text-[9px] px-1.5 py-0 h-4 bg-indigo-50 text-indigo-700 border-indigo-200">
-                  Admin & Manager
-                </Badge>
+                <History className="h-4 w-4" />
+                <span>Past Sessions &amp; History</span>
               </button>
             )}
           </div>
@@ -1163,204 +1022,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
             </Card>
           )}
 
-          {/* TAB 2: INSTANT QR / BARCODE SCANNER */}
-          {activeTab === 'scanner' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Left Column: Scanning Input */}
-              <div className="lg:col-span-7 space-y-6">
-                <Card className="border-slate-200 bg-white shadow-xs">
-                  <CardHeader className="pb-3 border-b border-slate-100">
-                    <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900">
-                      <ScanLine className="h-5 w-5 text-[#2563eb]" />
-                      Rapid QR Code & Barcode Scanner
-                    </CardTitle>
-                    <CardDescription className="text-xs">
-                      Scan QR codes, barcodes, or manually type student IDs
-                      for instant attendance registration.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="p-6 space-y-5">
-                    {/* Scanner Input Form */}
-                    <form onSubmit={handleScanSubmit} className="space-y-4">
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                          <span>Scan Target or Enter Student Identifier *</span>
-                          <span className="text-[10px] text-[#2563eb] font-semibold">
-                            Supports User Code (e.g. STU-260001), ISID Number, or Student Code
-                          </span>
-                        </label>
-                        <div className="relative">
-                          <QrCode className="absolute left-3.5 top-3 h-5 w-5 text-slate-400" />
-                          <input
-                            ref={scanInputRef}
-                            type="text"
-                            placeholder="Scan barcode/QR or type student ID code..."
-                            value={scanInput}
-                            onChange={(e) => setScanInput(e.target.value)}
-                            disabled={scanning}
-                            autoFocus
-                            className="flex h-12 w-full rounded-xl border-2 border-blue-900 bg-blue-50/20 pl-11 pr-24 text-sm font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-900/10"
-                          />
-                          <Button
-                            type="submit"
-                            disabled={scanning || !scanInput.trim()}
-                            className="absolute right-1.5 top-1.5 h-9 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold px-4"
-                          >
-                            {scanning ? 'Marking...' : 'Mark Now'}
-                          </Button>
-                        </div>
-                      </div>
-
-                      {/* Default Status Selection for Scanned Student */}
-                      <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-100 text-xs">
-                        <span className="font-semibold text-slate-700">
-                          Mark Scanned Student As:
-                        </span>
-                        <div className="flex gap-2">
-                          <span className="px-3 py-1 rounded-md text-xs font-bold bg-emerald-600 text-white shadow-xs">
-                            Present
-                          </span>
-                        </div>
-                      </div>
-                    </form>
-
-                    {/* Scan Result Feedback Banner */}
-                    {scanMessage && (
-                      <div
-                        className={`rounded-xl border p-4 text-xs flex items-start gap-3 transition-all ${
-                          scanMessage.type === 'success'
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                            : 'bg-rose-50 border-rose-200 text-rose-900'
-                        }`}
-                      >
-                        {scanMessage.type === 'success' ? (
-                          <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
-                        ) : (
-                          <AlertCircle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
-                        )}
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-extrabold text-sm">{scanMessage.text}</p>
-                            {scanMessage.paymentStatus && (
-                              <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
-                                  scanMessage.paymentStatus === 'PAID'
-                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                                    : scanMessage.paymentStatus === 'NOT_PAID'
-                                    ? 'bg-rose-100 text-rose-800 border-rose-300'
-                                    : scanMessage.paymentStatus === 'PENDING'
-                                    ? 'bg-amber-100 text-amber-800 border-amber-300'
-                                    : 'bg-blue-100 text-blue-800 border-blue-300'
-                                }`}
-                              >
-                                {scanMessage.paymentStatus === 'PAID'
-                                  ? `TUITION PAID ${scanMessage.receiptNumber ? `(#${scanMessage.receiptNumber})` : ''}`
-                                  : scanMessage.paymentStatus === 'NOT_PAID'
-                                  ? 'TUITION UNPAID'
-                                  : scanMessage.paymentStatus === 'PENDING'
-                                  ? 'PAYMENT PENDING'
-                                  : 'FREE COURSE'}
-                              </span>
-                            )}
-                          </div>
-                          {scanMessage.studentName && (
-                            <p className="font-medium text-slate-700">
-                              Student: <strong>{scanMessage.studentName}</strong> • Date:{' '}
-                              <span className="font-mono">{selectedDate}</span>
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Right Column: Live Scanned Stream */}
-              <div className="lg:col-span-5 space-y-4">
-                <Card className="border-slate-200 bg-white shadow-xs">
-                  <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
-                    <div>
-                      <CardTitle className="text-sm font-bold text-slate-900">
-                        Live Scanned Stream
-                      </CardTitle>
-                      <CardDescription className="text-[11px]">
-                        Students marked during this scanner session
-                      </CardDescription>
-                    </div>
-                    <Badge variant="outline" className="font-mono text-[10px]">
-                      {scannedRecentList.length} Scanned
-                    </Badge>
-                  </CardHeader>
-                  <CardContent className="p-0">
-                    {scannedRecentList.length === 0 ? (
-                      <div className="py-16 text-center text-slate-400 space-y-2">
-                        <QrCode className="h-8 w-8 mx-auto text-slate-300" />
-                        <p className="text-xs font-semibold">No students scanned yet</p>
-                        <p className="text-[10px]">
-                          Scan any student QR or barcode to see live updates.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="divide-y divide-slate-100 max-h-[360px] overflow-y-auto">
-                        {scannedRecentList.map((item, i) => (
-                          <div
-                            key={i}
-                            className="p-3 flex items-center justify-between hover:bg-slate-50 text-xs"
-                          >
-                            <div className="space-y-0.5 min-w-0">
-                              <p className="font-extrabold text-slate-900 truncate">
-                                {item.fullName}
-                              </p>
-                              <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-mono text-slate-500">
-                                  {item.userCode}
-                                </span>
-                                {item.paymentStatus && (
-                                  <span
-                                    className={`text-[9px] font-bold px-1.5 py-0.2 rounded border ${
-                                      item.paymentStatus === 'PAID'
-                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                        : item.paymentStatus === 'NOT_PAID'
-                                        ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                        : item.paymentStatus === 'PENDING'
-                                        ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                        : 'bg-blue-50 text-blue-700 border-blue-200'
-                                    }`}
-                                  >
-                                    {item.paymentStatus === 'PAID'
-                                      ? 'PAID'
-                                      : item.paymentStatus === 'NOT_PAID'
-                                      ? 'NOT PAID'
-                                      : item.paymentStatus === 'PENDING'
-                                      ? 'PENDING'
-                                      : 'FREE'}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-mono text-slate-400">
-                                {item.time}
-                              </span>
-                              <Badge
-                                variant={item.status === 'PRESENT' ? 'success' : 'warning'}
-                                className="text-[10px] px-1.5 py-0"
-                              >
-                                {item.status}
-                              </Badge>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: PAST ATTENDANCE HISTORY (Admin & Center Manager Access) */}
+          {/* TAB 2: PAST ATTENDANCE HISTORY (Admin & Center Manager Access) */}
           {activeTab === 'history' && isManagerOrAdmin && (
             <Card className="border-slate-200 bg-white shadow-xs">
               <CardHeader className="pb-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

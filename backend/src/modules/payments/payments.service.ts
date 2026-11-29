@@ -103,6 +103,27 @@ export class PaymentService {
       dto.billingMonth?.trim() ||
       new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' });
 
+    // 5b. Validate: Student can only pay once per course each month
+    const escapedMonth = billingMonth.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const existingPayment = await PaymentModel.findOne({
+      $or: [{ studentId: studentDoc._id }, { userId: studentDoc.userId }],
+      courseId: course._id,
+      billingMonth: { $regex: new RegExp(`^${escapedMonth}$`, 'i') },
+      status: { $in: ['verified', 'pending'] },
+    });
+
+    if (existingPayment) {
+      if (existingPayment.status === 'verified') {
+        throw ApiError.badRequest(
+          `Tuition fee for "${course.title}" for ${billingMonth} has already been paid and verified (Receipt #${existingPayment.receiptNumber}). Each course can only be paid once per month.`
+        );
+      } else {
+        throw ApiError.badRequest(
+          `A payment for "${course.title}" for ${billingMonth} has already been submitted and is pending verification (Receipt #${existingPayment.receiptNumber}). Each course can only be paid once per month.`
+        );
+      }
+    }
+
     // 6. Create Payment record
     const payment = await PaymentModel.create({
       studentId: studentDoc._id,
@@ -318,6 +339,34 @@ export class PaymentService {
     const payment = await PaymentModel.findById(id);
     if (!payment) {
       throw ApiError.notFound('Payment record not found');
+    }
+
+    if (payment.status === 'verified') {
+      return this.paymentRepo.findByIdWithPopulated(payment._id.toString());
+    }
+
+    // Validate: Ensure another payment for this student, course, and billing month is not already verified
+    if (payment.billingMonth) {
+      const escapedMonth = payment.billingMonth.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const studentCriteria = [];
+      if (payment.studentId) studentCriteria.push({ studentId: payment.studentId });
+      if (payment.userId) studentCriteria.push({ userId: payment.userId });
+
+      if (studentCriteria.length > 0) {
+        const alreadyVerified = await PaymentModel.findOne({
+          _id: { $ne: payment._id },
+          $or: studentCriteria,
+          courseId: payment.courseId,
+          billingMonth: { $regex: new RegExp(`^${escapedMonth}$`, 'i') },
+          status: 'verified',
+        });
+
+        if (alreadyVerified) {
+          throw ApiError.badRequest(
+            `A verified payment for this course for ${payment.billingMonth} already exists (Receipt #${alreadyVerified.receiptNumber}). Each course can only be paid once per month.`
+          );
+        }
+      }
     }
 
     payment.status = 'verified';

@@ -221,6 +221,44 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
       return;
     }
 
+    // Check if student already has a verified or pending payment for this course and month
+    const targetMonth = (formBillingMonth || currentBillingMonth).trim().toLowerCase();
+    const existing = payments.find((p) => {
+      const pCourseId =
+        typeof p.courseId === 'object' && p.courseId
+          ? (p.courseId as any)._id || (p.courseId as any).id
+          : p.courseId;
+      const pStudentId =
+        typeof p.studentId === 'object' && p.studentId
+          ? (p.studentId as any)._id || (p.studentId as any).id
+          : p.studentId;
+      const pUserId =
+        typeof p.userId === 'object' && p.userId
+          ? (p.userId as any)._id || (p.userId as any).id
+          : p.userId;
+      const pMonth = (p.billingMonth || '').trim().toLowerCase();
+      const matchesStudent = pStudentId === formStudentId || pUserId === formStudentId;
+      return (
+        matchesStudent &&
+        pCourseId === formCourseId &&
+        pMonth === targetMonth &&
+        (p.status === 'verified' || p.status === 'pending')
+      );
+    });
+
+    if (existing) {
+      if (existing.status === 'verified') {
+        setFormError(
+          `A verified payment for this student and course for "${formBillingMonth || currentBillingMonth}" already exists (Receipt #${existing.receiptNumber}). Each course can only be paid once per month.`
+        );
+      } else {
+        setFormError(
+          `A pending payment for this student and course for "${formBillingMonth || currentBillingMonth}" already exists (Receipt #${existing.receiptNumber}). Each course can only be paid once per month.`
+        );
+      }
+      return;
+    }
+
     setFormLoading(true);
     try {
       await paymentsApi.recordTuitionPayment({
