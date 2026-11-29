@@ -29,14 +29,32 @@ export class LocalStorageService implements IStorageService {
   private readonly MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
 
   constructor(customBaseDir?: string) {
-    // Default to 'storage' in project root or current working dir
+    const envStorage = process.env.STORAGE_DIR;
+    // Default to customBaseDir, envStorage, or 'storage' in project root or current working dir
     this.baseStorageDir = customBaseDir
       ? path.resolve(customBaseDir)
-      : path.resolve(process.cwd(), 'storage');
+      : envStorage
+        ? path.resolve(envStorage)
+        : path.resolve(process.cwd(), 'storage');
 
-    // Ensure base storage directory exists
-    if (!fs.existsSync(this.baseStorageDir)) {
-      fs.mkdirSync(this.baseStorageDir, { recursive: true });
+    // Ensure base storage directory exists with safe fallback
+    try {
+      if (!fs.existsSync(this.baseStorageDir)) {
+        fs.mkdirSync(this.baseStorageDir, { recursive: true });
+      }
+    } catch (err: any) {
+      if (err.code === 'EACCES') {
+        const fallback = path.resolve('/tmp', 'englishgate_storage');
+        console.warn(
+          `⚠️ [StorageService] Permission denied creating ${this.baseStorageDir}. Falling back to writable temp directory: ${fallback}`
+        );
+        this.baseStorageDir = fallback;
+        if (!fs.existsSync(this.baseStorageDir)) {
+          fs.mkdirSync(this.baseStorageDir, { recursive: true });
+        }
+      } else {
+        throw err;
+      }
     }
   }
 
