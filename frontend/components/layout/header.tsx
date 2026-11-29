@@ -8,12 +8,12 @@ import {
   Menu,
   User as UserIcon,
   LogOut,
-  GraduationCap,
   ChevronDown,
-  Video,
-  FileText,
-  CreditCard,
-  CheckCircle,
+  BookOpen,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+  ExternalLink,
 } from 'lucide-react';
 import { UserRole } from '@/types';
 import { useAuth } from '@/hooks/use-auth';
@@ -22,6 +22,8 @@ export interface HeaderProps {
   currentRole: UserRole;
   onToggleSidebar?: () => void;
   instituteName?: string;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 interface NotificationItem {
@@ -33,7 +35,13 @@ interface NotificationItem {
   type: 'zoom' | 'material' | 'payment';
 }
 
-export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishGate' }: HeaderProps) {
+export function Header({
+  currentRole,
+  onToggleSidebar,
+  instituteName = 'EnglishGate',
+  isCollapsed = false,
+  onToggleCollapse,
+}: HeaderProps) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { user, logout } = useAuth();
@@ -42,33 +50,8 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
   const profileRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
 
-  // Sample realistic notifications for Sri Lankan hybrid LMS
-  const [notifications, setNotifications] = useState<NotificationItem[]>([
-    {
-      id: 'n-1',
-      title: 'Live Zoom Class in 15 Minutes',
-      description: 'IELTS Academic - Interactive Speaking Drill begins at 6:00 PM.',
-      time: '10m ago',
-      read: false,
-      type: 'zoom',
-    },
-    {
-      id: 'n-2',
-      title: 'New Study Material Uploaded',
-      description: 'Module 3: Advanced Phrasal Verbs PDF is now accessible.',
-      time: '1h ago',
-      read: false,
-      type: 'material',
-    },
-    {
-      id: 'n-3',
-      title: 'Monthly Subscription Active',
-      description: 'Billing cycle (8th - 7th) tuition status is verified active.',
-      time: '1d ago',
-      read: true,
-      type: 'payment',
-    },
-  ]);
+  // Notifications
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   // Click outside listener
   useEffect(() => {
@@ -92,20 +75,20 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
 
   const roleConfigs: Record<UserRole, { title: string; badgeClass: string }> = {
     ADMIN: {
-      title: 'Administrator',
-      badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
+      title: 'Admin Portal',
+      badgeClass: 'bg-purple-50 text-purple-700 border-purple-200/90 font-bold',
     },
     TEACHER: {
-      title: 'Faculty Teacher',
-      badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+      title: 'Teacher Portal',
+      badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/90 font-bold',
     },
     STUDENT: {
-      title: 'Enrolled Student',
-      badgeClass: 'bg-blue-50 text-blue-800 border-blue-200/80',
+      title: 'Student Portal',
+      badgeClass: 'bg-blue-50 text-[#2563eb] border-blue-200/90 font-bold',
     },
     CENTER_MANAGER: {
-      title: 'Branch Manager',
-      badgeClass: 'bg-amber-50 text-amber-800 border-amber-200/80',
+      title: 'Manager Portal',
+      badgeClass: 'bg-amber-50 text-amber-900 border-amber-200/90 font-bold',
     },
   };
 
@@ -124,92 +107,94 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
     }
   };
 
-  const displayName = user ? `${user.firstName} ${user.lastName}` : 'Institute User';
-  const displayEmail = user ? user.email : 'demo.user@englishgate.lk';
+  const displayName = user
+    ? `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Student Member'
+    : 'Student';
+
   const initials = user
-    ? `${user.firstName[0] || ''}${user.lastName[0] || ''}`.toUpperCase()
+    ? `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase() || 'EG'
     : 'EG';
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 sm:px-6 backdrop-blur-xl shadow-2xs">
-      {/* Left side: Mobile Toggle & Institute Logo */}
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 w-full items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 sm:px-6 backdrop-blur-xl shadow-2xs font-sans">
+      {/* Left side: Sidebar Toggle & Official Landing Page Branding */}
       <div className="flex items-center gap-3">
+        {/* Mobile Toggle Button */}
         <button
+          type="button"
           onClick={onToggleSidebar}
-          className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors lg:hidden"
+          className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors lg:hidden cursor-pointer"
           aria-label="Toggle Navigation"
         >
           <Menu className="h-5 w-5" />
         </button>
 
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 border border-slate-200 shadow-sm shadow-blue-900/10 group-hover:scale-105 transition-transform overflow-hidden">
+        {/* Desktop Sidebar Collapse / Expand Toggle Button (Right next to Brand) */}
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="hidden lg:flex rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-[#2563eb] transition-colors cursor-pointer"
+            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {isCollapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+          </button>
+        )}
+
+        {/* Official Brand Logo & Name (Exact match to Landing Page) */}
+        <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white p-1 border border-slate-200 shadow-xs group-hover:scale-105 transition-transform overflow-hidden shrink-0">
             <img src="/images/logo.png" alt="EnglishGate Logo" className="h-full w-full object-contain" />
           </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-base tracking-tight text-slate-900">{instituteName}</span>
-              <span className="text-[10px] font-semibold tracking-wider uppercase text-blue-900 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200/60 hidden xs:inline-block">
-                LMS
-              </span>
-            </div>
-            <p className="text-[10px] text-slate-400 font-medium leading-none">Sri Lanka Hybrid Institute</p>
+          <div className="leading-tight">
+            <span className="text-base sm:text-lg font-black tracking-tight text-slate-900 block leading-tight">
+              {instituteName}
+            </span>
+            <span className="block text-[10px] font-bold tracking-wider uppercase text-[#2563eb]">
+              Institute Sri Lanka
+            </span>
           </div>
         </Link>
 
+        {/* Role Pill Badge */}
         <span
-          className={`hidden sm:inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${roleConfigs[currentRole].badgeClass}`}
+          className={`hidden sm:inline-flex items-center rounded-full border px-3 py-0.5 text-xs ${roleConfigs[currentRole].badgeClass}`}
         >
           {roleConfigs[currentRole].title}
         </span>
       </div>
 
-      {/* Right side: Role Switcher & User Profile */}
-      <div className="flex items-center gap-3">
-        {/* Modern Segmented Role Switcher */}
-        <div className="hidden lg:flex items-center p-1 rounded-xl bg-slate-100/80 border border-slate-200/60 text-xs">
-          <span className="text-[11px] font-semibold text-slate-500 px-2">Portal:</span>
-          {[
-            { label: 'Admin', href: '/admin/dashboard' },
-            { label: 'Teacher', href: '/teacher/dashboard' },
-            { label: 'Student', href: '/student/dashboard' },
-            { label: 'Manager', href: '/center-manager/dashboard' },
-          ].map((r) => {
-            const isCurr = pathname.startsWith(r.href.replace('/dashboard', ''));
-            return (
-              <Link
-                key={r.label}
-                href={r.href}
-                className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
-                  isCurr
-                    ? 'bg-white text-blue-950 font-semibold shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                }`}
-              >
-                {r.label}
-              </Link>
-            );
-          })}
-        </div>
+      {/* Right side: Quick Links, Notifications & User Profile */}
+      <div className="flex items-center gap-2.5 sm:gap-3">
+        {/* Quick Link to Courses Catalog (Matches Landing Page) */}
+        <Link
+          href="/courses"
+          className="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#2563eb] hover:bg-blue-50/70 border border-slate-200/80 rounded-full px-3.5 py-1.5 transition-colors"
+        >
+          <BookOpen className="h-3.5 w-3.5 text-[#2563eb]" />
+          <span>Courses Catalog</span>
+        </Link>
 
         {/* Notifications Dropdown */}
         <div className="relative" ref={notifRef}>
           <button
+            type="button"
             onClick={() => setNotificationsOpen(!notificationsOpen)}
-            className="relative rounded-xl p-2 text-slate-500 hover:bg-slate-100/80 hover:text-slate-900 transition-colors"
+            className="relative rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
             aria-label="View notifications"
           >
             <Bell className="h-5 w-5" />
             {unreadCount > 0 && (
               <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-500 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-700"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#2563eb] opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#2563eb]"></span>
               </span>
             )}
           </button>
 
           {notificationsOpen && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div className="absolute right-[-10px] sm:right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-96 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 px-1">
                 <div>
                   <h4 className="text-xs font-bold text-slate-900">Notifications</h4>
@@ -218,7 +203,7 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
                 {unreadCount > 0 && (
                   <button
                     onClick={markAllAsRead}
-                    className="text-[11px] font-semibold text-blue-900 hover:underline"
+                    className="text-[11px] font-semibold text-[#2563eb] hover:underline"
                   >
                     Mark all read
                   </button>
@@ -226,98 +211,107 @@ export function Header({ currentRole, onToggleSidebar, instituteName = 'EnglishG
               </div>
 
               <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto py-1">
-                {notifications.map((n) => (
-                  <div
-                    key={n.id}
-                    className={`p-2.5 rounded-xl transition-colors flex items-start gap-2.5 ${
-                      !n.read ? 'bg-blue-50/50' : 'hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="mt-0.5 rounded-lg p-1.5 bg-white border border-slate-200 text-blue-900 shrink-0">
-                      {n.type === 'zoom' && <Video className="h-3.5 w-3.5 text-blue-700" />}
-                      {n.type === 'material' && <FileText className="h-3.5 w-3.5 text-emerald-700" />}
-                      {n.type === 'payment' && <CreditCard className="h-3.5 w-3.5 text-purple-700" />}
-                    </div>
-                    <div className="flex-1 space-y-0.5 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-slate-900">{n.title}</span>
-                        <span className="text-[10px] text-slate-400">{n.time}</span>
-                      </div>
-                      <p className="text-[11px] text-slate-600 leading-snug">{n.description}</p>
-                    </div>
+                {notifications.length === 0 ? (
+                  <div className="py-8 text-center text-xs text-slate-400">
+                    No new notifications
                   </div>
-                ))}
+                ) : (
+                  notifications.map((n) => (
+                    <div key={n.id} className="py-2.5 px-2 hover:bg-slate-50 rounded-xl transition-colors">
+                      <p className="text-xs font-bold text-slate-900">{n.title}</p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">{n.description}</p>
+                      <span className="text-[10px] text-slate-400 mt-1 block">{n.time}</span>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}
         </div>
 
-        {/* User Profile Dropdown */}
+        {/* User Profile Pill Menu (Matches Landing Page Style) */}
         <div className="relative" ref={profileRef}>
           <button
+            type="button"
             onClick={() => setProfileOpen(!profileOpen)}
-            className="flex items-center gap-2 rounded-xl p-1.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200"
+            className="flex items-center gap-2 p-1 pl-1.5 sm:pr-2.5 rounded-full border border-slate-200/90 hover:border-blue-200 hover:bg-blue-50/40 transition-all cursor-pointer"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-900 to-indigo-700 text-white font-bold text-xs shadow-2xs overflow-hidden">
-              {user?.profileImage ? (
-                <img src={user.profileImage} alt={displayName} className="h-full w-full object-cover" />
-              ) : (
-                initials
-              )}
-            </div>
-            <div className="hidden md:block text-left">
-              <p className="text-xs font-bold text-slate-900 leading-tight">{displayName}</p>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                {user?.userCode ? (
-                  <span className="font-mono text-[10px] font-bold text-blue-900 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200/70">
-                    {user.userCode}
-                  </span>
+            {/* Avatar with Status Dot */}
+            <div className="relative shrink-0">
+              <div className="w-8 h-8 rounded-full overflow-hidden bg-slate-100 ring-1 ring-slate-200 flex items-center justify-center">
+                {user?.profileImage ? (
+                  <img src={user.profileImage} alt={displayName} className="w-full h-full object-cover" />
                 ) : (
-                  <span className="text-[10px] text-slate-500 font-medium capitalize">
-                    {currentRole.replace('_', ' ')}
-                  </span>
+                  <div className="w-full h-full bg-gradient-to-tr from-slate-200 to-slate-300 text-slate-700 font-bold text-xs flex items-center justify-center">
+                    {initials}
+                  </div>
                 )}
               </div>
+              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#00d2d3] border-2 border-white" />
             </div>
+
+            <span className="hidden sm:inline-block text-xs font-bold text-slate-800 max-w-[120px] truncate">
+              {user?.firstName || 'Student'}
+            </span>
             <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
           </button>
 
           {profileOpen && (
-            <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-150 space-y-1">
-              <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/60 rounded-xl mb-1">
+            <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-150">
+              <div className="p-2 border-b border-slate-100">
                 <p className="text-xs font-bold text-slate-900 truncate">{displayName}</p>
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">{user?.email}</p>
                 {user?.userCode && (
-                  <p className="text-[11px] font-mono font-bold text-blue-900 mt-0.5">ID: {user.userCode}</p>
+                  <span className="inline-block font-mono text-[10px] font-bold text-[#2563eb] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200/70 mt-1.5">
+                    {user.userCode}
+                  </span>
                 )}
-                <p className="text-[11px] text-slate-500 truncate mt-0.5">{displayEmail}</p>
-                <div className="mt-2 flex items-center gap-1.5 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full w-fit border border-emerald-200">
-                  <CheckCircle className="h-3 w-3" />
-                  Account Active
-                </div>
               </div>
 
-              <Link
-                href={getProfileLink(currentRole)}
-                className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-xl transition-colors"
-                onClick={() => setProfileOpen(false)}
-              >
-                <UserIcon className="h-4 w-4 text-slate-400" />
-                Profile & Account Settings
-              </Link>
+              <div className="py-1">
+                <Link
+                  href={getProfileLink(currentRole)}
+                  onClick={() => setProfileOpen(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-[#2563eb] rounded-xl transition-colors"
+                >
+                  <UserIcon className="h-4 w-4" />
+                  <span>My Profile</span>
+                </Link>
 
-              <div className="border-t border-slate-100 my-1"></div>
+                <Link
+                  href="/student/dashboard"
+                  onClick={() => setProfileOpen(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-[#2563eb] rounded-xl transition-colors"
+                >
+                  <BookOpen className="h-4 w-4" />
+                  <span>My Courses</span>
+                </Link>
 
-              <button
-                type="button"
-                className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
-                onClick={async () => {
-                  setProfileOpen(false);
-                  await logout();
-                }}
-              >
-                <LogOut className="h-4 w-4 text-rose-500" />
-                Sign Out of Session
-              </button>
+                <Link
+                  href="/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setProfileOpen(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-[#2563eb] rounded-xl transition-colors"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  <span>View Public Site</span>
+                </Link>
+              </div>
+
+              <div className="border-t border-slate-100 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    logout();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span>Log out</span>
+                </button>
+              </div>
             </div>
           )}
         </div>

@@ -163,18 +163,18 @@ export function CourseThumbnailUploader({
             htmlFor="course-cover-input"
             className="flex flex-col items-center justify-center py-6 text-center cursor-pointer space-y-2"
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-900 shadow-xs border border-blue-100">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb] shadow-xs border border-blue-100">
               <ImageIcon className="h-6 w-6" />
             </div>
             <div>
               <p className="text-xs font-bold text-slate-800">
-                Click to upload course cover image <span className="text-blue-900 font-semibold">(PNG)</span>
+                Click to upload course cover image <span className="text-[#2563eb] font-semibold">(PNG)</span>
               </p>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 Recommended 16:9 ratio (e.g. 1280x720) • Max 5 MB
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-900 bg-white border border-slate-200 px-3 py-1 rounded-md shadow-2xs hover:bg-slate-100">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563eb] bg-white border border-slate-200 px-3 py-1 rounded-md shadow-2xs hover:bg-slate-100">
               <Upload className="h-3 w-3" /> Choose PNG File
             </span>
           </label>

@@ -81,7 +81,6 @@ export interface DatabaseHealthData {
   pingMs?: number;
 }
 
-export type CourseLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type CourseStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
 export type DeliveryMode = 'PHYSICAL' | 'ONLINE' | 'HYBRID';
 export type AssignmentStatus = 'ACTIVE' | 'REMOVED';
@@ -94,6 +93,8 @@ export interface Course {
   deliveryMode: DeliveryMode;
   feeLKR: number;
   thumbnailUrl?: string;
+  classDate?: string;
+  classTime?: string;
   status: CourseStatus;
   isActive: boolean;
   teacherId?: string;
@@ -108,7 +109,7 @@ export interface Course {
   category?: string;
   duration?: string;
   durationWeeks?: number;
-  level?: CourseLevel;
+  whatIsIncluded?: string[];
   createdBy?: {
     id: string;
     firstName: string;
@@ -318,6 +319,8 @@ export interface JoinMeetingResponse {
   durationMinutes: number;
   status: ZoomMeetingStatus;
   courseId: string;
+  displayName?: string;
+  studentIdNumber?: string;
 }
 
 export interface RecordingAccessResponse {

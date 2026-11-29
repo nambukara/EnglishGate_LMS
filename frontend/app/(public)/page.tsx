@@ -24,6 +24,8 @@ import {
   Award,
   Lock,
   Search,
+  LogIn,
+  User as UserIcon,
   ExternalLink,
   Calendar,
   Layers,
@@ -32,6 +34,9 @@ import {
   HelpCircle,
   AlertCircle,
   Check,
+  Instagram,
+  Facebook,
+  Twitter,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -42,6 +47,7 @@ import { publicApi, PublicInstituteInfo } from '@/services/public';
 import { authApi } from '@/services/auth';
 import { Course, User } from '@/types';
 import { instituteConfig } from '@/config/institute.config';
+import { LoadingScreen } from '@/components/common/loading-screen';
 
 export default function ProfessionalPublicLandingPage() {
   const [courses, setCourses] = useState<Course[]>([]);
@@ -54,6 +60,7 @@ export default function ProfessionalPublicLandingPage() {
   // Course Filter & Search
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [selectedDeliveryMode, setSelectedDeliveryMode] = useState<string>('ALL');
 
   // Contact Form State
   const [formData, setFormData] = useState({
@@ -118,15 +125,17 @@ export default function ProfessionalPublicLandingPage() {
     }
   };
 
-  const categories = ['ALL', ...Array.from(new Set(courses.map((c) => c.category).filter(Boolean)))];
+  const categories = ['ALL', ...(Array.from(new Set(courses.map((c) => c.category).filter(Boolean))) as string[])];
 
   const filteredCourses = courses.filter((c) => {
     const matchesCategory = selectedCategory === 'ALL' || c.category === selectedCategory;
+    const matchesDeliveryMode = selectedDeliveryMode === 'ALL' || c.deliveryMode === selectedDeliveryMode;
     const matchesSearch =
+      !searchQuery.trim() ||
       c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
+    return matchesCategory && matchesDeliveryMode && matchesSearch;
   });
 
   const handleContactSubmit = async (e: React.FormEvent) => {
@@ -167,111 +176,121 @@ export default function ProfessionalPublicLandingPage() {
     }
   };
 
+  // Only display page once all content is fully loaded
+  if (isLoadingCourses) {
+    return <LoadingScreen fullScreen={true} message="Loading EnglishGate Institute..." />;
+  }
+
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-900 scroll-smooth selection:bg-blue-900 selection:text-white">
+    <div className="min-h-screen bg-white font-sans text-slate-900 scroll-smooth selection:bg-[#2563eb] selection:text-white overflow-x-clip">
       {/* ========================================================
           1. HEADER AND RESPONSIVE NAVIGATION
       ======================================================== */}
-      <header className="sticky top-0 z-50 border-b border-slate-200/90 bg-white/95 backdrop-blur-md transition-all">
+      <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur-md shadow-xs transition-all">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           {/* Brand Logo & Name */}
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white p-1 border border-slate-200 shadow-md shadow-blue-900/10 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white p-1 border border-slate-200 shadow-xs group-hover:scale-105 transition-transform overflow-hidden shrink-0">
               <img src="/images/logo.png" alt="EnglishGate Logo" className="h-full w-full object-contain" />
             </div>
-            <div>
-              <span className="text-xl font-black tracking-tight text-slate-900 block leading-tight">
+            <div className="leading-tight max-w-[190px] xs:max-w-[240px] sm:max-w-none">
+              <span className="text-lg sm:text-xl font-black tracking-tight text-slate-900 block leading-tight truncate sm:whitespace-normal">
                 {instituteConfig.brand.name}
               </span>
-              <span className="block text-[10px] font-bold tracking-wider uppercase text-blue-900">
+              <span className="block text-[10px] font-bold tracking-wider uppercase text-[#2563eb]">
                 Institute Sri Lanka
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-8 text-sm font-semibold text-slate-600">
+          <nav className="hidden lg:flex items-center bg-slate-100/80 border border-slate-200/80 rounded-full p-1.5 shadow-inner gap-1">
             <a
               href="#home"
               onClick={() => setActiveNav('home')}
-              className={`transition-colors hover:text-blue-900 ${activeNav === 'home' ? 'text-blue-900 font-bold' : ''}`}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${activeNav === 'home'
+                ? 'bg-[#2563eb] text-white shadow-xs'
+                : 'text-slate-600 hover:text-[#2563eb] hover:bg-white/80'
+                }`}
             >
               Home
             </a>
             <a
               href="#about"
               onClick={() => setActiveNav('about')}
-              className={`transition-colors hover:text-blue-900 ${activeNav === 'about' ? 'text-blue-900 font-bold' : ''}`}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${activeNav === 'about'
+                ? 'bg-[#2563eb] text-white shadow-xs'
+                : 'text-slate-600 hover:text-[#2563eb] hover:bg-white/80'
+                }`}
             >
-              About Us
+              About
             </a>
             <a
-              href="#courses"
+              href="/courses"
               onClick={() => setActiveNav('courses')}
-              className={`transition-colors hover:text-blue-900 ${activeNav === 'courses' ? 'text-blue-900 font-bold' : ''}`}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${activeNav === 'courses'
+                ? 'bg-[#2563eb] text-white shadow-xs'
+                : 'text-slate-600 hover:text-[#2563eb] hover:bg-white/80'
+                }`}
             >
               Courses
             </a>
             <a
               href="#why-choose-us"
               onClick={() => setActiveNav('why-choose-us')}
-              className={`transition-colors hover:text-blue-900 ${activeNav === 'why-choose-us' ? 'text-blue-900 font-bold' : ''}`}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition-all hidden xl:inline-block ${activeNav === 'why-choose-us'
+                ? 'bg-[#2563eb] text-white shadow-xs'
+                : 'text-slate-600 hover:text-[#2563eb] hover:bg-white/80'
+                }`}
             >
-              Why Choose Us
+              Why Us
             </a>
             <a
-              href="#hybrid-learning"
-              onClick={() => setActiveNav('hybrid-learning')}
-              className={`transition-colors hover:text-blue-900 ${activeNav === 'hybrid-learning' ? 'text-blue-900 font-bold' : ''}`}
+              href="#how-it-works"
+              onClick={() => setActiveNav('how-it-works')}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${activeNav === 'how-it-works'
+                ? 'bg-[#2563eb] text-white shadow-xs'
+                : 'text-slate-600 hover:text-[#2563eb] hover:bg-white/80'
+                }`}
             >
-              Online Learning
-            </a>
-            <a
-              href="#campuses"
-              onClick={() => setActiveNav('campuses')}
-              className={`transition-colors hover:text-blue-900 ${activeNav === 'campuses' ? 'text-blue-900 font-bold' : ''}`}
-            >
-              Campuses
+              How It Works
             </a>
             <a
               href="#contact"
               onClick={() => setActiveNav('contact')}
-              className={`transition-colors hover:text-blue-900 ${activeNav === 'contact' ? 'text-blue-900 font-bold' : ''}`}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${activeNav === 'contact'
+                ? 'bg-[#2563eb] text-white shadow-xs'
+                : 'text-slate-600 hover:text-[#2563eb] hover:bg-white/80'
+                }`}
             >
               Contact
             </a>
           </nav>
 
-          {/* Right Header CTAs */}
+          {/* Right Header Login / Portal Access */}
           <div className="hidden sm:flex items-center gap-3">
             {currentUser ? (
               <Link href={getDashboardHref(currentUser.role)}>
-                <Button size="sm" className="bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold gap-2 shadow-sm h-10 px-4">
+                <Button size="sm" className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full px-5 h-10 shadow-md shadow-blue-500/20 gap-2">
+                  <UserIcon className="h-3.5 w-3.5" />
                   <span>Dashboard ({currentUser.firstName})</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </Link>
             ) : (
-              <>
-                <Link href="/login">
-                  <Button variant="outline" size="sm" className="text-xs font-bold border-slate-300 hover:border-blue-900 hover:text-blue-900 h-10 px-4">
-                    Student Login
-                  </Button>
-                </Link>
-                <Link href="/register">
-                  <Button size="sm" className="bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold gap-1.5 shadow-sm h-10 px-4">
-                    Register Now
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Button>
-                </Link>
-              </>
+              <Link href="/login">
+                <Button size="sm" className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full px-5 h-10 shadow-md shadow-blue-500/20 gap-2 transition-all">
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>Login</span>
+                </Button>
+              </Link>
             )}
           </div>
 
           {/* Mobile Menu Hamburger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none"
+            className="lg:hidden p-2 rounded-xl text-slate-700 hover:text-[#2563eb] hover:bg-blue-50 focus:outline-none transition-colors border border-slate-200"
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -280,79 +299,67 @@ export default function ProfessionalPublicLandingPage() {
 
         {/* Mobile Slide-down Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-b border-slate-200 bg-white px-5 pt-3 pb-6 space-y-4 shadow-xl">
-            <nav className="flex flex-col space-y-2.5 text-sm font-semibold text-slate-700">
+          <div className="lg:hidden border-b border-slate-200 bg-white/98 backdrop-blur-md px-5 pt-3 pb-6 space-y-4 shadow-xl">
+            <nav className="flex flex-col space-y-1 text-sm font-semibold text-slate-700">
               <a
                 href="#home"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-blue-900"
+                className="px-3.5 py-2.5 rounded-xl hover:bg-blue-50 hover:text-[#2563eb] transition-colors"
               >
                 Home
               </a>
               <a
                 href="#about"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-blue-900"
+                className="px-3.5 py-2.5 rounded-xl hover:bg-blue-50 hover:text-[#2563eb] transition-colors"
               >
                 About Us
               </a>
               <a
-                href="#courses"
+                href="/courses"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-blue-900"
+                className="px-3.5 py-2.5 rounded-xl hover:bg-blue-50 hover:text-[#2563eb] transition-colors"
               >
-                Available Courses
+                Courses
               </a>
               <a
                 href="#why-choose-us"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-blue-900"
+                className="px-3.5 py-2.5 rounded-xl hover:bg-blue-50 hover:text-[#2563eb] transition-colors"
               >
                 Why Choose Us
               </a>
               <a
-                href="#hybrid-learning"
+                href="#how-it-works"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-blue-900"
+                className="px-3.5 py-2.5 rounded-xl hover:bg-blue-50 hover:text-[#2563eb] transition-colors"
               >
-                Online & Hybrid Learning
-              </a>
-              <a
-                href="#campuses"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-blue-900"
-              >
-                Physical Campuses
+                How It Works
               </a>
               <a
                 href="#contact"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-blue-900"
+                className="px-3.5 py-2.5 rounded-xl hover:bg-blue-50 hover:text-[#2563eb] transition-colors"
               >
-                Contact & Inquiries
+                Contact
               </a>
             </nav>
 
-            <div className="pt-3 border-t border-slate-100 flex flex-col gap-2.5">
+            <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
               {currentUser ? (
                 <Link href={getDashboardHref(currentUser.role)} onClick={() => setMobileMenuOpen(false)}>
-                  <Button className="w-full bg-blue-900 text-white text-xs font-bold h-11">
-                    Go to Dashboard ({currentUser.firstName})
+                  <Button className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full h-11 gap-2 shadow-sm">
+                    <UserIcon className="h-4 w-4" />
+                    <span>Go to Dashboard ({currentUser.firstName})</span>
                   </Button>
                 </Link>
               ) : (
-                <>
-                  <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
-                    <Button variant="outline" className="w-full text-xs font-bold h-11 border-slate-300">
-                      Student Login
-                    </Button>
-                  </Link>
-                  <Link href="/register" onClick={() => setMobileMenuOpen(false)}>
-                    <Button className="w-full bg-blue-900 text-white text-xs font-bold h-11">
-                      Register Now
-                    </Button>
-                  </Link>
-                </>
+                <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
+                  <Button className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full h-11 gap-2 shadow-md shadow-blue-500/20">
+                    <LogIn className="h-4 w-4" />
+                    <span>Login</span>
+                  </Button>
+                </Link>
               )}
             </div>
           </div>
@@ -360,85 +367,184 @@ export default function ProfessionalPublicLandingPage() {
       </header>
 
       {/* ========================================================
-          2. HERO SECTION
+          2. HERO SECTION (EXACT DESIGN REPLICA)
       ======================================================== */}
       <section
         id="home"
-        className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-blue-950 to-slate-900 py-24 sm:py-32 text-white"
+        className="relative overflow-hidden bg-gradient-to-br from-[#f8f6fc] via-[#f2f4fc] to-[#eaf0f9] pt-8 pb-16 sm:pt-12 sm:pb-20 lg:pt-16 lg:pb-24 text-slate-900"
       >
-        {/* Subtle ambient lighting */}
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-blue-500/15 blur-[140px] pointer-events-none rounded-full" />
+        {/* Floating 3D Pastel Shapes */}
+        {/* 1. Soft mint-green 3D triangle between headline and image */}
+        <div className="absolute top-[50%] left-[44%] hidden xl:block w-12 h-12 bg-gradient-to-br from-emerald-200 to-teal-300 rounded-2xl rotate-45 shadow-lg shadow-teal-500/20 opacity-80 pointer-events-none transform -translate-x-1/2 -translate-y-1/2" />
 
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center space-y-7">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-900/60 px-4 py-1.5 text-xs font-semibold text-blue-200 shadow-sm backdrop-blur-md">
-            <Sparkles className="h-3.5 w-3.5 text-blue-300" />
-            <span>{instituteConfig.hero.badge}</span>
-          </div>
+        {/* 2. Soft peach/coral 3D triangle near bottom left */}
+        <div className="absolute bottom-10 left-[27%] hidden md:block w-14 h-14 bg-gradient-to-tr from-rose-200 to-orange-200 rounded-2xl -rotate-12 shadow-lg shadow-rose-400/20 opacity-70 pointer-events-none" />
 
-          <h1 className="text-4xl sm:text-5xl lg:text-7xl font-black tracking-tight leading-[1.1] max-w-5xl mx-auto">
-            Learn Today. <br className="hidden sm:block" />
-            <span className="bg-gradient-to-r from-blue-200 via-sky-300 to-indigo-200 bg-clip-text text-transparent">
-              Build Your Future.
-            </span>
-          </h1>
+        {/* 3. Soft lavender rounded blur glow at bottom */}
+        <div className="absolute -bottom-8 right-[14%] hidden md:block w-36 h-36 bg-gradient-to-br from-indigo-200/50 to-purple-200/50 rounded-full blur-2xl pointer-events-none" />
 
-          <p className="mx-auto max-w-3xl text-base sm:text-lg text-slate-300 leading-relaxed font-normal">
-            {instituteConfig.hero.subheadline}
-          </p>
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
 
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-3">
-            <a href="#courses">
-              <Button size="lg" className="bg-white text-blue-950 hover:bg-slate-100 font-bold shadow-xl shadow-white/10 gap-2 h-12 px-7 text-sm">
-                Explore Courses
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </a>
-            <Link href="/register">
-              <Button size="lg" variant="outline" className="border-blue-400/50 text-white hover:bg-blue-900/60 font-semibold backdrop-blur-xs h-12 px-7 text-sm">
-                Join Now
-              </Button>
-            </Link>
-          </div>
+            {/* HERO LEFT COLUMN */}
+            <div className="lg:col-span-7 space-y-6 max-w-2xl">
+              <div>
+                <span className="text-xl sm:text-3xl lg:text-4xl font-semibold text-slate-700 tracking-tight block">
+                  Lets
+                </span>
+                <h1 className="text-4xl sm:text-6xl lg:text-7xl xl:text-8xl font-black text-[#2563eb] tracking-tight leading-none my-1 sm:my-2 break-words">
+                  E-learning
+                </h1>
+                <span className="text-3xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold text-slate-800 tracking-tight leading-tight block">
+                  at your home
+                </span>
+              </div>
 
-          {/* Dynamic Statistics Ribbon (Loaded from Real Database) */}
-          <div className="mx-auto mt-14 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4 rounded-2xl border border-blue-800/60 bg-blue-950/50 p-5 backdrop-blur-md shadow-2xl">
-            <div className="p-2">
-              <p className="text-3xl font-black text-white">
-                {instituteInfo ? instituteInfo.activeCourses : courses.length > 0 ? courses.length : 'Active'}
+              <p className="text-slate-500 text-sm sm:text-base leading-relaxed max-w-md">
+                Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam.
               </p>
-              <p className="text-xs text-blue-200 font-medium mt-1">Active Courses</p>
+
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pt-2">
+                <Link href="/register" className="w-full sm:w-auto">
+                  <button className="w-full sm:w-auto text-center rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white font-semibold px-8 py-3.5 shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.02] active:scale-95 transition-all text-sm sm:text-base cursor-pointer">
+                    Apply now
+                  </button>
+                </Link>
+                <a href="#courses" className="w-full sm:w-auto">
+                  <button className="w-full sm:w-auto text-center rounded-full border border-indigo-200/90 bg-white/90 hover:bg-white text-slate-700 font-semibold px-8 py-3.5 shadow-xs hover:shadow transition-all text-sm sm:text-base cursor-pointer">
+                    Courses
+                  </button>
+                </a>
+              </div>
+
+              {/* Social Media Row at Bottom Left */}
+              <div className="pt-6 sm:pt-10 flex items-center gap-2.5">
+                <a
+                  href="https://instagram.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-8 h-8 rounded-full border border-indigo-200 text-indigo-400 hover:text-[#2563eb] hover:border-indigo-400 hover:bg-white flex items-center justify-center transition-colors"
+                  aria-label="Instagram"
+                >
+                  <Instagram className="h-4 w-4" />
+                </a>
+                <a
+                  href="https://facebook.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-8 h-8 rounded-full border border-indigo-200 text-indigo-400 hover:text-[#2563eb] hover:border-indigo-400 hover:bg-white flex items-center justify-center transition-colors"
+                  aria-label="Facebook"
+                >
+                  <Facebook className="h-4 w-4" />
+                </a>
+                <a
+                  href="https://twitter.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-8 h-8 rounded-full border border-indigo-200 text-indigo-400 hover:text-[#2563eb] hover:border-indigo-400 hover:bg-white flex items-center justify-center transition-colors"
+                  aria-label="Twitter"
+                >
+                  <Twitter className="h-4 w-4" />
+                </a>
+                <a
+                  href="https://wa.me/94770000000"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-8 h-8 rounded-full border border-indigo-200 text-indigo-400 hover:text-[#2563eb] hover:border-indigo-400 hover:bg-white flex items-center justify-center transition-colors"
+                  aria-label="WhatsApp"
+                >
+                  <Phone className="h-3.5 w-3.5" />
+                </a>
+              </div>
             </div>
-            <div className="p-2 border-l border-blue-800/50">
-              <p className="text-3xl font-black text-white">
-                {instituteInfo ? instituteInfo.activeTeachers : 'Dedicated'}
-              </p>
-              <p className="text-xs text-blue-200 font-medium mt-1">Expert Teachers</p>
+
+            {/* HERO RIGHT COLUMN (ORGANIC BLOB MASK & ACCENTS) */}
+            <div className="lg:col-span-5 relative flex items-center justify-center lg:justify-end">
+              {/* Layered Mint-Green Leaf Shape Behind Blob */}
+              <div className="absolute -top-6 -right-2 sm:-top-8 sm:right-4 w-60 h-60 sm:w-72 sm:h-72 lg:w-84 lg:h-84 bg-gradient-to-tr from-[#dcfce7] via-[#ecfdf5] to-[#f0fdf4] rounded-[52px] rotate-[26deg] shadow-lg shadow-emerald-500/10 pointer-events-none z-0" />
+
+              {/* Asymmetrical Organic Blob Container */}
+              <div
+                className="relative z-10 w-full max-w-[300px] xs:max-w-[360px] sm:max-w-[430px] lg:max-w-[480px] aspect-[1.12/1] overflow-hidden shadow-2xl shadow-indigo-900/10 bg-white border border-white/60"
+                style={{ borderRadius: '38% 62% 68% 32% / 42% 42% 58% 58%' }}
+              >
+                <img
+                  src="/images/hero-student-hd.jpg"
+                  alt="Student e-learning with headphones at home"
+                  className="w-full h-full object-cover object-center transform hover:scale-105 transition-transform duration-700"
+                />
+              </div>
+
+              {/* Far Right Vertical Dots Slider Indicator */}
+              <div className="hidden lg:flex flex-col items-center gap-2 absolute -right-5 xl:-right-9 top-1/2 -translate-y-1/2 z-20">
+                <span className="w-1.5 h-6 bg-[#2563eb] rounded-full shadow-xs" />
+                <span className="w-1.5 h-1.5 bg-indigo-300 rounded-full" />
+                <span className="w-1.5 h-1.5 bg-indigo-300 rounded-full" />
+                <span className="w-1.5 h-1.5 bg-indigo-300 rounded-full" />
+              </div>
             </div>
-            <div className="p-2 border-l border-blue-800/50">
-              <p className="text-3xl font-black text-white">3</p>
-              <p className="text-xs text-blue-200 font-medium mt-1">Branch Campuses</p>
-            </div>
-            <div className="p-2 border-l border-blue-800/50">
-              <p className="text-3xl font-black text-white">LKR</p>
-              <p className="text-xs text-blue-200 font-medium mt-1">8th–7th Monthly Cycle</p>
-            </div>
+
           </div>
         </div>
       </section>
 
+      {/* Floating Circular Chat Widget at Bottom-Right */}
+      <a
+        href="#contact"
+        className="fixed bottom-6 right-6 z-50 group flex items-center justify-center"
+        aria-label="Contact and Live Inquiries"
+      >
+        <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-[#5d66e8] to-[#767ef2] text-white flex items-center justify-center shadow-xl shadow-blue-500/30 group-hover:scale-110 active:scale-95 transition-all">
+          <MessageCircle className="h-6 w-6 stroke-[2.2]" />
+        </div>
+      </a>
+
+      {/* Dynamic Statistics Ribbon (Transitional card connecting Hero to About) */}
+      <div className="mx-auto max-w-5xl px-4 -mt-7 sm:-mt-9 relative z-20">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 rounded-2xl border border-indigo-100 bg-white/95 p-5 backdrop-blur-md shadow-xl shadow-blue-500/5">
+          <div className="p-2 text-center">
+            <p className="text-2xl sm:text-3xl font-black text-slate-800">
+              {instituteInfo ? instituteInfo.activeCourses : courses.length > 0 ? courses.length : 'Active'}
+            </p>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">Courses</p>
+          </div>
+          <div className="p-2 text-center border-l border-slate-100">
+            <p className="text-2xl sm:text-3xl font-black text-slate-800">
+              {instituteInfo ? instituteInfo.activeTeachers : 'Dedicated'}+
+            </p>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">Lecturers</p>
+          </div>
+          <div className="p-2 text-center border-t sm:border-t-0 sm:border-l border-slate-100">
+            <p className="text-2xl sm:text-3xl font-black text-slate-800">
+              {instituteInfo?.activeStudents !== undefined
+                ? instituteInfo.activeStudents > 0
+                  ? `${instituteInfo.activeStudents}+`
+                  : instituteInfo.activeStudents
+                : 'Enrolled'}
+            </p>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">Students</p>
+          </div>
+          <div className="p-2 text-center border-t sm:border-t-0 border-l border-slate-100">
+            <p className="text-2xl sm:text-3xl font-black text-slate-800">100%</p>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">Syllabus Coverage</p>
+          </div>
+        </div>
+      </div>
+
       {/* ========================================================
           3. ABOUT THE INSTITUTE
       ======================================================== */}
-      <section id="about" className="py-20 sm:py-24 bg-white border-b border-slate-200/80 scroll-mt-20">
+      <section id="about" className="py-20 sm:py-24 bg-white border-b border-indigo-100/60 scroll-mt-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16">
           <div className="text-center space-y-3 max-w-3xl mx-auto">
-            <Badge variant="default" className="text-xs font-semibold px-3 py-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-4 py-1 text-xs font-bold text-[#2563eb] shadow-xs">
               {instituteConfig.about.badge}
-            </Badge>
+            </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
               {instituteConfig.about.title}
             </h2>
-            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+            <p className="text-slate-500 text-sm sm:text-base leading-relaxed">
               {instituteConfig.about.leadParagraph}
             </p>
           </div>
@@ -446,51 +552,55 @@ export default function ProfessionalPublicLandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
             {/* Mission & Vision */}
             <div className="space-y-6">
-              <div className="rounded-2xl border border-slate-200 p-7 bg-slate-50/60 space-y-3 shadow-xs">
-                <div className="flex items-center gap-2.5 text-blue-900 font-bold text-base">
-                  <Compass className="h-5 w-5" />
+              <div className="rounded-3xl border border-indigo-100/70 p-8 bg-[#f9faff] space-y-3.5 shadow-xs hover:border-indigo-200 hover:shadow-md transition-all">
+                <div className="flex items-center gap-2.5 text-[#2563eb] font-bold text-base">
+                  <div className="h-9 w-9 rounded-xl bg-indigo-50 flex items-center justify-center border border-indigo-100/60">
+                    <Compass className="h-5 w-5" />
+                  </div>
                   <h3>Our Mission</h3>
                 </div>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pl-0.5">
                   {instituteConfig.about.mission}
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 p-7 bg-slate-50/60 space-y-3 shadow-xs">
-                <div className="flex items-center gap-2.5 text-blue-900 font-bold text-base">
-                  <Award className="h-5 w-5" />
+              <div className="rounded-3xl border border-indigo-100/70 p-8 bg-[#f9faff] space-y-3.5 shadow-xs hover:border-indigo-200 hover:shadow-md transition-all">
+                <div className="flex items-center gap-2.5 text-[#2563eb] font-bold text-base">
+                  <div className="h-9 w-9 rounded-xl bg-indigo-50 flex items-center justify-center border border-indigo-100/60">
+                    <Award className="h-5 w-5" />
+                  </div>
                   <h3>Our Vision</h3>
                 </div>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pl-0.5">
                   {instituteConfig.about.vision}
                 </p>
               </div>
             </div>
 
             {/* Teaching Approach & Learning Environment */}
-            <div className="rounded-2xl border border-blue-100 bg-blue-50/40 p-8 space-y-6 shadow-xs">
-              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-blue-900" />
+            <div className="rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50/60 via-purple-50/30 to-white p-8 space-y-6 shadow-xs">
+              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2.5">
+                <CheckCircle2 className="h-5 w-5 text-[#2563eb]" />
                 Teaching Approach & Student Success
               </h3>
 
               <div className="space-y-3">
                 {instituteConfig.about.teachingApproach.map((point, idx) => (
                   <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700">
-                    <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <Check className="h-4 w-4 text-[#2563eb] shrink-0 mt-0.5" />
                     <span>{point}</span>
                   </div>
                 ))}
               </div>
 
-              <div className="pt-4 border-t border-blue-200/60 space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-blue-950">
+              <div className="pt-4 border-t border-indigo-200/50 space-y-2.5">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#2563eb]">
                   Modern Learning Environment
                 </h4>
                 <div className="space-y-2.5">
                   {instituteConfig.about.learningEnvironment.map((point, idx) => (
                     <div key={idx} className="flex items-start gap-2 text-xs text-slate-600">
-                      <span className="h-1.5 w-1.5 rounded-full bg-blue-900 mt-1.5 shrink-0" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#2563eb] mt-1.5 shrink-0" />
                       <span>{point}</span>
                     </div>
                   ))}
@@ -504,38 +614,83 @@ export default function ProfessionalPublicLandingPage() {
       {/* ========================================================
           4. FEATURED COURSES SECTION (DYNAMIC FROM API)
       ======================================================== */}
-      <section id="courses" className="py-20 sm:py-24 bg-slate-50/70 border-b border-slate-200/80 scroll-mt-20">
+      <section id="courses" className="py-20 sm:py-24 bg-[#f8f6fc]/70 border-b border-indigo-100/60 scroll-mt-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 border-b border-slate-200 pb-6">
-            <div>
-              <Badge variant="default" className="mb-2 text-xs font-semibold">
-                Course Catalog
-              </Badge>
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 border-b border-indigo-100/80 pb-6">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-4 py-1 text-xs font-bold text-[#2563eb] shadow-xs">
+                <span> Official Course Catalog</span>
+              </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
-                Featured Active Courses
+                Featured Institute Courses
               </h2>
-              <p className="text-slate-500 text-xs sm:text-sm mt-1 max-w-xl">
-                Browse official English programs with transparent tuition fees formatted in Sri Lankan Rupees (LKR).
+              <p className="text-slate-500 text-xs sm:text-sm max-w-xl">
+                Accredited English language programs, flexible online virtual classes, and on-premise physical batches across Sri Lanka.
               </p>
             </div>
 
             {/* Filter and Search Bar */}
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="relative w-64">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+              <div className="relative flex-1 sm:w-64 min-w-[200px]">
+                <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                 <Input
-                  placeholder="Search course title or code..."
+                  placeholder="Search title, code (CRS-...)..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 h-10 text-xs bg-white border-slate-300"
+                  className="pl-9.5 pr-8 h-10 text-xs bg-white border-indigo-200/80 rounded-full focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] shadow-xs"
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 text-xs"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
+              {/* Delivery Mode Filter Pills */}
+              <div className="flex items-center bg-white border border-indigo-200/80 rounded-full p-1 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setSelectedDeliveryMode('ALL')}
+                  className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${selectedDeliveryMode === 'ALL'
+                    ? 'bg-[#2563eb] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-[#2563eb]'
+                    }`}
+                >
+                  All Modes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDeliveryMode('ONLINE')}
+                  className={`px-3 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1 ${selectedDeliveryMode === 'ONLINE'
+                    ? 'bg-[#2563eb] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-[#2563eb]'
+                    }`}
+                >
+                  <Video className="h-3 w-3" />
+                  <span>Online</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDeliveryMode('PHYSICAL')}
+                  className={`px-3 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1 ${selectedDeliveryMode === 'PHYSICAL'
+                    ? 'bg-[#2563eb] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-[#2563eb]'
+                    }`}
+                >
+                  <Building className="h-3 w-3" />
+                  <span>Physical</span>
+                </button>
               </div>
 
               {categories.length > 1 && (
                 <select
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 focus:outline-none"
+                  className="h-10 rounded-full border border-indigo-200/80 bg-white px-4 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#2563eb] shadow-xs"
                 >
                   {categories.map((cat) => (
                     <option key={cat} value={cat}>
@@ -547,33 +702,80 @@ export default function ProfessionalPublicLandingPage() {
             </div>
           </div>
 
+          {/* Results Summary Counter */}
+          {!isLoadingCourses && !courseError && courses.length > 0 && (
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Showing <strong className="text-slate-800">{filteredCourses.length}</strong> of{' '}
+                <strong className="text-slate-800">{courses.length}</strong> active courses registered in database
+              </span>
+              {(searchQuery || selectedDeliveryMode !== 'ALL' || selectedCategory !== 'ALL') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedDeliveryMode('ALL');
+                    setSelectedCategory('ALL');
+                  }}
+                  className="text-[#2563eb] hover:underline font-semibold"
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Course Grid State Handling */}
           {isLoadingCourses ? (
-            <div className="py-20 text-center space-y-3">
-              <div className="inline-block h-8 w-8 animate-spin rounded-full border-3 border-blue-900 border-t-transparent"></div>
-              <p className="text-xs font-medium text-slate-500">Retrieving active courses from educational database...</p>
-            </div>
+            <LoadingScreen
+              message="Retrieving active courses from educational database..."
+              fullScreen={false}
+              className="py-14"
+            />
           ) : courseError ? (
-            <div className="rounded-2xl border border-red-200 bg-red-50/70 p-10 text-center space-y-3">
+            <div className="rounded-3xl border border-red-200 bg-red-50/70 p-10 text-center space-y-3">
               <AlertCircle className="h-8 w-8 mx-auto text-red-600" />
               <p className="text-sm font-bold text-red-900">{courseError}</p>
-              <Button size="sm" variant="outline" onClick={() => window.location.reload()} className="text-xs">
+              <Button size="sm" variant="outline" onClick={() => window.location.reload()} className="text-xs rounded-full">
                 Retry Connection
               </Button>
             </div>
           ) : filteredCourses.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-14 text-center space-y-3 shadow-xs">
-              <BookOpen className="h-10 w-10 mx-auto text-slate-300" />
-              <h3 className="text-base font-bold text-slate-900">No Active Courses Found</h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                No active courses match your current search criteria. You can register online to be notified when enrollment opens for the next batch.
-              </p>
-              <div className="pt-2">
-                <Link href="/register">
-                  <Button size="sm" className="bg-blue-900 text-white text-xs font-bold">
-                    Register for Next Batch
+            <div className="rounded-3xl border border-indigo-100 bg-white p-14 text-center space-y-4 shadow-xs">
+              <div className="h-12 w-12 rounded-2xl bg-indigo-50 text-indigo-400 flex items-center justify-center mx-auto">
+                <BookOpen className="h-6 w-6" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-slate-900">
+                  {courses.length === 0 ? 'No Active Courses Found' : 'No Matching Courses Found'}
+                </h3>
+                <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                  {courses.length === 0
+                    ? 'There are currently no active public courses in the database. Please check back shortly or contact our admissions office.'
+                    : 'No courses match your active filter criteria. Try clearing search filters to see all available programs.'}
+                </p>
+              </div>
+              <div>
+                {courses.length > 0 ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSelectedDeliveryMode('ALL');
+                      setSelectedCategory('ALL');
+                    }}
+                    className="text-xs rounded-full border-indigo-200 text-slate-700 hover:bg-indigo-50"
+                  >
+                    Clear Filter
                   </Button>
-                </Link>
+                ) : (
+                  <a href="#contact">
+                    <Button size="sm" className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full px-5">
+                      Contact Admissions
+                    </Button>
+                  </a>
+                )}
               </div>
             </div>
           ) : (
@@ -581,86 +783,171 @@ export default function ProfessionalPublicLandingPage() {
               {filteredCourses.map((c, idx) => (
                 <Card
                   key={c.id || (c as any)._id || c.code || `crs-${idx}`}
-                  className="flex flex-col justify-between border-slate-200 hover:border-blue-300 hover:shadow-lg transition-all duration-200 overflow-hidden bg-white"
+                  className="flex flex-col justify-between border-indigo-100/80 hover:border-indigo-300 hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-300 overflow-hidden bg-white rounded-3xl group"
                 >
-                  <CardHeader className="space-y-2.5 pb-4">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] font-bold text-blue-900 bg-blue-50 px-2.5 py-0.5 rounded border border-blue-200/60">
-                        {c.code}
-                      </span>
-                      <Badge variant="success" className="text-[10px]">
-                        {c.level || 'ALL LEVELS'}
-                      </Badge>
-                    </div>
+                  {/* Top Thumbnail / Banner */}
+                  <div>
+                    {c.thumbnailUrl ? (
+                      <div className="aspect-[16/9] w-full bg-slate-100 overflow-hidden border-b border-indigo-50 relative">
+                        <img
+                          src={c.thumbnailUrl}
+                          alt={c.title}
+                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute top-3 right-3">
+                          <span
+                            className={`text-[10px] font-bold shadow-xs px-3 py-1 rounded-full flex items-center gap-1 ${c.deliveryMode === 'ONLINE' ? 'bg-emerald-600 text-white' : 'bg-[#2563eb] text-white'
+                              }`}
+                          >
+                            {c.deliveryMode === 'ONLINE' ? (
+                              <>
+                                <Video className="h-3 w-3" />
+                                <span>Online Virtual</span>
+                              </>
+                            ) : (
+                              <>
+                                <Building className="h-3 w-3" />
+                                <span>Physical Classroom</span>
+                              </>
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="aspect-[16/9] w-full bg-gradient-to-br from-[#2563eb] via-[#3b82f6] to-[#60a5fa] p-5 flex flex-col justify-between text-white relative overflow-hidden border-b border-indigo-100">
+                        <div className="flex items-center justify-between relative z-10">
+                          <span className="font-mono text-xs font-bold bg-white/20 px-3 py-0.5 rounded-full backdrop-blur-xs">
+                            {c.code}
+                          </span>
+                          <span
+                            className={`text-[10px] font-bold shadow-xs px-3 py-1 rounded-full flex items-center gap-1 ${c.deliveryMode === 'ONLINE' ? 'bg-emerald-500/90 text-white' : 'bg-white/25 text-white'
+                              }`}
+                          >
+                            {c.deliveryMode === 'ONLINE' ? (
+                              <>
+                                <Video className="h-3 w-3" />
+                                <span>Online Virtual</span>
+                              </>
+                            ) : (
+                              <>
+                                <Building className="h-3 w-3" />
+                                <span>Physical Classroom</span>
+                              </>
+                            )}
+                          </span>
+                        </div>
+                        <div className="relative z-10 flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-2xl bg-white/20 flex items-center justify-center text-white border border-white/30 shrink-0">
+                            <GraduationCap className="h-5 w-5" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-extrabold text-sm text-white line-clamp-1 leading-snug">{c.title}</p>
+                            <p className="text-[10px] text-indigo-100">EnglishGate Institute</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
-                    <CardTitle className="text-lg font-bold text-slate-900 leading-snug">
-                      {c.title}
-                    </CardTitle>
+                    <CardHeader className="space-y-2.5 pb-4">
+                      {c.thumbnailUrl && (
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-[11px] font-bold text-[#2563eb] bg-indigo-50 px-3 py-0.5 rounded-full border border-indigo-200/60">
+                            {c.code}
+                          </span>
+                        </div>
+                      )}
 
-                    <CardDescription className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                      {c.description}
-                    </CardDescription>
+                      <CardTitle className="text-lg font-bold text-slate-900 group-hover:text-[#2563eb] transition-colors leading-snug line-clamp-2">
+                        {c.title}
+                      </CardTitle>
 
-                    <div className="flex items-center gap-3 pt-2 text-xs text-slate-600 font-medium">
-                      <span className="flex items-center gap-1">
-                        <Video className="h-3.5 w-3.5 text-blue-700" />
-                        {c.deliveryMode || 'HYBRID'}
-                      </span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5 text-slate-400" />
-                        {c.duration || `${c.durationWeeks || 12} Weeks`}
-                      </span>
-                    </div>
-                  </CardHeader>
+                      <CardDescription className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                        {c.description}
+                      </CardDescription>
 
-                  <CardContent className="space-y-3 pt-0 border-t border-slate-100 bg-slate-50/50 p-5">
+                      {/* Course Schedule or Duration if available in DB */}
+                      <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-slate-600 font-medium">
+                        {(c.classDate || c.classTime) && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 text-[#2563eb] font-semibold text-[11px]">
+                            <Calendar className="h-3 w-3" />
+                            <span>
+                              {c.classDate ? `${c.classDate} ` : ''}
+                              {c.classTime || ''}
+                            </span>
+                          </span>
+                        )}
+                        {(c.duration || c.durationWeeks) && (
+                          <span className="inline-flex items-center gap-1 text-slate-500 text-[11px]">
+                            <Clock className="h-3 w-3 text-slate-400" />
+                            <span>{c.duration || `${c.durationWeeks} Weeks`}</span>
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Assigned Lecturer if present in DB */}
+                      {c.assignedTeacher && (
+                        <div className="flex items-center gap-2 pt-2 border-t border-indigo-50 text-xs text-slate-600">
+                          <div className="h-6 w-6 rounded-full bg-blue-100 text-[#2563eb] flex items-center justify-center font-bold text-[10px] overflow-hidden shrink-0">
+                            {c.assignedTeacher.profileImage ? (
+                              <img src={c.assignedTeacher.profileImage} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              <UserIcon className="h-3.5 w-3.5" />
+                            )}
+                          </div>
+                          <span className="font-medium truncate text-xs">
+                            Lecturer: {c.assignedTeacher.firstName} {c.assignedTeacher.lastName}
+                          </span>
+                        </div>
+                      )}
+                    </CardHeader>
+                  </div>
+
+                  {/* Card Bottom: Fee and CTA */}
+                  <CardContent className="space-y-3 pt-3 border-t border-indigo-50 bg-[#fafbff] p-5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-500 font-medium">Monthly Tuition:</span>
-                      <span className="text-lg font-black text-blue-950">
+                      <span className="text-lg font-black text-slate-900">
                         {formatLKR(c.feeLKR || 0)}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <Link href={`/courses/${c.id}`} className="block">
-                        <Button variant="outline" size="sm" className="w-full text-xs font-bold border-slate-300 hover:bg-white">
-                          View Details
-                        </Button>
-                      </Link>
-                      <Link href="/register" className="block">
-                        <Button size="sm" className="w-full bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold gap-1 shadow-xs">
-                          <span>Enroll Now</span>
-                          <ArrowRight className="h-3 w-3" />
-                        </Button>
-                      </Link>
-                    </div>
+                    <Link href={`/courses/${c.id}`} className="block">
+                      <Button
+                        size="sm"
+                        className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold gap-1.5 shadow-md shadow-blue-500/20 hover:shadow-blue-500/30 rounded-full h-10 transition-all"
+                      >
+                        <span>View Syllabus & Details</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
                   </CardContent>
                 </Card>
               ))}
             </div>
           )}
 
-          <div className="text-center pt-4">
-            <Link href="/courses">
-              <Button variant="outline" size="lg" className="border-slate-300 text-xs font-bold gap-2">
-                <span>View All Institute Courses</span>
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
+          {courses.length > 0 && (
+            <div className="text-center pt-4">
+              <Link href="/courses">
+                <Button variant="outline" size="lg" className="border-indigo-200/90 hover:bg-indigo-50/50 text-slate-700 text-xs font-bold gap-2 rounded-full px-8 shadow-xs">
+                  <span>Explore All Academic Courses ({courses.length})</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            </div>
+          )}
         </div>
-      </section>
+      </section >
 
       {/* ========================================================
           5. WHY CHOOSE US SECTION (GENUINE LMS CAPABILITIES)
       ======================================================== */}
-      <section id="why-choose-us" className="py-20 sm:py-24 bg-white border-b border-slate-200/80 scroll-mt-20">
+      < section id="why-choose-us" className="py-20 sm:py-24 bg-white border-b border-indigo-100/60 scroll-mt-20" >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <Badge variant="default" className="text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-4 py-1 text-xs font-bold text-[#2563eb] shadow-xs">
               Institute Strengths
-            </Badge>
+            </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
               Why Choose EnglishGate
             </h2>
@@ -670,8 +957,8 @@ export default function ProfessionalPublicLandingPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="rounded-2xl border border-slate-200 p-6 space-y-3 hover:border-blue-200 hover:shadow-md transition-all">
-              <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center font-bold">
+            <div className="rounded-3xl border border-indigo-100/70 p-6 space-y-3.5 hover:border-indigo-300 hover:shadow-xl hover:shadow-blue-500/5 transition-all bg-white">
+              <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 text-[#2563eb] flex items-center justify-center font-bold shadow-xs border border-indigo-100/60">
                 <Users className="h-5 w-5" />
               </div>
               <h3 className="text-base font-bold text-slate-900">Experienced Teachers</h3>
@@ -680,8 +967,8 @@ export default function ProfessionalPublicLandingPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 p-6 space-y-3 hover:border-blue-200 hover:shadow-md transition-all">
-              <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center font-bold">
+            <div className="rounded-3xl border border-indigo-100/70 p-6 space-y-3.5 hover:border-indigo-300 hover:shadow-xl hover:shadow-blue-500/5 transition-all bg-white">
+              <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 text-[#2563eb] flex items-center justify-center font-bold shadow-xs border border-indigo-100/60">
                 <Video className="h-5 w-5" />
               </div>
               <h3 className="text-base font-bold text-slate-900">Interactive Zoom Classes</h3>
@@ -690,8 +977,8 @@ export default function ProfessionalPublicLandingPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 p-6 space-y-3 hover:border-blue-200 hover:shadow-md transition-all">
-              <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center font-bold">
+            <div className="rounded-3xl border border-indigo-100/70 p-6 space-y-3.5 hover:border-indigo-300 hover:shadow-xl hover:shadow-blue-500/5 transition-all bg-white">
+              <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 text-[#2563eb] flex items-center justify-center font-bold shadow-xs border border-indigo-100/60">
                 <FileText className="h-5 w-5" />
               </div>
               <h3 className="text-base font-bold text-slate-900">Structured PDF Materials</h3>
@@ -700,8 +987,8 @@ export default function ProfessionalPublicLandingPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 p-6 space-y-3 hover:border-blue-200 hover:shadow-md transition-all">
-              <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center font-bold">
+            <div className="rounded-3xl border border-indigo-100/70 p-6 space-y-3.5 hover:border-indigo-300 hover:shadow-xl hover:shadow-blue-500/5 transition-all bg-white">
+              <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 text-[#2563eb] flex items-center justify-center font-bold shadow-xs border border-indigo-100/60">
                 <Lock className="h-5 w-5" />
               </div>
               <h3 className="text-base font-bold text-slate-900">Secure Student Portal</h3>
@@ -710,8 +997,8 @@ export default function ProfessionalPublicLandingPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 p-6 space-y-3 hover:border-blue-200 hover:shadow-md transition-all">
-              <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center font-bold">
+            <div className="rounded-3xl border border-indigo-100/70 p-6 space-y-3.5 hover:border-indigo-300 hover:shadow-xl hover:shadow-blue-500/5 transition-all bg-white">
+              <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 text-[#2563eb] flex items-center justify-center font-bold shadow-xs border border-indigo-100/60">
                 <Building className="h-5 w-5" />
               </div>
               <h3 className="text-base font-bold text-slate-900">Physical Campus Network</h3>
@@ -720,18 +1007,18 @@ export default function ProfessionalPublicLandingPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 p-6 space-y-3 hover:border-blue-200 hover:shadow-md transition-all">
-              <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center font-bold">
+            <div className="rounded-3xl border border-indigo-100/70 p-6 space-y-3.5 hover:border-indigo-300 hover:shadow-xl hover:shadow-blue-500/5 transition-all bg-white">
+              <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 text-[#2563eb] flex items-center justify-center font-bold shadow-xs border border-indigo-100/60">
                 <CreditCard className="h-5 w-5" />
               </div>
               <h3 className="text-base font-bold text-slate-900">LKR Monthly Subscriptions</h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Predictable 8th–7th monthly tuition cycles with counter cash payments or bank deposit slips.
+                Predictable monthly tuition cycles with counter cash payments or bank deposit slips.
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 p-6 space-y-3 hover:border-blue-200 hover:shadow-md transition-all">
-              <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center font-bold">
+            <div className="rounded-3xl border border-indigo-100/70 p-6 space-y-3.5 hover:border-indigo-300 hover:shadow-xl hover:shadow-blue-500/5 transition-all bg-white">
+              <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 text-[#2563eb] flex items-center justify-center font-bold shadow-xs border border-indigo-100/60">
                 <Clock className="h-5 w-5" />
               </div>
               <h3 className="text-base font-bold text-slate-900">Cloud Recorded Lectures</h3>
@@ -740,8 +1027,8 @@ export default function ProfessionalPublicLandingPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 p-6 space-y-3 hover:border-blue-200 hover:shadow-md transition-all">
-              <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center font-bold">
+            <div className="rounded-3xl border border-indigo-100/70 p-6 space-y-3.5 hover:border-indigo-300 hover:shadow-xl hover:shadow-blue-500/5 transition-all bg-white">
+              <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 text-[#2563eb] flex items-center justify-center font-bold shadow-xs border border-indigo-100/60">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <h3 className="text-base font-bold text-slate-900">Student Progress Support</h3>
@@ -751,90 +1038,17 @@ export default function ProfessionalPublicLandingPage() {
             </div>
           </div>
         </div>
-      </section>
+      </section >
 
       {/* ========================================================
-          6. HYBRID LEARNING SECTION (PHYSICAL VS ONLINE)
+          6. HOW IT WORKS SECTION (STUDENT JOURNEY)
       ======================================================== */}
-      <section id="hybrid-learning" className="py-20 sm:py-24 bg-slate-900 text-white scroll-mt-20">
+      <section id="how-it-works" className="py-20 sm:py-24 bg-[#f8f6fc]/70 border-b border-indigo-100/60 scroll-mt-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <Badge variant="outline" className="text-xs font-semibold text-blue-300 border-blue-400/30">
-              {instituteConfig.hybrid.badge}
-            </Badge>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-              {instituteConfig.hybrid.title}
-            </h2>
-            <p className="text-slate-400 text-xs sm:text-sm">
-              {instituteConfig.hybrid.description}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
-            {/* Physical Learning Card */}
-            <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-8 sm:p-10 flex flex-col justify-between space-y-6">
-              <div className="space-y-5">
-                <div className="h-12 w-12 rounded-2xl bg-blue-900/60 border border-blue-500/30 flex items-center justify-center text-blue-300">
-                  <Building className="h-6 w-6" />
-                </div>
-                <h3 className="text-xl font-bold text-white">
-                  {instituteConfig.hybrid.physicalTitle}
-                </h3>
-                <div className="space-y-3 text-xs sm:text-sm text-slate-300">
-                  {instituteConfig.hybrid.physicalPoints.map((point, idx) => (
-                    <div key={idx} className="flex items-start gap-3">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>{point}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="pt-4 border-t border-slate-800">
-                <a href="#campuses" className="text-xs font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1.5">
-                  <span>Explore Campus Facilities</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            </div>
-
-            {/* Online Learning Card */}
-            <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-8 sm:p-10 flex flex-col justify-between space-y-6">
-              <div className="space-y-5">
-                <div className="h-12 w-12 rounded-2xl bg-indigo-900/60 border border-indigo-500/30 flex items-center justify-center text-indigo-300">
-                  <Video className="h-6 w-6" />
-                </div>
-                <h3 className="text-xl font-bold text-white">
-                  {instituteConfig.hybrid.onlineTitle}
-                </h3>
-                <div className="space-y-3 text-xs sm:text-sm text-slate-300">
-                  {instituteConfig.hybrid.onlinePoints.map((point, idx) => (
-                    <div key={idx} className="flex items-start gap-3">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>{point}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="pt-4 border-t border-slate-800">
-                <Link href="/register" className="text-xs font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1.5">
-                  <span>Register for Online Batch</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          7. HOW IT WORKS SECTION (STUDENT JOURNEY)
-      ======================================================== */}
-      <section className="py-20 sm:py-24 bg-white border-b border-slate-200/80">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
-          <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <Badge variant="default" className="text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-4 py-1 text-xs font-bold text-[#2563eb] shadow-xs">
               Simple 4-Step Process
-            </Badge>
+            </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
               How EnglishGate Works
             </h2>
@@ -845,8 +1059,8 @@ export default function ProfessionalPublicLandingPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 relative">
             {/* Step 1 */}
-            <div className="rounded-2xl border border-slate-200 p-6 space-y-3 bg-slate-50/50">
-              <span className="text-2xl font-black text-blue-900 font-mono">01</span>
+            <div className="rounded-3xl border border-indigo-100/70 p-7 space-y-3 bg-white shadow-xs hover:border-indigo-300 hover:shadow-lg transition-all">
+              <span className="text-3xl font-black text-[#2563eb] font-mono">01</span>
               <h3 className="text-base font-bold text-slate-900">Register Account</h3>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Complete the public student registration form and receive your unique Student ID (STU-26xxxx).
@@ -854,8 +1068,8 @@ export default function ProfessionalPublicLandingPage() {
             </div>
 
             {/* Step 2 */}
-            <div className="rounded-2xl border border-slate-200 p-6 space-y-3 bg-slate-50/50">
-              <span className="text-2xl font-black text-blue-900 font-mono">02</span>
+            <div className="rounded-3xl border border-indigo-100/70 p-7 space-y-3 bg-white shadow-xs hover:border-indigo-300 hover:shadow-lg transition-all">
+              <span className="text-3xl font-black text-[#2563eb] font-mono">02</span>
               <h3 className="text-base font-bold text-slate-900">Explore Courses</h3>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Browse our active course catalog, review syllabus outlines, and choose your preferred study schedule.
@@ -863,8 +1077,8 @@ export default function ProfessionalPublicLandingPage() {
             </div>
 
             {/* Step 3 */}
-            <div className="rounded-2xl border border-slate-200 p-6 space-y-3 bg-slate-50/50">
-              <span className="text-2xl font-black text-blue-900 font-mono">03</span>
+            <div className="rounded-3xl border border-indigo-100/70 p-7 space-y-3 bg-white shadow-xs hover:border-indigo-300 hover:shadow-lg transition-all">
+              <span className="text-3xl font-black text-[#2563eb] font-mono">03</span>
               <h3 className="text-base font-bold text-slate-900">Enroll & Subscribe</h3>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Request batch enrollment and settle your monthly tuition via branch counter cash or bank deposit slip.
@@ -872,8 +1086,8 @@ export default function ProfessionalPublicLandingPage() {
             </div>
 
             {/* Step 4 */}
-            <div className="rounded-2xl border border-slate-200 p-6 space-y-3 bg-blue-50/60 border-blue-200">
-              <span className="text-2xl font-black text-blue-900 font-mono">04</span>
+            <div className="rounded-3xl border border-indigo-300/80 p-7 space-y-3 bg-gradient-to-br from-indigo-50/80 to-purple-50/50 shadow-md shadow-blue-500/5">
+              <span className="text-3xl font-black text-[#2563eb] font-mono">04</span>
               <h3 className="text-base font-bold text-slate-900">Start Learning</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
                 Log into your student hub to access live Zoom lectures, download lesson PDFs, and review recordings.
@@ -881,207 +1095,17 @@ export default function ProfessionalPublicLandingPage() {
             </div>
           </div>
         </div>
-      </section>
+      </section >
 
       {/* ========================================================
-          8. STUDENT LMS BENEFITS SECTION
+          7. CONTACT & INQUIRY SECTION (CONFIGURABLE & VALIDATED)
       ======================================================== */}
-      <section className="py-20 sm:py-24 bg-slate-50/60 border-b border-slate-200/80">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <Badge variant="info" className="text-xs font-semibold">
-              Student Hub Features
-            </Badge>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
-              Benefits of the Student Portal
-            </h2>
-            <p className="text-slate-500 text-xs sm:text-sm">
-              All digital learning tools consolidated into one unified, responsive workspace.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="flex items-start gap-4 p-6 rounded-2xl bg-white border border-slate-200 shadow-xs">
-              <div className="p-2.5 rounded-xl bg-blue-50 text-blue-900 shrink-0">
-                <Video className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-900">Scheduled Zoom Live Classes</h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Join online classes directly from your timetable with meeting passcodes automatically applied.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4 p-6 rounded-2xl bg-white border border-slate-200 shadow-xs">
-              <div className="p-2.5 rounded-xl bg-blue-50 text-blue-900 shrink-0">
-                <FileText className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-900">PDF Study Handouts</h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Stream high-definition lecture slides and grammar kits directly in your browser.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4 p-6 rounded-2xl bg-white border border-slate-200 shadow-xs">
-              <div className="p-2.5 rounded-xl bg-blue-50 text-blue-900 shrink-0">
-                <Clock className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-900">Lecture Cloud Recordings</h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Never miss out; review past class recordings published by your instructor at any time.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4 p-6 rounded-2xl bg-white border border-slate-200 shadow-xs">
-              <div className="p-2.5 rounded-xl bg-blue-50 text-blue-900 shrink-0">
-                <CreditCard className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-900">Payment & Receipt Ledger</h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Check verified monthly subscriptions (8th–7th) and download payment receipt records.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4 p-6 rounded-2xl bg-white border border-slate-200 shadow-xs">
-              <div className="p-2.5 rounded-xl bg-blue-50 text-blue-900 shrink-0">
-                <ExternalLink className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-900">Curated Learning Links</h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Direct access to teacher-approved external listening podcasts and practice exercises.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4 p-6 rounded-2xl bg-white border border-slate-200 shadow-xs">
-              <div className="p-2.5 rounded-xl bg-blue-50 text-blue-900 shrink-0">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-900">Mobile & Desktop Friendly</h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Responsive student dashboard optimized for smartphones, tablets, and laptops.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          9. PHYSICAL CAMPUS NETWORK SHOWCASE
-      ======================================================== */}
-      <section id="campuses" className="py-20 sm:py-24 bg-white border-b border-slate-200/80 scroll-mt-20">
+      <section id="contact" className="py-20 sm:py-24 bg-white border-b border-indigo-100/60 scroll-mt-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <Badge variant="default" className="text-xs font-semibold">
-              Regional Presence
-            </Badge>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
-              Our Physical Campuses in Sri Lanka
-            </h2>
-            <p className="text-slate-500 text-xs sm:text-sm">
-              Visit our modern branches for in-person consultations, spoken English batches, and counter admissions.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {instituteConfig.campuses.map((campus) => (
-              <div
-                key={campus.id}
-                className="rounded-2xl border border-slate-200 p-7 flex flex-col justify-between space-y-5 bg-white hover:border-blue-200 hover:shadow-lg transition-all"
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-900 bg-blue-50 px-2.5 py-1 rounded border border-blue-200/60">
-                      {campus.badge}
-                    </span>
-                    <MapPin className="h-4 w-4 text-slate-400" />
-                  </div>
-
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900">{campus.name}</h3>
-                    <p className="text-xs text-slate-500 mt-1">{campus.address}</p>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-100 space-y-2">
-                    <h4 className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Campus Highlights:</h4>
-                    <div className="space-y-1.5">
-                      {campus.features.map((f, fIdx) => (
-                        <div key={fIdx} className="flex items-start gap-2 text-xs text-slate-600">
-                          <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                          <span>{f}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-slate-100 space-y-1.5 text-xs text-slate-500 font-mono">
-                  <div className="flex items-center gap-1.5">
-                    <Phone className="h-3 w-3 text-slate-400" />
-                    <span>{campus.phone}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Mail className="h-3 w-3 text-slate-400" />
-                    <span className="text-blue-900">{campus.email}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          10. CALL-TO-ACTION SECTION
-      ======================================================== */}
-      <section className="py-20 sm:py-24 bg-gradient-to-r from-blue-950 via-blue-900 to-slate-950 text-white">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 text-center space-y-7">
-          <Badge variant="outline" className="text-xs text-blue-200 border-blue-400/40 px-3 py-1">
-            Enrollment Open for Upcoming Term
-          </Badge>
-
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-            Your Learning Journey Starts Here.
-          </h2>
-
-          <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Join our learning community and take the next step toward your educational and career goals with verified English mastery.
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-            <Link href="/register">
-              <Button size="lg" className="bg-white text-blue-950 hover:bg-slate-100 font-bold shadow-xl h-12 px-8 text-sm">
-                Register Now
-              </Button>
-            </Link>
-            <a href="#courses">
-              <Button size="lg" variant="outline" className="border-blue-400/40 text-white hover:bg-blue-900/60 font-semibold h-12 px-8 text-sm">
-                Explore Courses
-              </Button>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          11. CONTACT & INQUIRY SECTION (CONFIGURABLE & VALIDATED)
-      ======================================================== */}
-      <section id="contact" className="py-20 sm:py-24 bg-white border-b border-slate-200/80 scroll-mt-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
-          <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <Badge variant="default" className="text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-4 py-1 text-xs font-bold text-[#2563eb] shadow-xs">
               Get in Touch
-            </Badge>
+            </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
               Contact & Inquiries
             </h2>
@@ -1093,12 +1117,12 @@ export default function ProfessionalPublicLandingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             {/* Left: Configurable Contact Information */}
             <div className="lg:col-span-5 space-y-6">
-              <div className="rounded-2xl border border-slate-200 p-8 space-y-6 bg-slate-50/50">
+              <div className="rounded-3xl border border-indigo-100/80 p-8 space-y-6 bg-[#f9faff]">
                 <h3 className="text-lg font-bold text-slate-900">Institute Admissions Desk</h3>
 
                 <div className="space-y-4 text-xs sm:text-sm text-slate-600">
                   <div className="flex items-start gap-3">
-                    <MapPin className="h-5 w-5 text-blue-900 shrink-0 mt-0.5" />
+                    <MapPin className="h-5 w-5 text-[#2563eb] shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold text-slate-900">Headquarters</p>
                       <p className="text-xs text-slate-500 mt-0.5">{instituteConfig.contact.headquartersAddress}</p>
@@ -1106,7 +1130,7 @@ export default function ProfessionalPublicLandingPage() {
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <Phone className="h-5 w-5 text-blue-900 shrink-0 mt-0.5" />
+                    <Phone className="h-5 w-5 text-[#2563eb] shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold text-slate-900">General Hotline</p>
                       <p className="text-xs text-slate-500 mt-0.5 font-mono">{instituteConfig.contact.generalPhone}</p>
@@ -1122,15 +1146,15 @@ export default function ProfessionalPublicLandingPage() {
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <Mail className="h-5 w-5 text-blue-900 shrink-0 mt-0.5" />
+                    <Mail className="h-5 w-5 text-[#2563eb] shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold text-slate-900">Admissions Email</p>
-                      <p className="text-xs text-blue-900 font-mono mt-0.5">{instituteConfig.contact.admissionsEmail}</p>
+                      <p className="text-xs text-[#2563eb] font-mono mt-0.5">{instituteConfig.contact.admissionsEmail}</p>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <Clock className="h-5 w-5 text-blue-900 shrink-0 mt-0.5" />
+                    <Clock className="h-5 w-5 text-[#2563eb] shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold text-slate-900">Operating Hours</p>
                       <p className="text-xs text-slate-500 mt-0.5">{instituteConfig.contact.businessHours}</p>
@@ -1140,7 +1164,7 @@ export default function ProfessionalPublicLandingPage() {
               </div>
 
               {/* Social Media Links */}
-              <div className="p-6 rounded-2xl border border-slate-200 bg-white flex items-center justify-between">
+              <div className="p-6 rounded-3xl border border-indigo-100/80 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <span className="text-xs font-bold text-slate-700">Connect with EnglishGate:</span>
                 <div className="flex items-center gap-2">
                   {instituteConfig.contact.socialLinks.map((s) => (
@@ -1149,7 +1173,7 @@ export default function ProfessionalPublicLandingPage() {
                       href={s.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-blue-50 hover:text-blue-900 transition-colors"
+                      className="px-3 py-1 rounded-full text-[11px] font-semibold text-[#2563eb] bg-indigo-50 hover:bg-[#2563eb] hover:text-white transition-colors"
                     >
                       {s.platform}
                     </a>
@@ -1160,7 +1184,7 @@ export default function ProfessionalPublicLandingPage() {
 
             {/* Right: Validated Inquiry Submission Form */}
             <div className="lg:col-span-7">
-              <Card className="border-slate-200 shadow-md">
+              <Card className="border-indigo-100/80 shadow-xl shadow-blue-500/5 rounded-3xl p-2 sm:p-4 bg-white">
                 <CardHeader className="space-y-1">
                   <CardTitle className="text-xl font-bold">Send An Inquiry</CardTitle>
                   <CardDescription className="text-xs">
@@ -1171,14 +1195,14 @@ export default function ProfessionalPublicLandingPage() {
                 <CardContent>
                   <form onSubmit={handleContactSubmit} className="space-y-4">
                     {formSuccess && (
-                      <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs font-medium text-emerald-800 flex items-center gap-2">
+                      <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-xs font-medium text-emerald-800 flex items-center gap-2">
                         <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                         <span>{formSuccess}</span>
                       </div>
                     )}
 
                     {formError && (
-                      <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-xs font-medium text-red-800 flex items-center gap-2">
+                      <div className="rounded-2xl bg-red-50 border border-red-200 p-4 text-xs font-medium text-red-800 flex items-center gap-2">
                         <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
                         <span>{formError}</span>
                       </div>
@@ -1192,7 +1216,7 @@ export default function ProfessionalPublicLandingPage() {
                           value={formData.fullName}
                           onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                           required
-                          className="h-10 text-xs"
+                          className="h-10 text-xs rounded-xl border-indigo-200/80 focus:border-[#2563eb]"
                         />
                       </div>
 
@@ -1204,7 +1228,7 @@ export default function ProfessionalPublicLandingPage() {
                           value={formData.email}
                           onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                           required
-                          className="h-10 text-xs"
+                          className="h-10 text-xs rounded-xl border-indigo-200/80 focus:border-[#2563eb]"
                         />
                       </div>
                     </div>
@@ -1217,7 +1241,7 @@ export default function ProfessionalPublicLandingPage() {
                           value={formData.phoneNumber}
                           onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
                           required
-                          className="h-10 text-xs"
+                          className="h-10 text-xs rounded-xl border-indigo-200/80 focus:border-[#2563eb]"
                         />
                       </div>
 
@@ -1227,7 +1251,7 @@ export default function ProfessionalPublicLandingPage() {
                           placeholder="e.g. Spoken English Weekend Batch"
                           value={formData.subject}
                           onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                          className="h-10 text-xs"
+                          className="h-10 text-xs rounded-xl border-indigo-200/80 focus:border-[#2563eb]"
                         />
                       </div>
                     </div>
@@ -1240,14 +1264,14 @@ export default function ProfessionalPublicLandingPage() {
                         value={formData.message}
                         onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                         required
-                        className="w-full rounded-md border border-slate-300 bg-white p-3 text-xs text-slate-900 focus:border-blue-900 focus:outline-none"
+                        className="w-full rounded-xl border border-indigo-200/80 bg-white p-3 text-xs text-slate-900 focus:border-[#2563eb] focus:outline-none"
                       />
                     </div>
 
                     <Button
                       type="submit"
                       disabled={formSubmitting}
-                      className="w-full bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold gap-2 h-11"
+                      className="w-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white text-xs font-bold gap-2 h-11 rounded-full shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.01] active:scale-95 transition-all"
                     >
                       <Send className="h-4 w-4" />
                       <span>{formSubmitting ? 'Sending Inquiry...' : 'Submit Inquiry'}</span>
@@ -1258,25 +1282,25 @@ export default function ProfessionalPublicLandingPage() {
             </div>
           </div>
         </div>
-      </section>
+      </section >
 
       {/* ========================================================
-          12. PROFESSIONAL FOOTER
+          12. PROFESSIONAL FOOTER (CLASS MATE / ENGLISH GATE STYLE)
       ======================================================== */}
-      <footer className="border-t border-slate-200 bg-slate-950 text-slate-300 pt-16 pb-12">
+      < footer className="border-t border-indigo-950 bg-[#13152d] text-slate-300 pt-16 pb-12" >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
             {/* Column 1: Brand & Description */}
             <div className="lg:col-span-2 space-y-4">
               <div className="flex items-center gap-3 text-white">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1 border border-slate-700 shadow-sm overflow-hidden shrink-0">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white p-1 border border-slate-700 shadow-sm overflow-hidden shrink-0">
                   <img src="/images/logo.png" alt="EnglishGate Logo" className="h-full w-full object-contain" />
                 </div>
                 <div>
                   <span className="font-black text-lg tracking-tight block text-white">
                     {instituteConfig.brand.name}
                   </span>
-                  <span className="text-[10px] text-blue-400 font-bold tracking-wider uppercase block">
+                  <span className="text-[10px] text-[#3b82f6] font-bold tracking-wider uppercase block">
                     {instituteConfig.brand.tagline}
                   </span>
                 </div>
@@ -1296,13 +1320,12 @@ export default function ProfessionalPublicLandingPage() {
             <div className="space-y-3 text-xs">
               <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">Quick Navigation</h4>
               <ul className="space-y-2 text-slate-400">
-                <li><a href="#home" className="hover:text-white transition-colors">Home</a></li>
-                <li><a href="#about" className="hover:text-white transition-colors">About Us</a></li>
-                <li><a href="#courses" className="hover:text-white transition-colors">Featured Courses</a></li>
-                <li><a href="#why-choose-us" className="hover:text-white transition-colors">Why Choose Us</a></li>
-                <li><a href="#hybrid-learning" className="hover:text-white transition-colors">Online Learning</a></li>
-                <li><a href="#campuses" className="hover:text-white transition-colors">Branch Campuses</a></li>
-                <li><a href="#contact" className="hover:text-white transition-colors">Contact Inquiries</a></li>
+                <li><a href="#home" className="hover:text-[#848bf9] transition-colors">Home</a></li>
+                <li><a href="#about" className="hover:text-[#848bf9] transition-colors">About Us</a></li>
+                <li><a href="#courses" className="hover:text-[#848bf9] transition-colors">Featured Courses</a></li>
+                <li><a href="#why-choose-us" className="hover:text-[#848bf9] transition-colors">Why Choose Us</a></li>
+                <li><a href="#how-it-works" className="hover:text-[#848bf9] transition-colors">How It Works</a></li>
+                <li><a href="#contact" className="hover:text-[#848bf9] transition-colors">Contact Inquiries</a></li>
               </ul>
             </div>
 
@@ -1310,11 +1333,11 @@ export default function ProfessionalPublicLandingPage() {
             <div className="space-y-3 text-xs">
               <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">Institute Portals</h4>
               <ul className="space-y-2 text-slate-400">
-                <li><Link href="/login" className="hover:text-white transition-colors">Student Login</Link></li>
-                <li><Link href="/register" className="hover:text-white transition-colors">Student Registration</Link></li>
-                <li><Link href="/teacher/dashboard" className="hover:text-white transition-colors">Teacher Faculty Studio</Link></li>
-                <li><Link href="/center-manager/dashboard" className="hover:text-white transition-colors">Center Manager Ops</Link></li>
-                <li><Link href="/admin/dashboard" className="hover:text-white transition-colors">Institutional Admin</Link></li>
+                <li><Link href="/login" className="hover:text-[#848bf9] transition-colors">Student Login</Link></li>
+                <li><Link href="/register" className="hover:text-[#848bf9] transition-colors">Student Registration</Link></li>
+                <li><Link href="/teacher/dashboard" className="hover:text-[#848bf9] transition-colors">Teacher Faculty Studio</Link></li>
+                <li><Link href="/center-manager/dashboard" className="hover:text-[#848bf9] transition-colors">Center Manager Ops</Link></li>
+                <li><Link href="/admin/dashboard" className="hover:text-[#848bf9] transition-colors">Institutional Admin</Link></li>
               </ul>
             </div>
 
@@ -1322,8 +1345,8 @@ export default function ProfessionalPublicLandingPage() {
             <div className="space-y-3 text-xs">
               <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">Policies & Legal</h4>
               <ul className="space-y-2 text-slate-400">
-                <li><Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
-                <li><Link href="/terms" className="hover:text-white transition-colors">Terms and Conditions</Link></li>
+                <li><Link href="/privacy" className="hover:text-[#848bf9] transition-colors">Privacy Policy</Link></li>
+                <li><Link href="/terms" className="hover:text-[#848bf9] transition-colors">Terms and Conditions</Link></li>
                 <li><span className="text-slate-500">Student Code of Conduct</span></li>
                 <li><span className="text-slate-500">Refund & Subscription Rules</span></li>
               </ul>
@@ -1331,19 +1354,19 @@ export default function ProfessionalPublicLandingPage() {
           </div>
 
           {/* Bottom Copyright & Status Bar */}
-          <div className="border-t border-slate-800 pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+          <div className="border-t border-indigo-950/80 pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
             <p>&copy; {new Date().getFullYear()} {instituteConfig.brand.legalName}. All rights reserved.</p>
             <div className="flex items-center gap-3">
               <span>Sri Lanka Standard Time (UTC+05:30)</span>
               <span>&bull;</span>
-              <span className="text-emerald-500 font-semibold flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 LMS Engine Online
               </span>
             </div>
           </div>
         </div>
-      </footer>
-    </div>
+      </footer >
+    </div >
   );
 }

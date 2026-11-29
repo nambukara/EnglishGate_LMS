@@ -20,13 +20,16 @@ export const createCourseSchema = z.object({
     .default('PHYSICAL'),
   feeLKR: z.number().min(0, 'Course fee cannot be negative').default(0),
   thumbnailUrl: z.string().optional().or(z.literal('')),
+  classDate: z.string().optional().or(z.literal('')),
+  classTime: z.string().optional().or(z.literal('')),
+  time: z.string().optional().or(z.literal('')),
   status: z.enum(['DRAFT', 'ACTIVE', 'INACTIVE', 'ARCHIVED']).default('DRAFT'),
   teacherId: z.string().optional().or(z.literal('')),
   category: z.string().optional().or(z.literal('')),
   duration: z.string().optional().or(z.literal('')),
   durationWeeks: z.number().optional(),
-  level: z
-    .enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'beginner', 'intermediate', 'advanced'])
+  whatIsIncluded: z
+    .array(z.string().trim().min(1, 'Included item cannot be empty'))
     .optional(),
 });
 
@@ -44,13 +47,16 @@ export const updateCourseSchema = z.object({
     .optional(),
   feeLKR: z.number().min(0).optional(),
   thumbnailUrl: z.string().optional().or(z.literal('')),
+  classDate: z.string().optional().or(z.literal('')),
+  classTime: z.string().optional().or(z.literal('')),
+  time: z.string().optional().or(z.literal('')),
   status: z.enum(['DRAFT', 'ACTIVE', 'INACTIVE', 'ARCHIVED']).optional(),
   teacherId: z.string().optional().or(z.literal('')),
   category: z.string().optional().or(z.literal('')),
   duration: z.string().optional().or(z.literal('')),
   durationWeeks: z.number().optional(),
-  level: z
-    .enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'beginner', 'intermediate', 'advanced'])
+  whatIsIncluded: z
+    .array(z.string().trim().min(1, 'Included item cannot be empty'))
     .optional(),
 });
 

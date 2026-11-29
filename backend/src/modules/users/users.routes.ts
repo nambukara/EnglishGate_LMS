@@ -25,15 +25,15 @@ router.post(
 // View all users (Admin & Center Manager)
 router.get('/', authorize('ADMIN', 'CENTER_MANAGER'), userController.getAll);
 
-// Create user (Only Admin can create Teachers, Center Managers, Admins, or Students)
+// Create user (Admin can create Teachers, Center Managers, Admins, or Students; Center Manager can create physical Students)
 router.post(
   '/',
-  authorize('ADMIN'),
+  authorize('ADMIN', 'CENTER_MANAGER'),
   validateRequest({ body: createUserSchema }),
   userController.create
 );
 
-// Get specific user (Admin, or user viewing their own profile)
+// Get specific user (Admin, Center Manager, or user viewing their own profile)
 router.get(
   '/:id',
   validateRequest({ params: userIdParamSchema }),
@@ -41,20 +41,28 @@ router.get(
   userController.getById
 );
 
-// Update user profile (Only Admin can update user profile attributes; users cannot change their own profile data)
+// Update user profile (Admin can edit any user; Center Manager can edit student data)
 router.patch(
   '/:id',
-  authorize('ADMIN'),
+  authorize('ADMIN', 'CENTER_MANAGER'),
   validateRequest({ params: userIdParamSchema, body: updateUserSchema }),
   userController.update
 );
 
-// Change user status (Admin only)
+// Change user status (Admin can change any status; Center Manager can change student status)
 router.patch(
   '/:id/status',
-  authorize('ADMIN'),
+  authorize('ADMIN', 'CENTER_MANAGER'),
   validateRequest({ params: userIdParamSchema, body: updateStatusSchema }),
   userController.updateStatus
+);
+
+// Delete user account (Only suspended user accounts can be deleted; Admin can delete any user; Center Manager can delete student accounts)
+router.delete(
+  '/:id',
+  authorize('ADMIN', 'CENTER_MANAGER'),
+  validateRequest({ params: userIdParamSchema }),
+  userController.delete
 );
 
 export default router;

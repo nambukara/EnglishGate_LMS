@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
@@ -15,11 +15,21 @@ import { ProtectedRoute } from '@/components/common/protected-route';
 import { ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { ProfilePictureUploader } from '@/components/common/profile-picture-uploader';
 import { calculateAge, isUnder18 } from '@/lib/age';
+import { useAuth } from '@/hooks/use-auth';
 
 function CreateUserContent() {
   const router = useRouter();
+  const { user: currentUser } = useAuth();
+  const isCenterManager = currentUser?.role === 'CENTER_MANAGER';
 
-  const [role, setRole] = useState<UserRole>('TEACHER');
+  const [role, setRole] = useState<UserRole>('STUDENT');
+
+  useEffect(() => {
+    if (isCenterManager) {
+      setRole('STUDENT');
+    }
+  }, [isCenterManager]);
+
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -27,6 +37,7 @@ function CreateUserContent() {
     phoneNumber: '',
     password: '',
     gender: 'MALE' as 'MALE' | 'FEMALE' | 'OTHER',
+    address: '',
     birthday: '',
     profileImage: '',
     // Teacher specific
@@ -34,6 +45,7 @@ function CreateUserContent() {
     bio: '',
     // Student specific
     isidNumber: '',
+    learningMode: isCenterManager ? 'physical' : 'hybrid',
     parentName: '',
     parentPhone: '',
   });
@@ -88,18 +100,18 @@ function CreateUserContent() {
       errors.phoneNumber = 'Please enter a valid Sri Lankan mobile number (e.g. 077 123 4567).';
     }
 
-    if (!formData.password) {
-      errors.password = 'Initial password is required.';
-    } else if (formData.password.length < 8) {
-      errors.password = 'Password must be at least 8 characters long.';
-    } else if (
-      !/[A-Z]/.test(formData.password) ||
-      !/[a-z]/.test(formData.password) ||
-      !/\d/.test(formData.password) ||
-      !/[!@#$%^&*(),.?":{}|<>]/.test(formData.password)
-    ) {
-      errors.password =
-        'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character (!@#$%^&*).';
+    if (formData.password.trim()) {
+      if (formData.password.length < 8) {
+        errors.password = 'Password must be at least 8 characters long.';
+      } else if (
+        !/[A-Z]/.test(formData.password) ||
+        !/[a-z]/.test(formData.password) ||
+        !/\d/.test(formData.password) ||
+        !/[!@#$%^&*(),.?":{}|<>]/.test(formData.password)
+      ) {
+        errors.password =
+          'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character (!@#$%^&*).';
+      }
     }
 
     if (formData.birthday) {
@@ -110,10 +122,6 @@ function CreateUserContent() {
     }
 
     if (role === 'STUDENT') {
-      if (!formData.isidNumber.trim()) {
-        errors.isidNumber = 'ISID Number is required for student registration.';
-      }
-
       const calculatedAge = calculateAge(formData.birthday);
       if (calculatedAge !== null && calculatedAge < 18) {
         if (!formData.parentName.trim()) {
@@ -140,7 +148,6 @@ function CreateUserContent() {
     e.preventDefault();
     setError(null);
 
-    // Client-side validations with meaningful error messages
     if (!validateForm()) {
       setError('Please review and correct the highlighted fields before submitting.');
       return;
@@ -149,14 +156,16 @@ function CreateUserContent() {
     setLoading(true);
 
     try {
+      const plainPassword = formData.password.trim() || formData.phoneNumber.trim();
       const payload: Parameters<typeof usersApi.createUser>[0] = {
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
         email: formData.email.trim(),
         phoneNumber: formData.phoneNumber.trim(),
-        password: formData.password,
+        password: plainPassword,
         role,
         gender: formData.gender,
+        address: formData.address.trim() || undefined,
         birthday: formData.birthday || undefined,
         profileImage: formData.profileImage || undefined,
       };
@@ -171,6 +180,8 @@ function CreateUserContent() {
       } else if (role === 'STUDENT') {
         payload.studentProfile = {
           isidNumber: formData.isidNumber.trim() || undefined,
+          learningMode: formData.learningMode as any,
+          registrationType: isCenterManager ? 'PHYSICAL' : 'ONLINE',
           parentName: formData.parentName.trim() || undefined,
           parentPhone: formData.parentPhone.trim() || undefined,
         };
@@ -180,7 +191,7 @@ function CreateUserContent() {
       setCreatedCode((res.data as any)?.userCode || null);
       setSuccess(true);
       setTimeout(() => {
-        router.push('/admin/users');
+        router.push(isCenterManager ? '/center-manager/students' : '/admin/users');
       }, 2500);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to create user account. Please check your inputs.');
@@ -189,21 +200,35 @@ function CreateUserContent() {
     }
   };
 
+  const backUrl = isCenterManager ? '/center-manager/students' : '/admin/users';
+
   return (
     <DashboardLayout
-      currentRole="ADMIN"
-      breadcrumbs={[
-        { label: 'Admin Dashboard', href: '/admin/dashboard' },
-        { label: 'User Directory', href: '/admin/users' },
-        { label: 'Create Account' },
-      ]}
-      title="Create New User Account"
-      subtitle="Provision verified staff or student accounts with assigned roles."
+      currentRole={isCenterManager ? 'CENTER_MANAGER' : 'ADMIN'}
+      breadcrumbs={
+        isCenterManager
+          ? [
+              { label: 'Branch Operations', href: '/center-manager/dashboard' },
+              { label: 'Branch Student Learners', href: '/center-manager/students' },
+              { label: 'Register Student' },
+            ]
+          : [
+              { label: 'Admin Dashboard', href: '/admin/dashboard' },
+              { label: 'User Directory', href: '/admin/users' },
+              { label: 'Create Account' },
+            ]
+      }
+      title={isCenterManager ? 'Register New Student' : 'Create New User Account'}
+      subtitle={
+        isCenterManager
+          ? 'Register and enroll on-premise physical or hybrid students for your branch.'
+          : 'Provision verified staff or student accounts with assigned roles and credentials.'
+      }
       action={
-        <Link href="/admin/users">
+        <Link href={backUrl}>
           <Button variant="outline" size="sm">
             <ArrowLeft className="h-4 w-4 mr-1.5" />
-            Back to Directory
+            {isCenterManager ? 'Back to Students' : 'Back to Directory'}
           </Button>
         </Link>
       }
@@ -215,14 +240,20 @@ function CreateUserContent() {
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                 <CheckCircle2 className="h-8 w-8" />
               </div>
-              <h3 className="text-xl font-bold text-slate-900">User Account Created Successfully!</h3>
+              <h3 className="text-xl font-bold text-slate-900">
+                {role === 'STUDENT' ? 'Student Registered Successfully!' : 'User Account Created Successfully!'}
+              </h3>
               {createdCode && (
                 <div className="mx-auto max-w-xs rounded-lg bg-blue-50 border border-blue-200 p-2.5 text-center">
-                  <p className="text-[11px] text-blue-800 font-semibold uppercase tracking-wider">Assigned User ID</p>
+                  <p className="text-[11px] text-blue-800 font-semibold uppercase tracking-wider">
+                    Assigned {role === 'STUDENT' ? 'Student ID' : 'User ID'}
+                  </p>
                   <p className="mt-0.5 font-mono text-xl font-bold text-blue-950">{createdCode}</p>
                 </div>
               )}
-              <p className="text-sm text-slate-600">Redirecting to the user directory...</p>
+              <p className="text-sm text-slate-600">
+                Redirecting to {isCenterManager ? 'branch students...' : 'the user directory...'}
+              </p>
             </CardContent>
           </Card>
         ) : (
@@ -230,35 +261,48 @@ function CreateUserContent() {
             <CardHeader>
               <CardTitle>Account Details</CardTitle>
               <CardDescription>
-                Assign institute role and specify personal and operational attributes.
+                {isCenterManager
+                  ? 'Specify physical student learner attributes and contact information.'
+                  : 'Assign institute role and specify personal and operational attributes.'}
               </CardDescription>
             </CardHeader>
             <CardContent>
               {error && <ErrorMessage message={error} className="mb-4" />}
 
               <form onSubmit={handleSubmit} className="space-y-4">
-                <Select
-                  label="Institute Account Role *"
-                  value={role}
-                  onChange={(e) => {
-                    setRole(e.target.value as UserRole);
-                    if (fieldErrors.role) {
-                      setFieldErrors((prev) => {
-                        const next = { ...prev };
-                        delete next.role;
-                        return next;
-                      });
-                    }
-                  }}
-                  error={fieldErrors.role}
-                  required
-                  options={[
-                    { value: 'TEACHER', label: 'Faculty Teacher' },
-                    { value: 'CENTER_MANAGER', label: 'Center Branch Manager' },
-                    { value: 'STUDENT', label: 'Student Learner' },
-                    { value: 'ADMIN', label: 'System Administrator' },
-                  ]}
-                />
+                {isCenterManager ? (
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700">Account Role</label>
+                    <input
+                      disabled
+                      value="Student Learner (Physical Branch Registration)"
+                      className="flex h-10 w-full rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-blue-950 cursor-not-allowed"
+                    />
+                  </div>
+                ) : (
+                  <Select
+                    label="Institute Account Role *"
+                    value={role}
+                    onChange={(e) => {
+                      setRole(e.target.value as UserRole);
+                      if (fieldErrors.role) {
+                        setFieldErrors((prev) => {
+                          const next = { ...prev };
+                          delete next.role;
+                          return next;
+                        });
+                      }
+                    }}
+                    error={fieldErrors.role}
+                    required
+                    options={[
+                      { value: 'STUDENT', label: 'Student Learner' },
+                      { value: 'TEACHER', label: 'Faculty Teacher' },
+                      { value: 'CENTER_MANAGER', label: 'Center Branch Manager' },
+                      { value: 'ADMIN', label: 'System Administrator' },
+                    ]}
+                  />
+                )}
 
                 <ProfilePictureUploader
                   currentImage={formData.profileImage}
@@ -324,17 +368,27 @@ function CreateUserContent() {
                     ]}
                   />
                   <Input
-                    label="Initial Password *"
+                    label="Initial Password (Optional)"
                     type="password"
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    placeholder="••••••••"
-                    helperText="Min. 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 symbol"
+                    placeholder="Leave blank to use phone number"
+                    helperText="Default is mobile phone number. Or set custom password (min. 8 chars, uppercase, lowercase, number, symbol)."
                     error={fieldErrors.password}
-                    required
                   />
                 </div>
+
+                {/* Residential Address */}
+                <Input
+                  label="Residential Address"
+                  name="address"
+                  value={formData.address}
+                  onChange={handleChange}
+                  placeholder="e.g. No. 124/B, Galle Road, Colombo 03"
+                  helperText="Permanent or home address"
+                  error={fieldErrors.address}
+                />
 
                 {/* Birthday Field with Live Age Indicator */}
                 <div className="space-y-1">
@@ -401,15 +455,28 @@ function CreateUserContent() {
                         </span>
                       )}
                     </div>
-                    <Input
-                      label="ISID Number *"
-                      name="isidNumber"
-                      value={formData.isidNumber}
-                      onChange={handleChange}
-                      placeholder="e.g. ISID-2026-001"
-                      error={fieldErrors.isidNumber}
-                      required
-                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Input
+                        label="ISID Number (Optional)"
+                        name="isidNumber"
+                        value={formData.isidNumber}
+                        onChange={handleChange}
+                        placeholder="e.g. ISID-2026-001 (Optional)"
+                        error={fieldErrors.isidNumber}
+                      />
+
+                      <Select
+                        label="Learning Mode"
+                        name="learningMode"
+                        value={formData.learningMode}
+                        onChange={handleChange}
+                        options={[
+                          { value: 'physical', label: 'Physical (On-Premise Branch Attendance)' },
+                          { value: 'online', label: 'Online (Zoom Virtual Classrooms)' },
+                          { value: 'hybrid', label: 'Hybrid (Both Physical & Online)' },
+                        ]}
+                      />
+                    </div>
 
                     {/* Parent details: Required if under 18, optional if adult */}
                     <div className={`pt-2 border-t border-slate-200 space-y-3 ${
@@ -453,13 +520,13 @@ function CreateUserContent() {
                 )}
 
                 <div className="flex justify-end gap-3 pt-3">
-                  <Link href="/admin/users">
+                  <Link href={backUrl}>
                     <Button type="button" variant="outline">
                       Cancel
                     </Button>
                   </Link>
                   <Button type="submit" isLoading={loading}>
-                    Create Account
+                    {role === 'STUDENT' ? 'Register Student' : 'Create Account'}
                   </Button>
                 </div>
               </form>
@@ -473,9 +540,8 @@ function CreateUserContent() {
 
 export default function CreateUserPage() {
   return (
-    <ProtectedRoute allowedRoles={['ADMIN']}>
+    <ProtectedRoute allowedRoles={['ADMIN', 'CENTER_MANAGER']}>
       <CreateUserContent />
     </ProtectedRoute>
   );
 }
-

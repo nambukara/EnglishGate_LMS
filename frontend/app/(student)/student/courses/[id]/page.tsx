@@ -4,9 +4,6 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { coursesApi } from '@/services/courses';
@@ -16,11 +13,9 @@ import { Course, CourseModule, Lesson, Material, ExternalResource, ZoomMeeting }
 import {
   ArrowLeft,
   BookOpen,
-  FileText,
   Download,
   Eye,
   ExternalLink,
-  Layers,
   Clock,
   AlertCircle,
   X,
@@ -29,25 +24,23 @@ import {
   Video,
   Building,
   Calendar,
-  Copy,
   Check,
   Search,
   User,
   Radio,
-  Share2,
   List,
+  ShieldCheck,
+  AlertTriangle,
 } from 'lucide-react';
-import { LoadingIndicator } from '@/components/common/loading-indicator';
 
 /**
- * High-definition Blue PDF Icon component matching the university LMS screenshot
- * (Rounded blue squircle with document silhouette and crisp white "PDF" label)
+ * Modern Primary Blue PDF Squircle Icon
  */
-const BluePdfIcon = () => (
-  <div className="w-8 h-8 rounded-lg bg-[#0284c7] flex flex-col items-center justify-center text-white shrink-0 shadow-2xs select-none">
+const PrimaryBluePdfIcon = () => (
+  <div className="w-9 h-9 rounded-2xl bg-[#2563eb] flex flex-col items-center justify-center text-white shrink-0 shadow-md shadow-blue-500/20 select-none">
     <div className="flex flex-col items-center justify-center -space-y-0.5">
       <svg
-        className="w-3.5 h-3.5 text-white"
+        className="w-4 h-4 text-white"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -79,9 +72,6 @@ export default function StudentCourseLearningPage() {
   const params = useParams();
   const courseId = params.id as string;
 
-  // Active top-level view: curriculum vs zoom
-  const [activeTab, setActiveTab] = useState<'curriculum' | 'zoom'>('curriculum');
-
   // Core data states
   const [course, setCourse] = useState<Course | null>(null);
   const [modules, setModules] = useState<CourseModule[]>([]);
@@ -103,18 +93,39 @@ export default function StudentCourseLearningPage() {
   // PDF Preview modal state
   const [previewMaterial, setPreviewMaterial] = useState<Material | null>(null);
 
-  // Clipboard copy state
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  // Zoom Security & Join Verification State
+  const [joiningMeetingId, setJoiningMeetingId] = useState<string | null>(null);
+  const [joinBlockedError, setJoinBlockedError] = useState<string | null>(null);
+  const [joiningSuccessNotice, setJoiningSuccessNotice] = useState<string | null>(null);
 
   // Loading and error states
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Copy helper
-  const handleCopy = (text: string, id: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2500);
+  // Secure Server-Verified Join Handler
+  const handleJoinClassroom = async (meetingId: string) => {
+    setJoiningMeetingId(meetingId);
+    setJoinBlockedError(null);
+    setJoiningSuccessNotice(null);
+    try {
+      const res = await zoomService.joinMeeting(meetingId);
+      if (res.joinUrl) {
+        const idLabel = res.displayName || 'Authorized Student';
+        setJoiningSuccessNotice(`Verified: Entering Zoom as "${idLabel}". Opening classroom...`);
+        setTimeout(() => setJoiningSuccessNotice(null), 5000);
+        window.open(res.joinUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        setJoinBlockedError('Unable to generate authorized classroom join credentials.');
+      }
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Access Blocked: Only enrolled students with an active monthly tuition subscription can join this online meeting.';
+      setJoinBlockedError(msg);
+    } finally {
+      setJoiningMeetingId(null);
+    }
   };
 
   // Fetch full classroom data
@@ -130,12 +141,10 @@ export default function StudentCourseLearningPage() {
 
       setCourse(courseRes.data);
       const fetchedModules = modulesRes.data || [];
-      // Sort modules by order
       fetchedModules.sort((a, b) => (a.order || 0) - (b.order || 0));
       setModules(fetchedModules);
       setZoomMeetings(meetingsRes || []);
 
-      // Fetch module-level materials, resources, and any associated lessons
       const lessonsMap: Record<string, Lesson[]> = {};
       const modMaterialsMap: Record<string, Material[]> = {};
       const modResourcesMap: Record<string, ExternalResource[]> = {};
@@ -143,7 +152,6 @@ export default function StudentCourseLearningPage() {
 
       await Promise.all(
         fetchedModules.map(async (mod, idx) => {
-          // By default: expand the first module
           expandMap[mod.id] = idx === 0;
 
           const [lessonsRes, matsRes, resRes] = await Promise.all([
@@ -155,7 +163,6 @@ export default function StudentCourseLearningPage() {
           const rawLessons = lessonsRes.data || [];
           rawLessons.sort((a, b) => (a.order || 0) - (b.order || 0));
 
-          // Also collect any materials/resources attached to lessons so no content is lost
           const enrichedLessons = await Promise.all(
             rawLessons.map(async (les) => {
               const [lMats, lRes] = await Promise.all([
@@ -183,7 +190,7 @@ export default function StudentCourseLearningPage() {
     } catch (err: any) {
       setError(
         err.message ||
-          'Failed to load classroom content. Please verify your enrollment and monthly subscription status.'
+        'Failed to load classroom content. Please verify your enrollment and monthly subscription status.'
       );
     } finally {
       setLoading(false);
@@ -194,7 +201,6 @@ export default function StudentCourseLearningPage() {
     fetchClassroomData();
   }, [fetchClassroomData]);
 
-  // Toggle single module accordion
   const toggleModule = (modId: string) => {
     setExpandedModules((prev) => ({
       ...prev,
@@ -202,7 +208,6 @@ export default function StudentCourseLearningPage() {
     }));
   };
 
-  // Expand all / Collapse all toggle
   const allExpanded = useMemo(() => {
     if (modules.length === 0) return false;
     return modules.every((m) => !!expandedModules[m.id]);
@@ -217,34 +222,14 @@ export default function StudentCourseLearningPage() {
     setExpandedModules(nextMap);
   };
 
-  // Zoom meetings segregation
-  const now = new Date();
-  const liveOrUpcomingMeetings = useMemo(() => {
-    return zoomMeetings.filter((m) => {
-      const start = new Date(m.startTime).getTime();
-      const end = start + m.durationMinutes * 60000;
-      return end >= now.getTime() && m.status !== 'CANCELLED' && m.status !== 'COMPLETED';
-    });
-  }, [zoomMeetings, now]);
+  const activeClassrooms = useMemo(() => {
+    return zoomMeetings.filter((m) => m.status !== 'CANCELLED');
+  }, [zoomMeetings]);
 
   const activeLiveMeeting = useMemo(() => {
-    return zoomMeetings.find((m) => {
-      if (m.status === 'LIVE') return true;
-      const start = new Date(m.startTime).getTime();
-      const end = start + m.durationMinutes * 60000;
-      return now.getTime() >= start && now.getTime() <= end && m.status !== 'CANCELLED';
-    });
-  }, [zoomMeetings, now]);
+    return zoomMeetings.find((m) => m.status === 'LIVE');
+  }, [zoomMeetings]);
 
-  const pastMeetings = useMemo(() => {
-    return zoomMeetings.filter((m) => {
-      const start = new Date(m.startTime).getTime();
-      const end = start + m.durationMinutes * 60000;
-      return end < now.getTime() || m.status === 'COMPLETED';
-    });
-  }, [zoomMeetings, now]);
-
-  // Count total learning resources across all modules
   const totalMaterialsCount = useMemo(() => {
     let count = 0;
     modules.forEach((mod) => {
@@ -260,7 +245,6 @@ export default function StudentCourseLearningPage() {
     return count;
   }, [modules, moduleMaterials, lessonsByModule]);
 
-  // Filter modules based on search
   const filteredModules = useMemo(() => {
     const q = curriculumSearch.trim().toLowerCase();
     if (!q) return modules;
@@ -283,7 +267,6 @@ export default function StudentCourseLearningPage() {
     });
   }, [modules, curriculumSearch, lessonsByModule, moduleMaterials, moduleResources]);
 
-  // When search changes and matches items, auto-expand matching modules
   useEffect(() => {
     if (curriculumSearch.trim()) {
       const nextMap: Record<string, boolean> = {};
@@ -294,7 +277,6 @@ export default function StudentCourseLearningPage() {
     }
   }, [curriculumSearch, filteredModules]);
 
-  // Filter for Drawer
   const filteredDrawerModules = useMemo(() => {
     const q = drawerSearch.trim().toLowerCase();
     if (!q) return modules;
@@ -307,14 +289,14 @@ export default function StudentCourseLearningPage() {
         <DashboardLayout
           currentRole="STUDENT"
           title="Digital Classroom"
+          isLoading={true}
+          loadingMessage="Loading course curriculum, study materials, and Zoom timetable..."
           breadcrumbs={[
-            { label: 'My Courses', href: '/student/courses' },
+            { label: 'My Courses', href: '/student/dashboard' },
             { label: 'Classroom' },
           ]}
         >
-          <div className="py-24">
-            <LoadingIndicator message="Loading course curriculum, study materials, and Zoom timetable..." />
-          </div>
+          <div />
         </DashboardLayout>
       </ProtectedRoute>
     );
@@ -327,43 +309,30 @@ export default function StudentCourseLearningPage() {
         title={course ? `${course.code} • ${course.title}` : 'Digital Classroom'}
         subtitle="Access your academic modules, download lecture PDFs, and join live online Zoom classes."
         breadcrumbs={[
-          { label: 'My Courses', href: '/student/courses' },
+          { label: 'My Courses', href: '/student/dashboard' },
           { label: course?.code || 'Course Classroom' },
         ]}
         action={
           <div className="flex items-center gap-2">
-            <Link href="/student/courses">
-              <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs text-slate-700 border-slate-200">
-                <ArrowLeft className="h-3.5 w-3.5" />
-                All My Courses
-              </Button>
+            <Link href="/student/dashboard">
+              <button className="text-xs font-bold text-slate-700 border border-slate-200/90 bg-white hover:bg-blue-50/50 hover:text-[#2563eb] hover:border-blue-200 rounded-full px-4 h-9.5 transition-all flex items-center gap-2 cursor-pointer shadow-xs">
+                <ArrowLeft className="h-3.5 w-3.5 text-[#2563eb]" />
+                <span>All My Courses</span>
+              </button>
             </Link>
             {activeLiveMeeting && (
-              <a
-                href={activeLiveMeeting.joinUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => zoomService.joinMeeting(activeLiveMeeting.id).catch(() => {})}
+              <button
+                onClick={() => handleJoinClassroom(activeLiveMeeting.id)}
+                className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-full px-5 h-9.5 shadow-md shadow-rose-500/20 flex items-center gap-2 animate-pulse cursor-pointer"
               >
-                <Button size="sm" className="h-9 gap-1.5 text-xs bg-red-600 hover:bg-red-700 text-white shadow-xs font-semibold animate-pulse">
-                  <Radio className="h-4 w-4" />
-                  Join Live Class Now
-                </Button>
-              </a>
+                <Radio className="h-4 w-4" />
+                <span>Join Live Class Now</span>
+              </button>
             )}
           </div>
         }
       >
         <div className="relative space-y-6">
-          {/* Floating Course Index Drawer Toggle (Left Margin) */}
-          <button
-            onClick={() => setIsDrawerOpen(true)}
-            className="fixed left-3 top-1/2 -translate-y-1/2 z-40 w-10 h-10 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-md flex items-center justify-center transition-transform hover:scale-105 group"
-            title="Course Index (Table of Contents)"
-          >
-            <List className="h-5 w-5 text-slate-600 group-hover:text-blue-900" />
-          </button>
-
           {/* Slide-over Drawer for Course Index */}
           {isDrawerOpen && (
             <div className="fixed inset-0 z-50 flex">
@@ -374,12 +343,12 @@ export default function StudentCourseLearningPage() {
               <div className="relative w-full max-w-xs bg-white h-full shadow-2xl p-5 flex flex-col z-10 border-r border-slate-200 animate-in slide-in-from-left duration-200">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
-                    <List className="h-5 w-5 text-blue-900" />
-                    <h3 className="font-bold text-slate-900 text-sm">Course Index</h3>
+                    <List className="h-5 w-5 text-[#2563eb]" />
+                    <h3 className="font-extrabold text-slate-900 text-sm">Course Index</h3>
                   </div>
                   <button
                     onClick={() => setIsDrawerOpen(false)}
-                    className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                    className="p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
                   >
                     <X className="h-5 w-5" />
                   </button>
@@ -387,13 +356,13 @@ export default function StudentCourseLearningPage() {
 
                 <div className="py-3">
                   <div className="relative">
-                    <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                    <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
                     <Input
                       type="text"
                       placeholder="Filter weeks..."
                       value={drawerSearch}
                       onChange={(e) => setDrawerSearch(e.target.value)}
-                      className="h-8 pl-8 text-xs bg-slate-50 border-slate-200"
+                      className="h-9 pl-8 text-xs bg-slate-50 border-slate-200 rounded-full"
                     />
                   </div>
                 </div>
@@ -426,11 +395,10 @@ export default function StudentCourseLearningPage() {
                               }
                             }, 100);
                           }}
-                          className={`w-full text-left p-2.5 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors ${
-                            isExpanded
-                              ? 'bg-blue-50 text-blue-900 border border-blue-200'
-                              : 'text-slate-700 hover:bg-slate-100'
-                          }`}
+                          className={`w-full text-left p-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${isExpanded
+                            ? 'bg-blue-50 text-[#2563eb] border border-blue-200'
+                            : 'text-slate-700 hover:bg-blue-50/40'
+                            }`}
                         >
                           <span className="truncate">{title}</span>
                           <span className="text-[10px] text-slate-400 shrink-0 ml-1">
@@ -447,17 +415,17 @@ export default function StudentCourseLearningPage() {
 
           {/* Access Error Alert */}
           {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50/80 p-5 text-xs text-red-900 space-y-2 shadow-xs">
-              <div className="flex items-center gap-2 font-bold text-sm text-red-800">
-                <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
+            <div className="rounded-[1.75rem] border border-rose-200 bg-rose-50/80 p-5 text-xs text-rose-900 space-y-2 shadow-xs">
+              <div className="flex items-center gap-2 font-bold text-sm text-rose-800">
+                <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
                 <span>Classroom Access Notice</span>
               </div>
               <p className="leading-relaxed">{error}</p>
               <div className="pt-2">
                 <Link href="/student/dashboard">
-                  <Button size="sm" variant="outline" className="text-xs border-red-200 text-red-800">
+                  <button className="text-xs font-bold text-rose-800 border border-rose-300 rounded-full px-4 h-8 bg-white hover:bg-rose-50 transition-colors cursor-pointer">
                     Return to Student Dashboard
-                  </Button>
+                  </button>
                 </Link>
               </div>
             </div>
@@ -465,607 +433,532 @@ export default function StudentCourseLearningPage() {
 
           {course && !error && (
             <>
-              {/* Course Hero Summary Banner */}
-              <Card className="border-slate-200 shadow-sm bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white overflow-hidden">
-                <CardContent className="p-6">
-                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-extrabold bg-blue-500/30 px-2.5 py-0.5 rounded text-white border border-blue-400/30">
-                          {course.code}
-                        </span>
-                        <span
-                          className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
-                            course.deliveryMode === 'ONLINE'
-                              ? 'bg-purple-500/30 text-purple-200 border-purple-400/30'
-                              : 'bg-emerald-500/30 text-emerald-200 border-emerald-400/30'
+              {/* ========================================================
+                  COURSE HERO CARD (Modernized to match site design system)
+              ======================================================== */}
+              <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 sm:p-7 shadow-xs">
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                  <div className="space-y-3 flex-1">
+                    {/* Top Badges Row */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-[#2563eb] bg-blue-50 border border-blue-200/80 px-3 py-1 rounded-full shadow-2xs">
+                        {course.code}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border ${course.deliveryMode === 'ONLINE'
+                          ? 'bg-purple-50 text-purple-700 border-purple-200'
+                          : course.deliveryMode === 'HYBRID'
+                            ? 'bg-sky-50 text-sky-700 border-sky-200'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           }`}
-                        >
-                          {course.deliveryMode === 'ONLINE' ? <Video className="h-3 w-3" /> : <Building className="h-3 w-3" />}
-                          {course.deliveryMode === 'ONLINE' ? 'Online Virtual Classroom' : 'Physical Classroom Course'}
-                        </span>
-                        <Badge variant="success" className="text-[10px]">
-                          ENROLLED (ACTIVE)
-                        </Badge>
-                      </div>
+                      >
+                        {course.deliveryMode === 'ONLINE' ? (
+                          <Video className="h-3.5 w-3.5" />
+                        ) : (
+                          <Building className="h-3.5 w-3.5" />
+                        )}
+                        {course.deliveryMode === 'ONLINE'
+                          ? 'Online Virtual Classroom'
+                          : course.deliveryMode === 'HYBRID'
+                            ? 'Hybrid Classroom Course'
+                            : 'Physical Classroom Course'}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        ENROLLED (ACTIVE)
+                      </span>
+                    </div>
 
-                      <h1 className="text-xl sm:text-2xl font-black tracking-tight">{course.title}</h1>
-                      <p className="text-xs text-blue-100/80 line-clamp-2 max-w-2xl leading-relaxed">
-                        {course.description}
-                      </p>
+                    {/* Course Title & Description */}
+                    <div>
+                      <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                        {course.title}
+                      </h1>
+                      {course.description && (
+                        <p className="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl">
+                          {course.description}
+                        </p>
+                      )}
+                    </div>
 
+                    {/* Meta details: Instructor & Timetable */}
+                    <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-600">
                       {course.assignedTeacher && (
-                        <div className="flex items-center gap-2 pt-1 text-xs text-blue-200">
-                          <User className="h-3.5 w-3.5 text-blue-300" />
+                        <div className="flex items-center gap-1.5 font-medium">
+                          <User className="h-3.5 w-3.5 text-[#2563eb]" />
                           <span>
                             Instructor:{' '}
-                            <strong>
+                            <strong className="text-slate-900 font-bold">
                               {course.assignedTeacher.firstName} {course.assignedTeacher.lastName}
                             </strong>
                           </span>
                         </div>
                       )}
-                    </div>
 
-                    {/* Quick Metrics Badges */}
-                    <div className="flex items-center gap-3 bg-white/10 p-3 rounded-xl border border-white/10 shrink-0">
-                      <div className="text-center px-3">
-                        <span className="text-[10px] font-medium uppercase tracking-wider text-blue-200 block">Weeks / Modules</span>
-                        <span className="text-xl font-bold">{modules.length}</span>
-                      </div>
-                      <div className="h-8 w-px bg-white/20" />
-                      <div className="text-center px-3">
-                        <span className="text-[10px] font-medium uppercase tracking-wider text-blue-200 block">Study PDFs</span>
-                        <span className="text-xl font-bold text-blue-100">{totalMaterialsCount}</span>
-                      </div>
-                      <div className="h-8 w-px bg-white/20" />
-                      <div className="text-center px-3">
-                        <span className="text-[10px] font-medium uppercase tracking-wider text-blue-200 block">Zoom Classes</span>
-                        <span className="text-xl font-bold text-indigo-200">{zoomMeetings.length}</span>
-                      </div>
+                      {(course.classDate || course.classTime) && (
+                        <div className="flex items-center gap-2">
+                          <span className="text-slate-300">•</span>
+                          <div className="flex items-center gap-1.5 font-medium">
+                            <Calendar className="h-3.5 w-3.5 text-[#2563eb]" />
+                            <span className="text-slate-700 font-semibold">
+                              {[course.classDate, course.classTime].filter(Boolean).join(' at ')}
+                            </span>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
-                </CardContent>
-              </Card>
-
-              {/* Navigation Tab Switcher */}
-              <div className="flex items-center border-b border-slate-200 gap-2">
-                <button
-                  onClick={() => setActiveTab('curriculum')}
-                  className={`flex items-center gap-2 px-5 py-3 text-xs font-bold border-b-2 transition-all ${
-                    activeTab === 'curriculum'
-                      ? 'border-blue-900 text-blue-900 bg-blue-50/50 rounded-t-lg'
-                      : 'border-transparent text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <BookOpen className="h-4 w-4" />
-                  <span>Course Content & Study Materials</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('zoom')}
-                  className={`flex items-center gap-2 px-5 py-3 text-xs font-bold border-b-2 transition-all relative ${
-                    activeTab === 'zoom'
-                      ? 'border-indigo-700 text-indigo-700 bg-indigo-50/50 rounded-t-lg'
-                      : 'border-transparent text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Video className="h-4 w-4" />
-                  <span>Live Zoom Classes ({liveOrUpcomingMeetings.length} Scheduled)</span>
-                  {activeLiveMeeting && (
-                    <span className="flex h-2 w-2 rounded-full bg-red-600 animate-ping ml-1" />
-                  )}
-                </button>
+                </div>
               </div>
 
-              {/* ========================================================= */}
-              {/* TAB 1: CURRICULUM - ONLY CONTENT (PDF, LINK) INSIDE MODULE */}
-              {/* ========================================================= */}
-              {activeTab === 'curriculum' && (
-                <div className="space-y-4">
-                  {/* Top Bar: Search and Expand/Collapse Controls */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2 pt-1 border-b border-slate-100">
-                    <div className="relative flex-1 max-w-md">
-                      <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              {/* ========================================================
+                  SECTION 1: ONLINE ZOOM CLASSROOMS
+              ======================================================== */}
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-slate-200/80">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-xl bg-blue-50 text-[#2563eb] shadow-2xs">
+                      <Video className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
+                        Online Zoom Classrooms ({activeClassrooms.length})
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Continuous digital classrooms and scheduled lecture sessions.
+                      </p>
+                    </div>
+                  </div>
+                  {activeLiveMeeting && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs animate-pulse">
+                      <span className="h-2 w-2 rounded-full bg-rose-600" />
+                      Live Class Active Now
+                    </span>
+                  )}
+                </div>
+
+                {joinBlockedError && (
+                  <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-xs text-rose-900 shadow-sm flex items-start justify-between gap-3 animate-in fade-in">
+                    <div className="flex items-start gap-3">
+                      <div className="h-8 w-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5">
+                        <AlertTriangle className="h-4 w-4" />
+                      </div>
+                      <div className="space-y-1">
+                        <h4 className="font-extrabold text-rose-950 text-sm">
+                          Access Denied • Unauthorized Entry Blocked
+                        </h4>
+                        <p className="leading-relaxed text-rose-800">{joinBlockedError}</p>
+                        <p className="text-[11px] text-rose-600">
+                          Only verified students with an active monthly tuition subscription can enter this classroom. Please settle pending payments or contact administration.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setJoinBlockedError(null)}
+                      className="text-rose-400 hover:text-rose-700 p-1 cursor-pointer"
+                      title="Dismiss"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+
+                {joiningSuccessNotice && (
+                  <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-3.5 text-xs text-emerald-900 shadow-xs flex items-center justify-between gap-3 animate-in fade-in">
+                    <div className="flex items-center gap-2.5">
+                      <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span className="font-bold">{joiningSuccessNotice}</span>
+                    </div>
+                    <button
+                      onClick={() => setJoiningSuccessNotice(null)}
+                      className="text-emerald-500 hover:text-emerald-800 p-0.5 cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {activeClassrooms.length === 0 ? (
+                  <div className="rounded-[2rem] border border-slate-200/80 bg-white p-10 text-center space-y-2 shadow-xs">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
+                      <Video className="h-6 w-6" />
+                    </div>
+                    <h4 className="text-sm font-bold text-slate-800">No Online Zoom Classrooms Scheduled</h4>
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                      Your faculty instructor will publish live Zoom meeting links and continuous classrooms here.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {activeClassrooms.map((meeting) => {
+                      const dateObj = new Date(meeting.startTime);
+                      const formattedDate = dateObj.toLocaleDateString('en-GB', {
+                        weekday: 'short',
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      });
+                      const formattedTime = dateObj.toLocaleTimeString('en-GB', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      });
+                      const isLive = meeting.status === 'LIVE' || activeLiveMeeting?.id === meeting.id;
+
+                      return (
+                        <div
+                          key={meeting.id}
+                          className={`rounded-[2rem] border p-6 flex flex-col justify-between transition-all ${isLive
+                            ? 'border-rose-300 ring-2 ring-rose-100 bg-rose-50/30 shadow-sm'
+                            : 'border-slate-200/80 bg-white hover:border-blue-200 hover:shadow-md'
+                            }`}
+                        >
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`text-[10px] font-bold px-3 py-0.5 rounded-full ${isLive
+                                  ? 'animate-pulse bg-rose-600 text-white'
+                                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  }`}
+                              >
+                                {isLive ? 'LIVE NOW' : 'CONTINUOUS CLASSROOM'}
+                              </span>
+                              <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
+                                <Clock className="h-3.5 w-3.5 text-slate-400" />
+                                Continuous Access
+                              </span>
+                            </div>
+                            <h4 className="text-base font-extrabold text-slate-900 leading-snug">
+                              {meeting.topic}
+                            </h4>
+                            {meeting.agenda && (
+                              <p className="text-xs text-slate-500 line-clamp-2">
+                                {meeting.agenda}
+                              </p>
+                            )}
+
+                            <div className="grid grid-cols-2 gap-2 text-slate-600 bg-slate-50/80 p-3 rounded-2xl border border-slate-200/60 text-xs">
+                              <div className="space-y-0.5">
+                                <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                                  Class Date
+                                </span>
+                                <span className="font-bold text-slate-800">{formattedDate}</span>
+                              </div>
+                              <div className="space-y-0.5">
+                                <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                                  Start Time
+                                </span>
+                                <span className="font-bold text-[#2563eb]">{formattedTime}</span>
+                              </div>
+                            </div>
+
+
+                          </div>
+
+                          <div className="pt-4">
+                            <button
+                              onClick={() => handleJoinClassroom(meeting.id)}
+                              disabled={joiningMeetingId === meeting.id}
+                              className={`w-full text-xs font-bold rounded-full h-10 shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all ${isLive
+                                ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse'
+                                : 'bg-[#2563eb] hover:bg-[#1d4ed8] text-white hover:scale-[1.01]'
+                                }`}
+                            >
+                              {joiningMeetingId === meeting.id ? (
+                                <>
+                                  <Clock className="h-3.5 w-3.5 animate-spin" />
+                                  <span>Verifying Authorization...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Video className="h-4 w-4" />
+                                  <span>{isLive ? 'Join Live Now' : 'Join Zoom Classroom'}</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* ========================================================
+                  SECTION 2: COURSE CONTENT & STUDY MATERIALS
+              ======================================================== */}
+              <div className="space-y-4 pt-2">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2 border-b border-slate-200/80">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-xl bg-blue-50 text-[#2563eb] shadow-2xs">
+                      <BookOpen className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
+                        Course Content & Study Materials ({modules.length} Weeks)
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Weekly lecture modules, downloadable study PDFs, and supplementary learning resources.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Search, Course Index Drawer & Collapse Controls */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative">
+                      <Search className="absolute left-3.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                       <Input
                         type="text"
-                        placeholder="Search weeks, lecture titles, or PDF notes..."
+                        placeholder="Search weeks, titles, or PDFs..."
                         value={curriculumSearch}
                         onChange={(e) => setCurriculumSearch(e.target.value)}
-                        className="h-8 pl-8 text-xs bg-white border-slate-200"
+                        className="h-9 pl-9 text-xs bg-white border-slate-200 rounded-full w-48 sm:w-60"
                       />
                     </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleToggleAllModules}
-                        className="h-8 text-xs text-slate-700 border-slate-200 hover:bg-slate-50"
-                      >
-                        {allExpanded ? 'Collapse All Weeks' : 'Expand All Weeks'}
-                      </Button>
-                    </div>
+                    <button
+                      onClick={() => setIsDrawerOpen(true)}
+                      className="h-9 px-3.5 text-xs font-bold text-slate-700 border border-slate-200/90 bg-white hover:bg-blue-50/50 hover:text-[#2563eb] hover:border-blue-200 rounded-full transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                      title="Quick table of contents"
+                    >
+                      <List className="h-3.5 w-3.5 text-[#2563eb]" />
+                      <span className="hidden sm:inline">Index</span>
+                    </button>
+                    <button
+                      onClick={handleToggleAllModules}
+                      className="h-9 px-4 text-xs font-bold text-slate-700 border border-slate-200/90 bg-white hover:bg-blue-50/50 hover:text-[#2563eb] hover:border-blue-200 rounded-full transition-all cursor-pointer whitespace-nowrap shadow-xs"
+                    >
+                      {allExpanded ? 'Collapse All' : 'Expand All'}
+                    </button>
                   </div>
-
-                  {/* Modules Accordion List */}
-                  {filteredModules.length === 0 ? (
-                    <Card className="border-slate-200 shadow-sm">
-                      <CardContent className="py-20 text-center">
-                        <BookOpen className="mx-auto h-12 w-12 text-slate-300" />
-                        <h3 className="mt-3 text-sm font-semibold text-slate-800">
-                          {curriculumSearch ? 'No matching weeks or content found' : 'No curriculum content published yet'}
-                        </h3>
-                        <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
-                          {curriculumSearch
-                            ? 'Try clearing your search query to view all available weeks and documents.'
-                            : 'Your instructor will upload course lecture notes, study PDFs, and web links soon.'}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs divide-y divide-slate-200/80 overflow-hidden">
-                      {filteredModules.map((mod, modIdx) => {
-                        const weekTitle = formatWeekTitle(mod, modIdx);
-                        const isExpanded = !!expandedModules[mod.id];
-
-                        // Gather all PDF materials inside this module directly
-                        const modMats = moduleMaterials[mod.id] || [];
-                        const lessons = lessonsByModule[mod.id] || [];
-                        const lessonMats = lessons.flatMap((l) => l.materials || []);
-                        const pdfMap = new Map<string, Material>();
-                        [...modMats, ...lessonMats].forEach((m) => {
-                          if (m?.id) pdfMap.set(m.id, m);
-                        });
-                        const allPdfs = Array.from(pdfMap.values());
-
-                        // Gather all external resources/links inside this module directly
-                        const modRes = moduleResources[mod.id] || [];
-                        const lessonRes = lessons.flatMap((l) => l.resources || []);
-                        const linkMap = new Map<string, ExternalResource>();
-                        [...modRes, ...lessonRes].forEach((r) => {
-                          if (r?.id) linkMap.set(r.id, r);
-                        });
-                        const allLinks = Array.from(linkMap.values());
-
-                        const totalCount = allPdfs.length + allLinks.length;
-
-                        return (
-                          <div
-                            key={mod.id || `mod-${modIdx}`}
-                            id={`module-${mod.id}`}
-                            className="transition-colors"
-                          >
-                            {/* Accordion Header Row */}
-                            <button
-                              onClick={() => toggleModule(mod.id)}
-                              className="w-full flex items-center justify-between py-4 px-4 sm:px-6 hover:bg-slate-50/70 text-left transition-colors group cursor-pointer"
-                            >
-                              <div className="flex items-center gap-3.5 overflow-hidden">
-                                {/* Circular Chevron Button (Matches screenshot) */}
-                                <div
-                                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-colors shrink-0 ${
-                                    isExpanded
-                                      ? 'bg-slate-200 text-slate-700'
-                                      : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'
-                                  }`}
-                                >
-                                  {isExpanded ? (
-                                    <ChevronDown className="h-4 w-4 stroke-[2.5]" />
-                                  ) : (
-                                    <ChevronRight className="h-4 w-4 stroke-[2.5]" />
-                                  )}
-                                </div>
-
-                                {/* Week / Module Title */}
-                                <span className="text-base sm:text-lg font-bold text-slate-800 tracking-tight group-hover:text-blue-950 transition-colors">
-                                  {weekTitle}
-                                </span>
-                              </div>
-
-                              {/* Right status badge */}
-                              <div className="flex items-center gap-2 shrink-0 ml-2">
-                                <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full hidden sm:inline">
-                                  {totalCount} {totalCount === 1 ? 'item' : 'items'}
-                                </span>
-                              </div>
-                            </button>
-
-                            {/* Accordion Expanded Content: ONLY Module Description + PDFs & Links */}
-                            {isExpanded && (
-                              <div className="pl-4 sm:pl-16 pr-4 sm:pr-8 pb-7 pt-1 space-y-5 animate-in fade-in duration-150">
-                                {/* Module Description Box (Only displays the module description inside) */}
-                                {mod.description && mod.description.trim() && (
-                                  <div className="rounded-md bg-[#FBF4FA] border-l-[5px] border-l-[#861F69] p-4 sm:p-5 shadow-2xs">
-                                    <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed font-normal whitespace-pre-line">
-                                      {mod.description.trim()}
-                                    </p>
-                                  </div>
-                                )}
-
-                                {/* 1. Downloadable PDF Materials Rows (with Blue PDF Icon) */}
-                                {allPdfs.length > 0 && (
-                                  <div className="space-y-1 divide-y divide-slate-100">
-                                    {allPdfs.map((mat) => (
-                                      <div
-                                        key={mat.id}
-                                        className="flex items-center justify-between py-2.5 px-2 hover:bg-slate-50/80 rounded-lg group transition-colors"
-                                      >
-                                        <div
-                                          onClick={() => setPreviewMaterial(mat)}
-                                          className="flex items-center gap-3 cursor-pointer overflow-hidden flex-1 mr-2"
-                                        >
-                                          <BluePdfIcon />
-                                          <div className="overflow-hidden">
-                                            <span className="text-sm font-semibold text-slate-800 group-hover:text-blue-900 group-hover:underline transition-colors truncate block">
-                                              {mat.title}
-                                            </span>
-                                            <span className="text-[10px] text-slate-400 truncate block">
-                                              {mat.originalFilename} • {(mat.fileSize / 1024).toFixed(1)} KB
-                                            </span>
-                                          </div>
-                                        </div>
-
-                                        <div className="flex items-center gap-1.5 shrink-0">
-                                          <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => setPreviewMaterial(mat)}
-                                            className="h-7 px-2.5 text-xs text-slate-700 hover:text-blue-900 border-slate-200 hover:bg-blue-50/50 gap-1 rounded-lg"
-                                            title="Preview document in browser"
-                                          >
-                                            <Eye className="h-3.5 w-3.5" />
-                                            <span className="hidden sm:inline">Preview</span>
-                                          </Button>
-                                          <a
-                                            href={contentApi.getMaterialDownloadUrl(mat.id)}
-                                            download={mat.originalFilename}
-                                          >
-                                            <Button
-                                              size="sm"
-                                              className="h-7 px-2.5 text-xs bg-blue-900 hover:bg-blue-800 text-white gap-1 rounded-lg shadow-2xs"
-                                              title="Download file"
-                                            >
-                                              <Download className="h-3.5 w-3.5" />
-                                              <span className="hidden sm:inline">Download</span>
-                                            </Button>
-                                          </a>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-
-                                {/* 2. Approved External Resource Links */}
-                                {allLinks.length > 0 && (
-                                  <div className="space-y-1 divide-y divide-slate-100">
-                                    {allLinks.map((res) => (
-                                      <div
-                                        key={res.id}
-                                        className="flex items-center justify-between py-2 px-2 hover:bg-slate-50/80 rounded-lg group transition-colors"
-                                      >
-                                        <a
-                                          href={res.url}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="flex items-center gap-3 overflow-hidden flex-1 mr-2"
-                                        >
-                                          <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shrink-0 shadow-2xs">
-                                            <ExternalLink className="h-4 w-4" />
-                                          </div>
-                                          <div className="overflow-hidden">
-                                            <span className="text-sm font-semibold text-slate-800 group-hover:text-blue-900 group-hover:underline truncate block">
-                                              {res.title}
-                                            </span>
-                                            {res.description && (
-                                              <span className="text-[10px] text-slate-400 truncate block">
-                                                {res.description}
-                                              </span>
-                                            )}
-                                          </div>
-                                        </a>
-
-                                        <a
-                                          href={res.url}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="shrink-0"
-                                        >
-                                          <Button
-                                            variant="outline"
-                                            size="sm"
-                                            className="h-7 px-2.5 text-xs text-blue-900 border-blue-200 hover:bg-blue-50 gap-1 rounded-lg"
-                                          >
-                                            <span>Open Link</span>
-                                            <ExternalLink className="h-3 w-3" />
-                                          </Button>
-                                        </a>
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-
-                                {allPdfs.length === 0 && allLinks.length === 0 && (
-                                  <p className="text-xs text-slate-400 italic py-2">
-                                    No documents (PDFs or links) in this module yet.
-                                  </p>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
                 </div>
-              )}
 
-              {/* ========================================================= */}
-              {/* TAB 2: LIVE ZOOM CLASSES INSIDE THE COURSE                */}
-              {/* ========================================================= */}
-              {activeTab === 'zoom' && (
-                <div className="space-y-6">
-                  {/* Live Now Alert Banner if ongoing */}
-                  {activeLiveMeeting && (
-                    <div className="rounded-2xl border-2 border-red-500 bg-gradient-to-r from-red-600 to-rose-700 p-6 text-white shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="flex h-3 w-3 rounded-full bg-white animate-ping" />
-                          <span className="font-extrabold uppercase text-xs tracking-wider bg-white/20 px-2 py-0.5 rounded">
-                            Class In Progress Now
-                          </span>
-                        </div>
-                        <h2 className="text-xl font-black">{activeLiveMeeting.topic}</h2>
-                        {activeLiveMeeting.agenda && (
-                          <p className="text-xs text-red-100 line-clamp-1">{activeLiveMeeting.agenda}</p>
-                        )}
-                      </div>
+                {/* Modules Accordion List */}
+                {filteredModules.length === 0 ? (
+                  <div className="rounded-[2rem] border border-slate-200/80 bg-white p-14 text-center space-y-2 shadow-xs">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
+                      <BookOpen className="h-6 w-6" />
+                    </div>
+                    <h3 className="text-sm font-bold text-slate-800">
+                      {curriculumSearch ? 'No matching weeks or content found' : 'No curriculum content published yet'}
+                    </h3>
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                      {curriculumSearch
+                        ? 'Try clearing your search query to view all available weeks and documents.'
+                        : 'Your instructor will upload course lecture notes, study PDFs, and web links soon.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-[2rem] border border-slate-200/80 shadow-xs divide-y divide-slate-100 overflow-hidden">
+                    {filteredModules.map((mod, modIdx) => {
+                      const weekTitle = formatWeekTitle(mod, modIdx);
+                      const isExpanded = !!expandedModules[mod.id];
 
-                      <div className="flex items-center gap-3 shrink-0">
-                        <a
-                          href={activeLiveMeeting.joinUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => zoomService.joinMeeting(activeLiveMeeting.id).catch(() => {})}
+                      const modMats = moduleMaterials[mod.id] || [];
+                      const lessons = lessonsByModule[mod.id] || [];
+                      const lessonMats = lessons.flatMap((l) => l.materials || []);
+                      const pdfMap = new Map<string, Material>();
+                      [...modMats, ...lessonMats].forEach((m) => {
+                        if (m?.id) pdfMap.set(m.id, m);
+                      });
+                      const allPdfs = Array.from(pdfMap.values());
+
+                      const modRes = moduleResources[mod.id] || [];
+                      const lessonRes = lessons.flatMap((l) => l.resources || []);
+                      const linkMap = new Map<string, ExternalResource>();
+                      [...modRes, ...lessonRes].forEach((r) => {
+                        if (r?.id) linkMap.set(r.id, r);
+                      });
+                      const allLinks = Array.from(linkMap.values());
+
+                      const totalCount = allPdfs.length + allLinks.length;
+
+                      return (
+                        <div
+                          key={mod.id || `mod-${modIdx}`}
+                          id={`module-${mod.id}`}
+                          className="transition-colors"
                         >
-                          <Button size="lg" className="bg-white hover:bg-slate-100 text-red-700 font-extrabold text-sm gap-2 shadow-md">
-                            <Video className="h-5 w-5 text-red-700" />
-                            Launch Zoom Classroom
-                          </Button>
-                        </a>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Scheduled & Upcoming Zoom Classes */}
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Video className="h-5 w-5 text-indigo-700" />
-                        <h3 className="text-base font-bold text-slate-900">
-                          Scheduled Live Zoom Sessions ({liveOrUpcomingMeetings.length})
-                        </h3>
-                      </div>
-                      <span className="text-xs text-slate-500">
-                        Times displayed in local institute timetable (Asia/Colombo)
-                      </span>
-                    </div>
-
-                    {liveOrUpcomingMeetings.length === 0 ? (
-                      <Card className="border-slate-200 shadow-sm">
-                        <CardContent className="py-16 text-center">
-                          <Video className="mx-auto h-12 w-12 text-slate-300" />
-                          <h4 className="mt-3 text-sm font-semibold text-slate-800">
-                            No Live Zoom Classes Scheduled
-                          </h4>
-                          <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
-                            Your faculty instructor has not scheduled any upcoming live Zoom sessions for this course batch. Check back soon for updates.
-                          </p>
-                        </CardContent>
-                      </Card>
-                    ) : (
-                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        {liveOrUpcomingMeetings.map((meeting) => {
-                          const dateObj = new Date(meeting.startTime);
-                          const formattedDate = dateObj.toLocaleDateString('en-GB', {
-                            weekday: 'short',
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          });
-                          const formattedTime = dateObj.toLocaleTimeString('en-GB', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          });
-
-                          const isLive = meeting.status === 'LIVE' || activeLiveMeeting?.id === meeting.id;
-
-                          return (
-                            <Card
-                              key={meeting.id}
-                              className={`border shadow-sm overflow-hidden flex flex-col justify-between transition-all ${
-                                isLive
-                                  ? 'border-red-300 ring-2 ring-red-100 bg-red-50/20'
-                                  : 'border-slate-200 hover:border-indigo-300 hover:shadow-md'
-                              }`}
-                            >
-                              <CardHeader className="bg-slate-50/70 p-4 border-b border-slate-100">
-                                <div className="flex items-center justify-between gap-2 mb-1.5">
-                                  <Badge
-                                    variant={isLive ? 'destructive' : 'default'}
-                                    className={`text-[10px] ${
-                                      isLive ? 'animate-pulse bg-red-600' : 'bg-indigo-700'
-                                    }`}
-                                  >
-                                    {isLive ? 'LIVE NOW' : 'SCHEDULED'}
-                                  </Badge>
-                                  <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
-                                    <Clock className="h-3.5 w-3.5" />
-                                    {meeting.durationMinutes} mins
-                                  </span>
-                                </div>
-                                <CardTitle className="text-base font-bold text-slate-900 leading-snug">
-                                  {meeting.topic}
-                                </CardTitle>
-                                {meeting.agenda && (
-                                  <CardDescription className="text-xs text-slate-600 line-clamp-1">
-                                    {meeting.agenda}
-                                  </CardDescription>
+                          {/* Accordion Header Row */}
+                          <button
+                            onClick={() => toggleModule(mod.id)}
+                            className="w-full flex items-center justify-between py-4 px-5 sm:px-7 hover:bg-blue-50/20 text-left transition-colors group cursor-pointer"
+                          >
+                            <div className="flex items-center gap-3.5 overflow-hidden">
+                              <div
+                                className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors shrink-0 ${isExpanded
+                                  ? 'bg-blue-50 text-[#2563eb]'
+                                  : 'bg-slate-100 text-slate-500 group-hover:bg-blue-50 group-hover:text-[#2563eb]'
+                                  }`}
+                              >
+                                {isExpanded ? (
+                                  <ChevronDown className="h-4 w-4 stroke-[2.5]" />
+                                ) : (
+                                  <ChevronRight className="h-4 w-4 stroke-[2.5]" />
                                 )}
-                              </CardHeader>
+                              </div>
 
-                              <CardContent className="p-4 space-y-4 text-xs">
-                                <div className="grid grid-cols-2 gap-2 text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-100">
-                                  <div className="space-y-0.5">
-                                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Class Date</span>
-                                    <span className="font-semibold text-slate-800">{formattedDate}</span>
-                                  </div>
-                                  <div className="space-y-0.5">
-                                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Start Time</span>
-                                    <span className="font-semibold text-indigo-900">{formattedTime}</span>
-                                  </div>
+                              <span className="text-base sm:text-lg font-bold text-slate-900 tracking-tight group-hover:text-[#2563eb] transition-colors">
+                                {weekTitle}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0 ml-2">
+                              <span className="text-[11px] font-bold text-[#2563eb] bg-blue-50 px-3 py-1 rounded-full hidden sm:inline border border-blue-200/70">
+                                {totalCount} {totalCount === 1 ? 'item' : 'items'}
+                              </span>
+                            </div>
+                          </button>
+
+                          {/* Accordion Expanded Content */}
+                          {isExpanded && (
+                            <div className="pl-5 sm:pl-16 pr-5 sm:pr-8 pb-7 pt-1 space-y-4 animate-in fade-in duration-150">
+                              {mod.description && mod.description.trim() && (
+                                <div className="rounded-2xl bg-slate-50/80 border border-slate-200/70 p-4 sm:p-5 shadow-xs">
+                                  <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed font-normal whitespace-pre-line">
+                                    {mod.description.trim()}
+                                  </p>
                                 </div>
+                              )}
 
-                                {/* Meeting Credentials Box with 1-click copy */}
-                                <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-2">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-slate-500 text-[11px]">Meeting ID:</span>
-                                    <div className="flex items-center gap-1.5 font-mono font-bold text-slate-900">
-                                      <span>{meeting.zoomMeetingId}</span>
-                                      <button
-                                        onClick={() => handleCopy(meeting.zoomMeetingId, `id-${meeting.id}`)}
-                                        className="text-slate-400 hover:text-blue-900 p-0.5 rounded"
-                                        title="Copy Meeting ID"
+                              {/* Downloadable PDF Materials Rows */}
+                              {allPdfs.length > 0 && (
+                                <div className="space-y-1.5 divide-y divide-slate-100">
+                                  {allPdfs.map((mat) => (
+                                    <div
+                                      key={mat.id}
+                                      className="flex items-center justify-between py-2.5 px-3 hover:bg-blue-50/30 rounded-2xl group transition-colors"
+                                    >
+                                      <div
+                                        onClick={() => setPreviewMaterial(mat)}
+                                        className="flex items-center gap-3 cursor-pointer overflow-hidden flex-1 mr-2"
                                       >
-                                        {copiedId === `id-${meeting.id}` ? (
-                                          <Check className="h-3 w-3 text-emerald-600" />
-                                        ) : (
-                                          <Copy className="h-3 w-3" />
-                                        )}
-                                      </button>
-                                    </div>
-                                  </div>
+                                        <PrimaryBluePdfIcon />
+                                        <div className="overflow-hidden">
+                                          <span className="text-sm font-bold text-slate-800 group-hover:text-[#2563eb] transition-colors truncate block">
+                                            {mat.title}
+                                          </span>
+                                          <span className="text-[11px] text-slate-400 truncate block">
+                                            {mat.originalFilename} • {(mat.fileSize / 1024).toFixed(1)} KB
+                                          </span>
+                                        </div>
+                                      </div>
 
-                                  {meeting.passcode && (
-                                    <div className="flex items-center justify-between border-t border-slate-100 pt-1.5">
-                                      <span className="text-slate-500 text-[11px]">Passcode:</span>
-                                      <div className="flex items-center gap-1.5 font-mono font-bold text-slate-900">
-                                        <span>{meeting.passcode}</span>
+                                      <div className="flex items-center gap-2 shrink-0">
                                         <button
-                                          onClick={() => handleCopy(meeting.passcode!, `pass-${meeting.id}`)}
-                                          className="text-slate-400 hover:text-blue-900 p-0.5 rounded"
-                                          title="Copy Passcode"
+                                          onClick={() => setPreviewMaterial(mat)}
+                                          className="h-8 px-3 text-xs font-bold text-slate-700 hover:text-[#2563eb] border border-slate-200/90 bg-white hover:bg-blue-50/60 rounded-full flex items-center gap-1.5 transition-all cursor-pointer"
+                                          title="Preview document in browser"
                                         >
-                                          {copiedId === `pass-${meeting.id}` ? (
-                                            <Check className="h-3 w-3 text-emerald-600" />
-                                          ) : (
-                                            <Copy className="h-3 w-3" />
-                                          )}
+                                          <Eye className="h-3.5 w-3.5" />
+                                          <span className="hidden sm:inline">Preview</span>
                                         </button>
+                                        <a
+                                          href={contentApi.getMaterialDownloadUrl(mat.id)}
+                                          download={mat.originalFilename}
+                                        >
+                                          <button
+                                            className="h-8 px-3.5 text-xs font-bold bg-[#2563eb] hover:bg-[#1d4ed8] text-white rounded-full shadow-xs hover:scale-105 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer"
+                                            title="Download file"
+                                          >
+                                            <Download className="h-3.5 w-3.5" />
+                                            <span className="hidden sm:inline">Download</span>
+                                          </button>
+                                        </a>
                                       </div>
                                     </div>
-                                  )}
+                                  ))}
                                 </div>
+                              )}
 
-                                {/* Join Actions */}
-                                <div className="flex items-center gap-2 pt-1">
-                                  <a
-                                    href={meeting.joinUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={() => zoomService.joinMeeting(meeting.id).catch(() => {})}
-                                    className="flex-1"
-                                  >
-                                    <Button
-                                      size="sm"
-                                      className={`w-full text-xs font-bold gap-1.5 shadow-xs ${
-                                        isLive
-                                          ? 'bg-red-600 hover:bg-red-700 text-white animate-pulse'
-                                          : 'bg-indigo-700 hover:bg-indigo-800 text-white'
-                                      }`}
+                              {/* Approved External Resource Links */}
+                              {allLinks.length > 0 && (
+                                <div className="space-y-1.5 divide-y divide-slate-100">
+                                  {allLinks.map((res) => (
+                                    <div
+                                      key={res.id}
+                                      className="flex items-center justify-between py-2.5 px-3 hover:bg-blue-50/30 rounded-2xl group transition-colors"
                                     >
-                                      <Video className="h-4 w-4" />
-                                      {isLive ? 'Join Live Now' : 'Join Zoom Classroom'}
-                                    </Button>
-                                  </a>
+                                      <a
+                                        href={res.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center gap-3 overflow-hidden flex-1 mr-2"
+                                      >
+                                        <div className="w-9 h-9 rounded-2xl bg-blue-50 text-[#2563eb] border border-blue-200 flex items-center justify-center shrink-0 shadow-xs">
+                                          <ExternalLink className="h-4 w-4" />
+                                        </div>
+                                        <div className="overflow-hidden">
+                                          <span className="text-sm font-bold text-slate-800 group-hover:text-[#2563eb] truncate block">
+                                            {res.title}
+                                          </span>
+                                          {res.description && (
+                                            <span className="text-[11px] text-slate-400 truncate block">
+                                              {res.description}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </a>
 
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => handleCopy(meeting.joinUrl, `link-${meeting.id}`)}
-                                    className="h-8 text-xs border-slate-200"
-                                    title="Copy Direct Join Link"
-                                  >
-                                    {copiedId === `link-${meeting.id}` ? (
-                                      <Check className="h-3.5 w-3.5 text-emerald-600" />
-                                    ) : (
-                                      <Share2 className="h-3.5 w-3.5 text-slate-600" />
-                                    )}
-                                  </Button>
+                                      <a
+                                        href={res.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="shrink-0"
+                                      >
+                                        <button className="h-8 px-3.5 text-xs font-bold text-[#2563eb] border border-blue-200 bg-white hover:bg-blue-50 rounded-full flex items-center gap-1.5 transition-all cursor-pointer">
+                                          <span>Open Link</span>
+                                          <ExternalLink className="h-3 w-3" />
+                                        </button>
+                                      </a>
+                                    </div>
+                                  ))}
                                 </div>
-                              </CardContent>
-                            </Card>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
+                              )}
 
-                  {/* Past Completed Classes History */}
-                  {pastMeetings.length > 0 && (
-                    <div className="space-y-3 pt-6 border-t border-slate-200">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                        Past Class Sessions ({pastMeetings.length})
-                      </h4>
-                      <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white overflow-hidden text-xs">
-                        {pastMeetings.map((p) => (
-                          <div key={p.id} className="p-3.5 flex items-center justify-between hover:bg-slate-50">
-                            <div>
-                              <p className="font-semibold text-slate-900">{p.topic}</p>
-                              <p className="text-[11px] text-slate-500">
-                                {new Date(p.startTime).toLocaleDateString('en-GB')} • {p.durationMinutes} mins
-                              </p>
+                              {allPdfs.length === 0 && allLinks.length === 0 && (
+                                <p className="text-xs text-slate-400 italic py-2">
+                                  No documents (PDFs or links) in this module yet.
+                                </p>
+                              )}
                             </div>
-                            <Badge variant="secondary" className="text-[10px]">
-                              COMPLETED
-                            </Badge>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </>
           )}
 
           {/* Modal: Protected PDF Preview */}
           {previewMaterial && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-              <div className="w-full max-w-4xl h-[85vh] rounded-2xl border border-slate-200 bg-white shadow-2xl flex flex-col overflow-hidden">
-                <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 bg-slate-50">
+              <div className="w-full max-w-4xl h-[85vh] rounded-[2rem] border border-slate-200 bg-white shadow-2xl flex flex-col overflow-hidden">
+                <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50/60">
                   <div className="flex items-center gap-2.5 overflow-hidden">
-                    <FileText className="h-4 w-4 text-red-600 shrink-0" />
-                    <h3 className="text-sm font-bold text-slate-900 truncate">
-                      {previewMaterial.title}
-                    </h3>
-                    <span className="text-xs text-slate-400 shrink-0 hidden sm:inline">
-                      ({previewMaterial.originalFilename})
-                    </span>
+                    <PrimaryBluePdfIcon />
+                    <div>
+                      <h3 className="text-sm font-extrabold text-slate-900 truncate">
+                        {previewMaterial.title}
+                      </h3>
+                      <span className="text-xs text-slate-400">
+                        {previewMaterial.originalFilename}
+                      </span>
+                    </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <a
                       href={contentApi.getMaterialDownloadUrl(previewMaterial.id)}
                       download={previewMaterial.originalFilename}
                     >
-                      <Button size="sm" className="h-8 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white">
+                      <button className="h-8.5 px-4 text-xs font-bold bg-[#2563eb] hover:bg-[#1d4ed8] text-white rounded-full shadow-xs flex items-center gap-1.5 cursor-pointer">
                         <Download className="h-3.5 w-3.5" />
-                        Download PDF
-                      </Button>
+                        <span>Download PDF</span>
+                      </button>
                     </a>
                     <button
                       onClick={() => setPreviewMaterial(null)}
-                      className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200"
+                      className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
                     >
                       <X className="h-5 w-5" />
                     </button>
@@ -1075,7 +968,7 @@ export default function StudentCourseLearningPage() {
                 <div className="flex-1 bg-slate-100 p-2">
                   <iframe
                     src={contentApi.getMaterialViewUrl(previewMaterial.id)}
-                    className="w-full h-full rounded-xl border-0 bg-white"
+                    className="w-full h-full rounded-2xl border-0 bg-white"
                     title={previewMaterial.title}
                   />
                 </div>

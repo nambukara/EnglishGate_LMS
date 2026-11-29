@@ -96,7 +96,7 @@ export function ChangePasswordCard() {
     <Card className="border border-slate-200/90 shadow-sm">
       <CardHeader className="pb-4 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-900 border border-blue-200/60">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#2563eb] border border-blue-200/60">
             <KeyRound className="h-4 w-4" />
           </div>
           <div>
@@ -212,7 +212,7 @@ export function ChangePasswordCard() {
           {/* Security Criteria Checklist */}
           <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2">
             <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-blue-900" />
+              <ShieldCheck className="h-3.5 w-3.5 text-[#2563eb]" />
               Password Requirements
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
@@ -245,7 +245,7 @@ export function ChangePasswordCard() {
             <Button
               type="submit"
               disabled={isLoading || !isFormValid}
-              className="gap-2 bg-blue-900 hover:bg-blue-950 text-white px-5 py-2 text-xs font-semibold rounded-xl shadow-xs"
+              className="gap-2 bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white rounded-full shadow-md shadow-blue-500/20 px-5 py-2 text-xs font-semibold rounded-xl shadow-xs"
             >
               {isLoading ? (
                 <>

@@ -71,7 +71,7 @@ export function UpdateProfilePictureModal({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 bg-slate-50/70">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-900 text-white shadow-sm">
+            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#3b82f6] text-white shadow-sm">
               <Camera className="h-4 w-4" />
             </div>
             <div>
@@ -110,14 +110,14 @@ export function UpdateProfilePictureModal({
               disabled={isSaving}
             />
 
-            <div className="rounded-xl bg-blue-50/60 border border-blue-100 p-3 text-[11px] text-blue-900 leading-relaxed">
+            <div className="rounded-xl bg-blue-50/60 border border-blue-100 p-3 text-[11px] text-[#2563eb] leading-relaxed">
               <p className="font-semibold mb-1 flex items-center gap-1.5">
                 <Sparkles className="h-3.5 w-3.5 text-blue-700" /> Photo Guidelines:
               </p>
               <ul className="list-disc pl-4 space-y-0.5 text-slate-600">
                 <li>Format: <strong>PNG (.png) only</strong></li>
                 <li>Maximum file size: <strong>5 MB</strong></li>
-                <li>This picture will appear on your Student / Faculty ID card, account avatar, and dashboard header.</li>
+                <li>This picture will appear on your account avatar and dashboard header.</li>
               </ul>
             </div>
           </div>
@@ -141,7 +141,7 @@ export function UpdateProfilePictureModal({
             size="sm"
             onClick={handleSave}
             disabled={isSaving}
-            className="bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold gap-1.5 h-9 px-4"
+            className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white rounded-full shadow-md shadow-blue-500/20 text-xs font-bold gap-1.5 h-9 px-4"
           >
             {isSaving ? (
               <>

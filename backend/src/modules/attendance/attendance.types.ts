@@ -46,6 +46,17 @@ export interface AttendanceStats {
   lateCount: number;
   excusedCount: number;
   attendanceRate: number; // percentage (0 - 100)
+  paidCount?: number;
+  unpaidCount?: number;
+}
+
+export type StudentPaymentStatus = 'PAID' | 'NOT_PAID' | 'PENDING' | 'FREE';
+
+export interface StudentPaymentDetails {
+  receiptNumber?: string;
+  billingMonth?: string;
+  amountLKR?: number;
+  paymentMethod?: string;
 }
 
 export interface StudentAttendanceSheetItem {
@@ -70,6 +81,9 @@ export interface StudentAttendanceSheetItem {
     lastName: string;
     role: string;
   };
+  isPaid?: boolean;
+  paymentStatus?: StudentPaymentStatus;
+  paymentDetails?: StudentPaymentDetails;
 }
 
 export interface CourseAttendanceSheetResponse {

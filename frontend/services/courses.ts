@@ -5,7 +5,6 @@ import {
   CourseAssignment,
   TeacherUser,
   CourseStatus,
-  CourseLevel,
   DeliveryMode,
 } from '../types';
 
@@ -68,12 +67,15 @@ export interface CreateCoursePayload {
   deliveryMode: DeliveryMode;
   feeLKR: number;
   thumbnailUrl?: string;
+  classDate?: string;
+  classTime?: string;
+  time?: string;
   status?: CourseStatus;
   teacherId?: string;
   category?: string;
   duration?: string;
   durationWeeks?: number;
-  level?: CourseLevel;
+  whatIsIncluded?: string[];
 }
 
 export interface UpdateCoursePayload extends Partial<CreateCoursePayload> {}

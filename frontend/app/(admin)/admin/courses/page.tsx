@@ -27,11 +27,14 @@ import {
   RefreshCw,
   Users,
   CheckCircle,
+  Calendar,
   Clock,
   Archive,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Layers,
+  ClipboardCheck,
 } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
@@ -109,19 +112,6 @@ export default function AdminCoursesPage() {
     }
   };
 
-  const getLevelBadgeVariant = (level: string) => {
-    switch (level?.toUpperCase()) {
-      case 'BEGINNER':
-        return 'bg-sky-50 text-sky-700 border-sky-200';
-      case 'INTERMEDIATE':
-        return 'bg-indigo-50 text-indigo-700 border-indigo-200';
-      case 'ADVANCED':
-        return 'bg-purple-50 text-purple-700 border-purple-200';
-      default:
-        return 'bg-slate-50 text-slate-700 border-slate-200';
-    }
-  };
-
   return (
     <ProtectedRoute allowedRoles={['ADMIN']}>
       <DashboardLayout
@@ -132,9 +122,11 @@ export default function AdminCoursesPage() {
           { label: 'Admin Dashboard', href: '/admin/dashboard' },
           { label: 'Courses' },
         ]}
+        isLoading={loading}
+        loadingMessage="Loading course directory..."
         action={
           <Link href="/admin/courses/create">
-            <Button className="flex items-center gap-2 bg-blue-900 hover:bg-blue-800 text-white">
+            <Button className="flex items-center gap-2 bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20">
               <Plus className="h-4 w-4" />
               Create New Course
             </Button>
@@ -306,11 +298,7 @@ export default function AdminCoursesPage() {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              {loading ? (
-                <div className="py-16">
-                  <LoadingIndicator message="Loading course directory..." />
-                </div>
-              ) : courses.length === 0 ? (
+              {courses.length === 0 ? (
                 <div className="py-16 text-center">
                   <BookOpen className="mx-auto h-12 w-12 text-slate-300" />
                   <h3 className="mt-2 text-sm font-semibold text-slate-900">No courses found</h3>
@@ -321,7 +309,7 @@ export default function AdminCoursesPage() {
                   </p>
                   <div className="mt-4">
                     <Link href="/admin/courses/create">
-                      <Button className="bg-blue-900 hover:bg-blue-800 text-white text-xs">
+                      <Button className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 text-xs">
                         <Plus className="mr-1.5 h-3.5 w-3.5" />
                         Create Course
                       </Button>
@@ -373,6 +361,22 @@ export default function AdminCoursesPage() {
                               <p className="line-clamp-1 text-[11px] text-slate-500 mt-0.5">
                                 {course.description}
                               </p>
+                              {(course.classDate || course.classTime) && (
+                                <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px]">
+                                  {course.classDate && (
+                                    <span className="inline-flex items-center gap-1 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 text-blue-900 font-medium">
+                                      <Calendar className="h-3 w-3 text-blue-800" />
+                                      <span>{course.classDate}</span>
+                                    </span>
+                                  )}
+                                  {course.classTime && (
+                                    <span className="inline-flex items-center gap-1 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-slate-700 font-medium">
+                                      <Clock className="h-3 w-3 text-slate-600" />
+                                      <span>{course.classTime}</span>
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </TableCell>
                           <TableCell>
@@ -451,6 +455,28 @@ export default function AdminCoursesPage() {
                                   Reactivate
                                 </button>
                               )}
+                              <Link href={`/admin/courses/${course.id}?tab=attendance`}>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 gap-1 px-2.5 text-xs text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                                  title="Mark & View Course Attendance"
+                                >
+                                  <ClipboardCheck className="h-3 w-3 text-emerald-600" />
+                                  Attendance
+                                </Button>
+                              </Link>
+                              <Link href={`/admin/courses/${course.id}?tab=content`}>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 gap-1 px-2.5 text-xs text-indigo-700 border-indigo-200 hover:bg-indigo-50"
+                                  title="Manage Course Curriculum & Zoom Classes"
+                                >
+                                  <Layers className="h-3 w-3" />
+                                  Content
+                                </Button>
+                              </Link>
                               <Link href={`/admin/courses/${course.id}`}>
                                 <Button
                                   variant="outline"

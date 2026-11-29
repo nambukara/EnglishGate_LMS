@@ -3,6 +3,7 @@ import { enrollmentController } from './enrollments.controller';
 import { validateRequest } from '../../middleware/validate';
 import {
   createEnrollmentSchema,
+  selfEnrollSchema,
   enrollmentIdParamSchema,
   courseIdParamSchema,
 } from './enrollments.validation';
@@ -12,8 +13,14 @@ const router = Router();
 
 router.use(authenticate);
 
-// 1. Student access to their own enrolled courses
+// 1. Student access to their own enrolled courses & online self-enrollment
 router.get('/my-courses', authorize('STUDENT'), enrollmentController.getMyCourses);
+router.post(
+  '/self-enroll',
+  authorize('STUDENT'),
+  validateRequest({ body: selfEnrollSchema }),
+  enrollmentController.selfEnroll
+);
 
 // 2. View enrolled students for a specific course (Admin, Center Manager, Teacher)
 router.get(

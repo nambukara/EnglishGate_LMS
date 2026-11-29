@@ -39,6 +39,8 @@ import {
   Phone,
   GraduationCap,
   ClipboardCheck,
+  Layers,
+  ExternalLink,
 } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
@@ -239,11 +241,13 @@ export default function CenterManagerCoursesPage() {
           { label: 'Manager Dashboard', href: '/center-manager/dashboard' },
           { label: 'Courses & Enrollments' },
         ]}
+        isLoading={loading}
+        loadingMessage="Loading course catalog & enrollment rosters..."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button
               onClick={() => handleOpenEnrollModal()}
-              className="flex items-center gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white font-medium"
+              className="flex items-center gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 font-medium"
             >
               <UserPlus className="h-4 w-4" />
               <span>Enroll Student to Course</span>
@@ -336,7 +340,7 @@ export default function CenterManagerCoursesPage() {
                 <Button
                   size="sm"
                   onClick={() => handleOpenEnrollModal()}
-                  className="h-8 gap-1 text-xs bg-blue-900 hover:bg-blue-800 text-white self-start sm:self-auto"
+                  className="h-8 gap-1 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 self-start sm:self-auto"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
                   Enroll Student
@@ -345,11 +349,7 @@ export default function CenterManagerCoursesPage() {
             </CardHeader>
 
             <CardContent className="p-0">
-              {loading ? (
-                <div className="py-16">
-                  <LoadingIndicator message="Loading available course catalog..." />
-                </div>
-              ) : courses.length === 0 ? (
+              {courses.length === 0 ? (
                 <div className="py-16 text-center">
                   <BookOpen className="mx-auto h-12 w-12 text-slate-300" />
                   <h3 className="mt-2 text-sm font-semibold text-slate-900">No courses available</h3>
@@ -441,7 +441,7 @@ export default function CenterManagerCoursesPage() {
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-1.5">
-                              <Link href={`/center-manager/attendance?courseId=${course.id}`}>
+                              <Link href={`/center-manager/courses/${course.id}?tab=attendance`}>
                                 <Button
                                   size="sm"
                                   variant="outline"
@@ -452,23 +452,27 @@ export default function CenterManagerCoursesPage() {
                                   <span>Attendance</span>
                                 </Button>
                               </Link>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleViewEnrolledStudents(course)}
-                                className="h-7 gap-1 text-[11px] border-slate-200 text-slate-700 hover:bg-slate-100"
-                              >
-                                <Users className="h-3.5 w-3.5 text-blue-900" />
-                                <span>Enrolled Students</span>
-                              </Button>
-                              <Button
-                                size="sm"
-                                onClick={() => handleOpenEnrollModal(course)}
-                                className="h-7 gap-1 text-[11px] bg-blue-900 hover:bg-blue-800 text-white"
-                              >
-                                <UserPlus className="h-3.5 w-3.5" />
-                                <span>Enroll</span>
-                              </Button>
+                              <Link href={`/center-manager/courses/${course.id}?tab=content`}>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 gap-1 text-[11px] border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+                                  title="Curriculum & Zoom Classes"
+                                >
+                                  <Layers className="h-3.5 w-3.5" />
+                                  <span>Content</span>
+                                </Button>
+                              </Link>
+                              <Link href={`/center-manager/courses/${course.id}`}>
+                                <Button
+                                  size="sm"
+                                  className="h-7 gap-1 text-[11px] bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
+                                  title="Manage course overview, attendance, payments, and students"
+                                >
+                                  <span>Manage</span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </Button>
+                              </Link>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -503,10 +507,20 @@ export default function CenterManagerCoursesPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
+                  <Link href={`/center-manager/attendance?courseId=${selectedCourseForStudents.id}`}>
+                    <Button
+                      size="sm"
+                      className="h-8 gap-1.5 text-xs bg-emerald-700 hover:bg-emerald-800 text-white"
+                      title="Open interactive attendance sheet for this course"
+                    >
+                      <ClipboardCheck className="h-3.5 w-3.5" />
+                      Mark Attendance
+                    </Button>
+                  </Link>
                   <Button
                     size="sm"
                     onClick={() => handleOpenEnrollModal(selectedCourseForStudents)}
-                    className="h-8 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                    className="h-8 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                   >
                     <UserPlus className="h-3.5 w-3.5" />
                     Enroll Student
@@ -554,7 +568,7 @@ export default function CenterManagerCoursesPage() {
                     <Button
                       size="sm"
                       onClick={() => handleOpenEnrollModal(selectedCourseForStudents)}
-                      className="mt-4 h-8 gap-1.5 text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                      className="mt-4 h-8 gap-1.5 text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                     >
                       <UserPlus className="h-3.5 w-3.5" />
                       Enroll Student Now
@@ -797,7 +811,7 @@ export default function CenterManagerCoursesPage() {
                   <Button
                     type="submit"
                     disabled={enrollLoading}
-                    className="text-xs bg-blue-900 hover:bg-blue-800 text-white"
+                    className="text-xs bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20"
                   >
                     {enrollLoading ? 'Enrolling...' : 'Confirm Enrollment'}
                   </Button>

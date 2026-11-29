@@ -1,6 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
-export type CourseLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type CourseStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
 export type DeliveryMode = 'PHYSICAL' | 'ONLINE' | 'HYBRID';
 export type AssignmentStatus = 'ACTIVE' | 'REMOVED';
@@ -13,13 +12,15 @@ export interface ICourseDocument extends Document {
   thumbnailUrl?: string;
   duration?: string;
   durationWeeks?: number;
-  level?: CourseLevel;
   deliveryMode: DeliveryMode;
+  classDate?: string;
+  classTime?: string;
   feeLKR: number;
   status: CourseStatus;
   isActive: boolean;
   teacherId?: mongoose.Types.ObjectId;
   createdBy?: mongoose.Types.ObjectId;
+  whatIsIncluded?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -76,17 +77,21 @@ const courseSchema = new Schema<ICourseDocument>(
     durationWeeks: {
       type: Number,
     },
-    level: {
-      type: String,
-      enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'beginner', 'intermediate', 'advanced'],
-      default: 'BEGINNER',
-      uppercase: true,
-    },
     deliveryMode: {
       type: String,
       enum: ['PHYSICAL', 'ONLINE', 'HYBRID', 'physical', 'online', 'hybrid'],
       default: 'PHYSICAL',
       uppercase: true,
+    },
+    classDate: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    classTime: {
+      type: String,
+      trim: true,
+      default: '',
     },
     feeLKR: {
       type: Number,
@@ -112,6 +117,10 @@ const courseSchema = new Schema<ICourseDocument>(
     createdBy: {
       type: Schema.Types.ObjectId,
       ref: 'User',
+    },
+    whatIsIncluded: {
+      type: [String],
+      default: [],
     },
   },
   {

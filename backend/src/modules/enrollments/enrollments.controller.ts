@@ -53,6 +53,14 @@ export class EnrollmentController {
     );
     ApiResponse.success(res, 'Student enrollment cancelled successfully', enrollment);
   });
+
+  public selfEnroll = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.user) {
+      throw ApiError.unauthorized('Authentication required');
+    }
+    const enrollment = await enrollmentService.selfEnroll(req.body.courseId, req.user);
+    ApiResponse.created(res, 'Successfully self-enrolled in course', enrollment);
+  });
 }
 
 export const enrollmentController = new EnrollmentController();

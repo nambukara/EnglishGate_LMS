@@ -7,6 +7,7 @@ import { UserModel } from '../users/users.model';
 import { SubscriptionModel } from '../subscriptions/subscriptions.model';
 import { EnrollmentModel } from '../enrollments/enrollments.model';
 import { auditLogService } from '../audit-logs/audit-logs.service';
+import { smsService } from '../../services/sms.service';
 import { ApiError } from '../../utils/apiError';
 import { AuthenticatedUser } from '../../types';
 
@@ -17,16 +18,33 @@ export class PaymentService {
     return this.paymentRepo.find();
   }
 
-  public async getPaymentById(id: string) {
+  public async getPaymentById(id: string, actorUser?: AuthenticatedUser) {
     const payment = await this.paymentRepo.findByIdWithPopulated(id);
     if (!payment) {
       throw ApiError.notFound('Payment record not found');
     }
+
+    if (actorUser && actorUser.role === 'STUDENT') {
+      const pUserId =
+        (payment.userId as any)?._id?.toString() ||
+        (payment.userId as any)?.toString() ||
+        String(payment.userId || '');
+      const sUserId =
+        (payment.studentId as any)?.userId?._id?.toString() ||
+        (payment.studentId as any)?.userId?.toString() ||
+        '';
+
+      if (pUserId !== actorUser.id && sUserId !== actorUser.id) {
+        throw ApiError.forbidden('You do not have permission to view this payment record');
+      }
+    }
+
     return payment;
   }
 
   /**
    * Center Manager & Admin: Record monthly tuition fee payment & activate subscription
+   * Students: Submit tuition bank transfer payment slip for pending verification
    */
   public async recordTuitionPayment(dto: CreatePaymentDto, actorUser: AuthenticatedUser) {
     // 1. Verify Course exists
@@ -36,7 +54,10 @@ export class PaymentService {
     }
 
     // 2. Resolve Student
-    const targetId = dto.studentId || dto.userId;
+    let targetId = dto.studentId || dto.userId;
+    if (actorUser.role === 'STUDENT') {
+      targetId = actorUser.id;
+    }
     if (!targetId) {
       throw ApiError.badRequest('Either studentId or userId must be specified');
     }
@@ -69,14 +90,39 @@ export class PaymentService {
       )}`;
 
     // 4. Determine status
-    // Cash at center defaults to verified immediately
-    const status =
-      dto.status || (dto.paymentMethod === 'cash_at_center' ? 'verified' : 'verified');
+    // Students can only submit pending payments; Admin/CenterManager can submit verified or pending
+    let status = dto.status;
+    if (actorUser.role === 'STUDENT') {
+      status = 'pending';
+    } else if (!status) {
+      status = dto.paymentMethod === 'cash_at_center' ? 'verified' : 'pending';
+    }
 
     // 5. Billing month
     const billingMonth =
       dto.billingMonth?.trim() ||
       new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' });
+
+    // 5b. Validate: Student can only pay once per course each month
+    const escapedMonth = billingMonth.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const existingPayment = await PaymentModel.findOne({
+      $or: [{ studentId: studentDoc._id }, { userId: studentDoc.userId }],
+      courseId: course._id,
+      billingMonth: { $regex: new RegExp(`^${escapedMonth}$`, 'i') },
+      status: { $in: ['verified', 'pending'] },
+    });
+
+    if (existingPayment) {
+      if (existingPayment.status === 'verified') {
+        throw ApiError.badRequest(
+          `Tuition fee for "${course.title}" for ${billingMonth} has already been paid and verified (Receipt #${existingPayment.receiptNumber}). Each course can only be paid once per month.`
+        );
+      } else {
+        throw ApiError.badRequest(
+          `A payment for "${course.title}" for ${billingMonth} has already been submitted and is pending verification (Receipt #${existingPayment.receiptNumber}). Each course can only be paid once per month.`
+        );
+      }
+    }
 
     // 6. Create Payment record
     const payment = await PaymentModel.create({
@@ -158,6 +204,31 @@ export class PaymentService {
       },
     });
 
+    // 9. Dispatch Payment Confirmation SMS if verified
+    if (status === 'verified') {
+      try {
+        const studentUser = await UserModel.findById(studentDoc.userId);
+        const recipientPhone =
+          studentUser?.phoneNumber || studentDoc.guardianPhone || studentDoc.parentPhone;
+        if (recipientPhone) {
+          smsService
+            .sendPaymentConfirmationSms({
+              recipientPhone,
+              studentName:
+                `${studentUser?.firstName || ''} ${studentUser?.lastName || ''}`.trim() ||
+                'Student',
+              receiptNumber,
+              amountLKR: dto.amountLKR,
+              courseName: course.title,
+              billingMonth,
+            })
+            .catch((err) => console.error('[Tuition Payment SMS Error]', err));
+        }
+      } catch (err) {
+        console.warn('[Tuition Payment SMS lookup error]', err);
+      }
+    }
+
     return this.paymentRepo.findByIdWithPopulated(payment._id.toString());
   }
 
@@ -178,10 +249,13 @@ export class PaymentService {
 
     if (actorUser.role === 'STUDENT') {
       const studentDoc = await StudentModel.findOne({ userId: actorUser.id });
-      query.$or = [{ userId: actorUser.id }];
+      const studentOr: Array<Record<string, any>> = [{ userId: actorUser.id }];
       if (studentDoc) {
-        query.$or.push({ studentId: studentDoc._id });
+        studentOr.push({ studentId: studentDoc._id });
       }
+      query.$or = studentOr;
+      if (filters.courseId) query.courseId = filters.courseId;
+      if (filters.status) query.status = filters.status;
     } else {
       if (filters.studentId) query.studentId = filters.studentId;
       if (filters.courseId) query.courseId = filters.courseId;
@@ -267,6 +341,34 @@ export class PaymentService {
       throw ApiError.notFound('Payment record not found');
     }
 
+    if (payment.status === 'verified') {
+      return this.paymentRepo.findByIdWithPopulated(payment._id.toString());
+    }
+
+    // Validate: Ensure another payment for this student, course, and billing month is not already verified
+    if (payment.billingMonth) {
+      const escapedMonth = payment.billingMonth.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const studentCriteria = [];
+      if (payment.studentId) studentCriteria.push({ studentId: payment.studentId });
+      if (payment.userId) studentCriteria.push({ userId: payment.userId });
+
+      if (studentCriteria.length > 0) {
+        const alreadyVerified = await PaymentModel.findOne({
+          _id: { $ne: payment._id },
+          $or: studentCriteria,
+          courseId: payment.courseId,
+          billingMonth: { $regex: new RegExp(`^${escapedMonth}$`, 'i') },
+          status: 'verified',
+        });
+
+        if (alreadyVerified) {
+          throw ApiError.badRequest(
+            `A verified payment for this course for ${payment.billingMonth} already exists (Receipt #${alreadyVerified.receiptNumber}). Each course can only be paid once per month.`
+          );
+        }
+      }
+    }
+
     payment.status = 'verified';
     payment.verifiedBy = actorUser.id as any;
     payment.verifiedAt = new Date();
@@ -301,6 +403,31 @@ export class PaymentService {
       { status: 'active' },
       { upsert: false }
     );
+
+    // Dispatch Payment Confirmation SMS
+    try {
+      const studentUser = await UserModel.findById(payment.userId);
+      const studentProfile = await StudentModel.findById(payment.studentId);
+      const course = await CourseModel.findById(payment.courseId);
+      const recipientPhone =
+        studentUser?.phoneNumber || studentProfile?.guardianPhone || studentProfile?.parentPhone;
+      if (recipientPhone && course) {
+        smsService
+          .sendPaymentConfirmationSms({
+            recipientPhone,
+            studentName:
+              `${studentUser?.firstName || ''} ${studentUser?.lastName || ''}`.trim() ||
+              'Student',
+            receiptNumber: payment.receiptNumber,
+            amountLKR: payment.amountLKR,
+            courseName: course.title,
+            billingMonth: payment.billingMonth,
+          })
+          .catch((err) => console.error('[Tuition Verification SMS Error]', err));
+      }
+    } catch (err) {
+      console.warn('[Tuition Verification SMS lookup error]', err);
+    }
 
     return this.paymentRepo.findByIdWithPopulated(payment._id.toString());
   }

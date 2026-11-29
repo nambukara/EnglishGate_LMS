@@ -1,15 +1,31 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import { ErrorMessage } from '@/components/common/error-message';
 import { useAuth } from '@/hooks/use-auth';
-import { CheckCircle2, Eye, EyeOff, Check, X, ShieldCheck, Calendar } from 'lucide-react';
+import { authApi } from '@/services/auth';
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Check,
+  X,
+  ShieldCheck,
+  Calendar,
+  Mail,
+  Phone,
+  RotateCw,
+  ArrowLeft,
+  Clock,
+  Sparkles,
+  ArrowRight,
+  GraduationCap,
+} from 'lucide-react';
 import { calculateAge, isUnder18 } from '@/lib/age';
+import { instituteConfig } from '@/config/institute.config';
 
 export default function StudentRegisterPage() {
   const router = useRouter();
@@ -22,12 +38,21 @@ export default function StudentRegisterPage() {
     phoneNumber: '',
     gender: 'MALE' as 'MALE' | 'FEMALE' | 'OTHER',
     birthday: '',
+    address: '',
     isidNumber: '',
+    learningMode: 'online' as 'online' | 'physical' | 'hybrid',
     parentName: '',
     parentPhone: '',
     password: '',
     confirmPassword: '',
   });
+
+  const [step, setStep] = useState<'FORM' | 'OTP'>('FORM');
+  const [otp, setOtp] = useState('');
+  const [otpTimer, setOtpTimer] = useState(600); // 10 minutes
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [otpSentMessage, setOtpSentMessage] = useState<string | null>(null);
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -36,6 +61,26 @@ export default function StudentRegisterPage() {
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
   const [assignedUserCode, setAssignedUserCode] = useState<string | null>(null);
+
+  // Timer countdown effect for OTP expiry and resend cooldown
+  useEffect(() => {
+    let interval: NodeJS.Timeout | null = null;
+    if (step === 'OTP' && (otpTimer > 0 || resendCooldown > 0)) {
+      interval = setInterval(() => {
+        setOtpTimer((prev) => (prev > 0 ? prev - 1 : 0));
+        setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+      }, 1000);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [step, otpTimer, resendCooldown]);
+
+  const formatTime = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
 
   // Password requirements checks
   const passwordChecks = {
@@ -84,10 +129,6 @@ export default function StudentRegisterPage() {
       errors.phoneNumber = 'Enter a valid Sri Lankan mobile number (e.g. 077 123 4567 or +94771234567)';
     }
 
-    if (!formData.isidNumber.trim()) {
-      errors.isidNumber = 'ISID number is required (e.g. ISID-2026-001)';
-    }
-
     if (!formData.birthday) {
       errors.birthday = 'Please select your date of birth';
     } else {
@@ -131,7 +172,10 @@ export default function StudentRegisterPage() {
     return Object.keys(errors).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  /**
+   * Step 1: Validate registration form and send 6-digit OTP
+   */
+  const handleInitiateVerification = async (e: React.FormEvent) => {
     e.preventDefault();
     setGeneralError(null);
 
@@ -142,28 +186,20 @@ export default function StudentRegisterPage() {
 
     setLoading(true);
     try {
-      const payload = {
-        firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
+      const res = await authApi.sendRegistrationOtp({
         email: formData.email.trim(),
         phoneNumber: formData.phoneNumber.trim(),
-        gender: formData.gender,
-        birthday: formData.birthday,
-        isidNumber: formData.isidNumber.trim(),
-        parentName: formData.parentName.trim() || undefined,
-        parentPhone: formData.parentPhone.trim() || undefined,
-        password: formData.password,
-        confirmPassword: formData.confirmPassword,
-      };
-      const registeredUser = await registerStudent(payload);
-      setAssignedUserCode(registeredUser.userCode || 'STU-260001');
-      setSuccess(true);
-      setTimeout(() => {
-        router.push('/student/dashboard');
-      }, 3000);
+        firstName: formData.firstName.trim(),
+      });
+
+      setStep('OTP');
+      setOtp('');
+      setOtpTimer(res.data?.expiresInSeconds || 600);
+      setResendCooldown(60);
+      setOtpSentMessage(res.message || 'A 6-digit verification code has been dispatched to your mobile and email.');
     } catch (err: unknown) {
       const errorObj = err as { message?: string; errors?: Array<{ field?: string; message?: string }> };
-      const message = errorObj?.message || 'Registration failed. Please review your details and try again.';
+      const message = errorObj?.message || 'Failed to send verification code. Please check your details and try again.';
       setGeneralError(message);
 
       const serverFieldErrors: Record<string, string> = {};
@@ -186,51 +222,312 @@ export default function StudentRegisterPage() {
     }
   };
 
+  /**
+   * Resend OTP code with cooldown
+   */
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0 || resendLoading) return;
+
+    setResendLoading(true);
+    setGeneralError(null);
+    try {
+      const res = await authApi.sendRegistrationOtp({
+        email: formData.email.trim(),
+        phoneNumber: formData.phoneNumber.trim(),
+        firstName: formData.firstName.trim(),
+      });
+      setOtpTimer(res.data?.expiresInSeconds || 600);
+      setResendCooldown(60);
+      setOtpSentMessage('A new verification code has been sent to your email and phone.');
+    } catch (err: unknown) {
+      const errorObj = err as { message?: string };
+      setGeneralError(errorObj?.message || 'Failed to resend verification code. Please try again.');
+    } finally {
+      setResendLoading(false);
+    }
+  };
+
+  /**
+   * Step 2: Verify OTP and finalize registration
+   */
+  const handleVerifyOtpAndRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGeneralError(null);
+
+    const cleanOtp = otp.trim();
+    if (!cleanOtp || cleanOtp.length !== 6 || !/^\d{6}$/.test(cleanOtp)) {
+      setGeneralError('Please enter a valid 6-digit numeric verification code.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const payload = {
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        email: formData.email.trim(),
+        phoneNumber: formData.phoneNumber.trim(),
+        gender: formData.gender,
+        address: formData.address.trim() || undefined,
+        birthday: formData.birthday,
+        isidNumber: formData.isidNumber.trim() || undefined,
+        learningMode: formData.learningMode,
+        parentName: formData.parentName.trim() || undefined,
+        parentPhone: formData.parentPhone.trim() || undefined,
+        password: formData.password,
+        confirmPassword: formData.confirmPassword,
+        otp: cleanOtp,
+      };
+
+      const registeredUser = await registerStudent(payload);
+      setAssignedUserCode(registeredUser.userCode || 'STU-260001');
+      setSuccess(true);
+      setTimeout(() => {
+        router.push('/student/dashboard');
+      }, 3000);
+    } catch (err: unknown) {
+      const errorObj = err as { message?: string };
+      setGeneralError(errorObj?.message || 'Verification failed. Please check your code or request a new one.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const studentAge = calculateAge(formData.birthday);
   const isMinor = studentAge !== null && studentAge < 18;
 
+  // --------------------------------------------------------------------------
+  // SUCCESS STATE (Aesthetic Celebration Screen)
+  // --------------------------------------------------------------------------
   if (success) {
     return (
-      <div className="space-y-4 text-center py-6">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-sm">
-          <CheckCircle2 className="h-9 w-9" />
+      <div className="space-y-6 text-center py-4">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-tr from-emerald-100 to-teal-100 text-emerald-600 shadow-lg shadow-emerald-500/15">
+          <CheckCircle2 className="h-10 w-10 stroke-[2.2]" />
         </div>
-        <h3 className="text-2xl font-bold text-slate-900">Registration Successful!</h3>
+
+        <div className="space-y-1">
+          <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            Registration Successful!
+          </h3>
+          <p className="text-xs text-slate-500">
+            Welcome to {instituteConfig.brand.name}. Your student account has been activated.
+          </p>
+        </div>
+
         {assignedUserCode && (
-          <div className="mx-auto max-w-sm rounded-xl bg-blue-50 border-2 border-blue-200 p-4 text-center shadow-sm">
-            <p className="text-xs text-blue-800 font-semibold uppercase tracking-wider">Your Official Student ID</p>
-            <p className="mt-1 font-mono text-3xl font-extrabold text-blue-950">{assignedUserCode}</p>
-            <p className="mt-1.5 text-xs text-blue-700 font-medium">
-              Please write down this ID. Use it with your password to sign in.
+          <div className="mx-auto max-w-sm rounded-3xl bg-gradient-to-br from-indigo-50/90 via-purple-50/50 to-white border-2 border-indigo-200 p-6 text-center shadow-xl shadow-blue-500/10 space-y-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-[#2563eb] text-[10px] font-extrabold uppercase tracking-wider border border-indigo-100 shadow-2xs">
+              <Sparkles className="h-3 w-3" />
+              Official Student ID
+            </span>
+            <p className="font-mono text-3xl sm:text-4xl font-black text-[#2563eb] tracking-tight">
+              {assignedUserCode}
+            </p>
+            <p className="text-xs text-slate-600 font-medium leading-relaxed">
+              Please note down this ID. Use it together with your password to sign in.
             </p>
           </div>
         )}
-        <p className="text-xs text-slate-500">
-          Welcome to EnglishGate Institute. Redirecting you to your student dashboard...
-        </p>
+
+        <div className="pt-2">
+          <Link href="/student/dashboard">
+            <button className="rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white font-bold px-8 py-3 text-xs shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer">
+              Go to Student Dashboard Now
+            </button>
+          </Link>
+        </div>
       </div>
     );
   }
 
+  // --------------------------------------------------------------------------
+  // STEP 2: OTP VERIFICATION
+  // --------------------------------------------------------------------------
+  if (step === 'OTP') {
+    return (
+      <div className="space-y-6">
+        {/* Stepper Progress Bar */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600">
+            <span>Step 2: SMS Verification</span>
+            <span className="text-[#2563eb]">100%</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex-1 h-1.5 rounded-full bg-[#2563eb]" />
+            <div className="flex-1 h-1.5 rounded-full bg-[#2563eb]" />
+          </div>
+        </div>
+
+        <div className="border-b border-indigo-50 pb-3 space-y-1">
+          <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+            Verify Your Identity
+          </h2>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Enter the 6-digit numeric verification code sent to your mobile phone.
+          </p>
+        </div>
+
+        {generalError && (
+          <div className="rounded-2xl bg-rose-50 border border-rose-200/90 p-4 text-xs font-medium text-rose-800 flex items-start gap-3 shadow-xs">
+            <X className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <span className="font-bold">Verification Notice</span>
+              <p className="leading-snug text-[11px] text-rose-700">{generalError}</p>
+            </div>
+          </div>
+        )}
+
+        {otpSentMessage && !generalError && (
+          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-800 flex items-center gap-2.5 shadow-2xs">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+            <span className="font-medium">{otpSentMessage}</span>
+          </div>
+        )}
+
+        {/* Dispatch Targets Summary */}
+        <div className="rounded-2xl border border-indigo-100 bg-[#f9faff] p-4 space-y-2 text-xs shadow-2xs">
+          <p className="font-bold text-slate-700">Code dispatched to:</p>
+          <div className="flex flex-col gap-1.5 text-slate-600">
+            <div className="flex items-center gap-2 font-mono">
+              <Mail className="h-3.5 w-3.5 text-[#2563eb] shrink-0" />
+              <span>{formData.email}</span>
+            </div>
+            <div className="flex items-center gap-2 font-mono">
+              <Phone className="h-3.5 w-3.5 text-[#2563eb] shrink-0" />
+              <span>{formData.phoneNumber}</span>
+            </div>
+          </div>
+        </div>
+
+        <form onSubmit={handleVerifyOtpAndRegister} className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-slate-700 block text-center">
+              Enter 6-Digit Verification Code
+            </label>
+            <div className="flex justify-center">
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="000000"
+                className="w-full max-w-[240px] sm:max-w-[260px] text-center font-mono text-2xl sm:text-3xl font-extrabold tracking-[0.3em] sm:tracking-[0.45em] h-13 sm:h-14 rounded-2xl border-2 border-indigo-200/90 bg-[#f9faff] text-slate-900 shadow-xs focus:border-[#2563eb] focus:bg-white focus:ring-4 focus:ring-indigo-500/15 transition-all outline-none"
+                autoFocus
+                required
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between text-xs pt-1">
+            <span className="flex items-center gap-1.5 text-slate-500 font-medium">
+              <Clock className="h-3.5 w-3.5 text-slate-400" />
+              Expires in: <strong className={otpTimer <= 60 ? 'text-rose-600' : 'text-slate-800'}>{formatTime(otpTimer)}</strong>
+            </span>
+
+            <button
+              type="button"
+              onClick={handleResendOtp}
+              disabled={resendCooldown > 0 || resendLoading}
+              className={`flex items-center gap-1 font-bold transition-colors ${
+                resendCooldown > 0 || resendLoading
+                  ? 'text-slate-400 cursor-not-allowed'
+                  : 'text-[#2563eb] hover:text-[#4b54dc] hover:underline cursor-pointer'
+              }`}
+            >
+              <RotateCw className={`h-3 w-3 ${resendLoading ? 'animate-spin' : ''}`} />
+              {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
+            </button>
+          </div>
+
+          <div className="space-y-2.5 pt-2">
+            <button
+              type="submit"
+              disabled={loading || otp.length !== 6 || otpTimer === 0}
+              className="w-full h-11 text-xs font-bold rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>{loading ? 'Verifying Code...' : 'Verify & Complete Registration'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setStep('FORM');
+                setGeneralError(null);
+              }}
+              className="w-full h-10 text-xs font-semibold rounded-full border border-indigo-200/80 bg-white hover:bg-indigo-50/50 text-slate-700 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Edit Registration Details</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // STEP 1: REGISTRATION FORM
+  // --------------------------------------------------------------------------
   return (
     <div className="space-y-6">
-      <div className="border-b border-slate-100 pb-3">
-        <h2 className="text-xl font-bold tracking-tight text-slate-900">Student Registration</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Enroll with EnglishGate Hybrid Learning Institute (Sri Lanka). You will receive an official student ID (<span className="font-mono font-semibold text-blue-900">STU-26xxxx</span>) upon registration.
+      {/* Stepper Progress Bar */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-xs font-bold text-slate-600">
+          <span>Step 1: Student Information</span>
+          <span className="text-[#2563eb]">50%</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex-1 h-1.5 rounded-full bg-[#2563eb]" />
+          <div className="flex-1 h-1.5 rounded-full bg-slate-200" />
+        </div>
+      </div>
+
+      {/* Header & Step Badge */}
+      <div className="border-b border-indigo-50 pb-3.5 space-y-1.5">
+        <div className="flex items-center justify-between">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-[#2563eb] text-[11px] font-bold shadow-2xs">
+              <Sparkles className="h-3 w-3" />
+              <span>New Student Enrollment</span>
+            </div>
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 block">
+              Student Registration
+            </h2>
+          </div>
+          <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-indigo-50 text-[#2563eb] border border-indigo-200/80 shadow-2xs">
+            Step 1 of 2
+          </span>
+        </div>
+        <p className="text-xs text-slate-500 leading-relaxed">
+          Complete the form below to receive your one-time verification code and official Student ID.
         </p>
       </div>
 
-      {generalError && <ErrorMessage message={generalError} />}
+      {generalError && (
+        <div className="rounded-2xl bg-rose-50 border border-rose-200/90 p-4 text-xs font-medium text-rose-800 flex items-start gap-3 shadow-xs">
+          <X className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <span className="font-bold">Registration Alert</span>
+            <p className="leading-snug text-[11px] text-rose-700">{generalError}</p>
+          </div>
+        </div>
+      )}
 
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form onSubmit={handleInitiateVerification} className="space-y-5" noValidate>
         {/* Section 1 */}
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-blue-900 text-[10px]">1</span>
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-100 text-[#2563eb] text-[10px] font-black">
+              1
+            </span>
             Personal & Academic Information
           </div>
-          <div className="grid grid-cols-2 gap-3">
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
               label="First Name"
               name="firstName"
@@ -239,6 +536,7 @@ export default function StudentRegisterPage() {
               placeholder="e.g. Kasun"
               error={fieldErrors.firstName}
               required
+              className="h-10.5 rounded-xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-2 focus:ring-indigo-500/15 focus:bg-white text-xs"
             />
             <Input
               label="Last Name"
@@ -248,10 +546,11 @@ export default function StudentRegisterPage() {
               placeholder="e.g. Perera"
               error={fieldErrors.lastName}
               required
+              className="h-10.5 rounded-xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-2 focus:ring-indigo-500/15 focus:bg-white text-xs"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Select
               label="Gender"
               name="gender"
@@ -262,17 +561,31 @@ export default function StudentRegisterPage() {
                 { value: 'FEMALE', label: 'Female' },
                 { value: 'OTHER', label: 'Other' },
               ]}
+              className="h-10.5 rounded-xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] text-xs font-medium"
             />
             <Input
-              label="ISID Number"
+              label="ISID Number (Optional)"
               name="isidNumber"
               value={formData.isidNumber}
               onChange={handleChange}
-              placeholder="e.g. ISID-2026-001"
+              placeholder="e.g. ISID-2026-001 (Optional)"
               error={fieldErrors.isidNumber}
-              required
+              className="h-10.5 rounded-xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-2 focus:ring-indigo-500/15 focus:bg-white text-xs"
             />
           </div>
+
+          <Select
+            label="Learning Mode"
+            name="learningMode"
+            value={formData.learningMode}
+            onChange={handleChange}
+            options={[
+              { value: 'online', label: 'Online (Zoom Virtual Classrooms)' },
+              { value: 'physical', label: 'Physical (On-Premise Institute Center)' },
+              { value: 'hybrid', label: 'Hybrid (Both Online & On-Premise)' },
+            ]}
+            className="h-10.5 rounded-xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] text-xs font-medium"
+          />
 
           {/* Birthday Field with Live Age Indicator */}
           <div className="space-y-1.5">
@@ -301,12 +614,13 @@ export default function StudentRegisterPage() {
               onChange={handleChange}
               error={fieldErrors.birthday}
               required
+              className="h-10.5 rounded-xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-2 focus:ring-indigo-500/15 focus:bg-white text-xs font-mono"
             />
           </div>
 
           {/* Under 18: Mandatory Parent / Guardian Contact Details */}
           {isMinor && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-3 shadow-xs animate-in fade-in duration-200">
+            <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/70 to-orange-50/30 p-4 space-y-3 shadow-xs animate-in fade-in duration-200">
               <div className="flex items-start gap-2">
                 <ShieldCheck className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
                 <div>
@@ -328,6 +642,7 @@ export default function StudentRegisterPage() {
                   placeholder="e.g. Sunil Silva"
                   error={fieldErrors.parentName}
                   required
+                  className="h-10 rounded-xl bg-white border-amber-200 focus:border-amber-500 text-xs"
                 />
                 <Input
                   label="Parent / Guardian Contact Number"
@@ -338,6 +653,7 @@ export default function StudentRegisterPage() {
                   helperText="Sri Lankan mobile (e.g. 077 123 4567)"
                   error={fieldErrors.parentPhone}
                   required
+                  className="h-10 rounded-xl bg-white border-amber-200 focus:border-amber-500 text-xs"
                 />
               </div>
             </div>
@@ -345,122 +661,164 @@ export default function StudentRegisterPage() {
         </div>
 
         {/* Section 2 */}
-        <div className="space-y-3 pt-2 border-t border-slate-100">
+        <div className="space-y-3 pt-3 border-t border-indigo-50">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-blue-900 text-[10px]">2</span>
-            Contact & Communication
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-100 text-[#2563eb] text-[10px] font-black">
+              2
+            </span>
+            Contact & Residential Address
           </div>
-          <Input
-            label="Email Address"
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            placeholder="kasun.perera@example.lk"
-            error={fieldErrors.email}
-            required
-          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              label="Email Address"
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="kasun.perera@example.lk"
+              error={fieldErrors.email}
+              required
+              className="h-10.5 rounded-xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-2 focus:ring-indigo-500/15 focus:bg-white text-xs"
+            />
+
+            <Input
+              label="Mobile Number (SL)"
+              name="phoneNumber"
+              value={formData.phoneNumber}
+              onChange={handleChange}
+              placeholder="0771234567"
+              helperText="Sri Lankan mobile (e.g. 077 123 4567 or +94771234567)"
+              error={fieldErrors.phoneNumber}
+              required
+              className="h-10.5 rounded-xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-2 focus:ring-indigo-500/15 focus:bg-white text-xs font-mono"
+            />
+          </div>
 
           <Input
-            label="Mobile Number (SL)"
-            name="phoneNumber"
-            value={formData.phoneNumber}
+            label="Residential Address"
+            name="address"
+            value={formData.address}
             onChange={handleChange}
-            placeholder="0771234567"
-            helperText="Sri Lankan mobile (e.g. 077 123 4567 or +94771234567)"
-            error={fieldErrors.phoneNumber}
-            required
+            placeholder="e.g. No. 124/B, Galle Road, Colombo 03"
+            helperText="Permanent or residential address"
+            error={fieldErrors.address}
+            className="h-10.5 rounded-xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-2 focus:ring-indigo-500/15 focus:bg-white text-xs"
           />
         </div>
 
         {/* Section 3 */}
-        <div className="space-y-3 pt-2 border-t border-slate-100">
+        <div className="space-y-3 pt-3 border-t border-indigo-50">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-blue-900 text-[10px]">3</span>
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-100 text-[#2563eb] text-[10px] font-black">
+              3
+            </span>
             Security & Account Password
           </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input
-            label="Password"
-            type={showPassword ? 'text' : 'password'}
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            placeholder="Create a strong password"
-            error={fieldErrors.password}
-            required
-            rightElement={
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="text-slate-400 hover:text-slate-600 focus:outline-none"
-                tabIndex={-1}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            }
-          />
-          <Input
-            label="Confirm Password"
-            type={showConfirmPassword ? 'text' : 'password'}
-            name="confirmPassword"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            placeholder="Re-enter password"
-            error={fieldErrors.confirmPassword}
-            required
-            rightElement={
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="text-slate-400 hover:text-slate-600 focus:outline-none"
-                tabIndex={-1}
-                aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-              >
-                {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            }
-          />
+            <Input
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="Create a strong password"
+              error={fieldErrors.password}
+              required
+              className="h-10.5 rounded-xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-2 focus:ring-indigo-500/15 focus:bg-white text-xs"
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="text-slate-400 hover:text-[#2563eb] focus:outline-none"
+                  tabIndex={-1}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              }
+            />
+            <Input
+              label="Confirm Password"
+              type={showConfirmPassword ? 'text' : 'password'}
+              name="confirmPassword"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              placeholder="Re-enter password"
+              error={fieldErrors.confirmPassword}
+              required
+              className="h-10.5 rounded-xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-2 focus:ring-indigo-500/15 focus:bg-white text-xs"
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="text-slate-400 hover:text-[#2563eb] focus:outline-none"
+                  tabIndex={-1}
+                  aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              }
+            />
           </div>
         </div>
 
         {/* Live Password Requirements Checklist */}
-        <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-[11px] space-y-1">
-          <p className="font-semibold text-slate-700">Password Requirements:</p>
-          <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-slate-500">
-            <span className={`flex items-center gap-1 ${passwordChecks.length ? 'text-emerald-700 font-medium' : ''}`}>
-              {passwordChecks.length ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3 text-slate-400" />}
+        <div className="rounded-2xl bg-[#f9faff] border border-indigo-100/90 p-3.5 text-[11px] space-y-1.5 shadow-2xs">
+          <p className="font-bold text-slate-700">Password Security Requirements:</p>
+          <div className="grid grid-cols-1 xs:grid-cols-2 gap-x-3 gap-y-1 text-slate-500">
+            <span className={`flex items-center gap-1.5 ${passwordChecks.length ? 'text-[#2563eb] font-bold' : ''}`}>
+              {passwordChecks.length ? <Check className="h-3.5 w-3.5 text-[#2563eb]" /> : <X className="h-3.5 w-3.5 text-slate-400" />}
               At least 8 characters
             </span>
-            <span className={`flex items-center gap-1 ${passwordChecks.hasUpper ? 'text-emerald-700 font-medium' : ''}`}>
-              {passwordChecks.hasUpper ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3 text-slate-400" />}
+            <span className={`flex items-center gap-1.5 ${passwordChecks.hasUpper ? 'text-[#2563eb] font-bold' : ''}`}>
+              {passwordChecks.hasUpper ? <Check className="h-3.5 w-3.5 text-[#2563eb]" /> : <X className="h-3.5 w-3.5 text-slate-400" />}
               1 uppercase letter (A-Z)
             </span>
-            <span className={`flex items-center gap-1 ${passwordChecks.hasLower ? 'text-emerald-700 font-medium' : ''}`}>
-              {passwordChecks.hasLower ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3 text-slate-400" />}
+            <span className={`flex items-center gap-1.5 ${passwordChecks.hasLower ? 'text-[#2563eb] font-bold' : ''}`}>
+              {passwordChecks.hasLower ? <Check className="h-3.5 w-3.5 text-[#2563eb]" /> : <X className="h-3.5 w-3.5 text-slate-400" />}
               1 lowercase letter (a-z)
             </span>
-            <span className={`flex items-center gap-1 ${passwordChecks.hasNumber ? 'text-emerald-700 font-medium' : ''}`}>
-              {passwordChecks.hasNumber ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3 text-slate-400" />}
+            <span className={`flex items-center gap-1.5 ${passwordChecks.hasNumber ? 'text-[#2563eb] font-bold' : ''}`}>
+              {passwordChecks.hasNumber ? <Check className="h-3.5 w-3.5 text-[#2563eb]" /> : <X className="h-3.5 w-3.5 text-slate-400" />}
               1 numeric digit (0-9)
             </span>
-            <span className={`flex items-center gap-1 col-span-2 ${passwordChecks.hasSpecial ? 'text-emerald-700 font-medium' : ''}`}>
-              {passwordChecks.hasSpecial ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3 text-slate-400" />}
+            <span className={`flex items-center gap-1.5 xs:col-span-2 ${passwordChecks.hasSpecial ? 'text-[#2563eb] font-bold' : ''}`}>
+              {passwordChecks.hasSpecial ? <Check className="h-3.5 w-3.5 text-[#2563eb]" /> : <X className="h-3.5 w-3.5 text-slate-400" />}
               1 special character (@, $, !, %, *, ?, &, _, -, #)
             </span>
           </div>
         </div>
 
-        <Button type="submit" isLoading={loading} className="w-full mt-2">
-          Complete Registration
-        </Button>
+        {/* Submit Pill Button */}
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full mt-2 h-11 text-xs font-bold rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          {loading ? (
+            <div className="flex items-center gap-2">
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span>Verifying & Sending OTP...</span>
+            </div>
+          ) : (
+            <>
+              <ShieldCheck className="h-4 w-4" />
+              <span>Verify Details & Send SMS OTP</span>
+            </>
+          )}
+        </button>
       </form>
 
-      <div className="border-t border-slate-100 pt-3 text-center text-xs text-slate-500">
-        Already registered?{' '}
-        <Link href="/login" className="font-semibold text-blue-900 hover:underline">
-          Sign In
+      {/* Footer Navigation */}
+      <div className="border-t border-indigo-50 pt-3.5 text-center text-xs text-slate-500">
+        Already registered at {instituteConfig.brand.name}?{' '}
+        <Link
+          href="/login"
+          className="font-bold text-[#2563eb] hover:text-[#4b54dc] hover:underline transition-colors"
+        >
+          Sign In to Your Account →
         </Link>
       </div>
     </div>

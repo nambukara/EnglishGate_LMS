@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { AuthenticatedUser } from '../types';
-import { CourseAssignmentModel } from '../modules/courses/courses.model';
+import { CourseAssignmentModel, CourseModel } from '../modules/courses/courses.model';
 import { EnrollmentModel } from '../modules/enrollments/enrollments.model';
 import { StudentModel } from '../modules/students/students.model';
 import { SubscriptionModel } from '../modules/subscriptions/subscriptions.model';
@@ -41,6 +41,17 @@ export class CourseAccessService {
       }).exec();
 
       if (!activeAssignment) {
+        // Also check direct course.teacherId assignment in CourseModel
+        if (CourseModel.db?.readyState === 1) {
+          const directCourse = await CourseModel.findOne({
+            _id: courseObjectId,
+            teacherId: userObjectId,
+          }).exec();
+          if (directCourse) {
+            return { allowed: true, isStaff: true };
+          }
+        }
+
         return {
           allowed: false,
           isStaff: true,
@@ -84,8 +95,14 @@ export class CourseAccessService {
         };
       }
 
-      // Step C: Check monthly subscription covering current billing cycle (8th-7th)
+      // Step C: Check monthly subscription covering current billing cycle (1st-30th)
       const now = new Date();
+      // EnglishGate Business Rule: Students have free access during the 1st week of each month (days 1-7)
+      const isFirstWeekGracePeriod = now.getDate() <= 7;
+      if (isFirstWeekGracePeriod) {
+        return { allowed: true, isStaff: false };
+      }
+
       const activeSubscription = await SubscriptionModel.findOne({
         userId: userObjectId,
         status: 'active',
@@ -98,7 +115,7 @@ export class CourseAccessService {
           allowed: false,
           isStaff: false,
           reason:
-            'Your monthly tuition subscription is inactive or expired. Please renew your subscription to access learning materials.',
+            'Your monthly tuition subscription is inactive or expired. Please renew your subscription to access learning materials (1st week free access has concluded).',
         };
       }
 
@@ -142,28 +159,40 @@ export class CourseAccessService {
     const userObjectId = new mongoose.Types.ObjectId(user.id);
 
     if (user.role === 'TEACHER') {
-      if (CourseAssignmentModel.db.readyState !== 1) return 'ALL';
+      if (CourseAssignmentModel.db.readyState !== 1 && CourseModel.db?.readyState !== 1) return 'ALL';
       const assignments = await CourseAssignmentModel.find({
         teacherId: userObjectId,
         status: 'ACTIVE',
       }).select('courseId').exec();
-      return assignments.map((a) => a.courseId.toString());
+
+      const directCourses = CourseModel.db?.readyState === 1
+        ? await CourseModel.find({ teacherId: userObjectId }).select('_id').exec()
+        : [];
+
+      const ids = new Set<string>();
+      assignments.forEach((a) => ids.add(a.courseId.toString()));
+      directCourses.forEach((c) => ids.add(c._id.toString()));
+      return Array.from(ids);
     }
 
     if (user.role === 'STUDENT') {
       if (EnrollmentModel.db.readyState !== 1) return 'ALL';
 
-      // Verify active subscription first
+      // Verify active subscription (unless within 1st week free access period)
       const now = new Date();
-      const activeSubscription = await SubscriptionModel.findOne({
-        userId: userObjectId,
-        status: 'active',
-        startDate: { $lte: now },
-        endDate: { $gte: now },
-      }).exec();
+      const isFirstWeekGracePeriod = now.getDate() <= 7;
 
-      if (!activeSubscription) {
-        return [];
+      if (!isFirstWeekGracePeriod) {
+        const activeSubscription = await SubscriptionModel.findOne({
+          userId: userObjectId,
+          status: 'active',
+          startDate: { $lte: now },
+          endDate: { $gte: now },
+        }).exec();
+
+        if (!activeSubscription) {
+          return [];
+        }
       }
 
       const studentProfile = await StudentModel.findOne({ userId: userObjectId }).exec();

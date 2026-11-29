@@ -4,10 +4,10 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { UserRole } from '@/types';
-import { Eye, EyeOff, Lock, User, AlertCircle, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, User, AlertCircle, ArrowRight, Sparkles, Lock } from 'lucide-react';
+import { instituteConfig } from '@/config/institute.config';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -44,51 +44,55 @@ export default function LoginPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+      {/* Header & Aesthetic Capsule Badge */}
+      <div className="space-y-2">
+
+        <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 leading-tight">
           Sign In to Your Account
         </h2>
-        <p className="text-xs text-slate-500 leading-relaxed">
-          Enter your institutional User ID (e.g. ADM-0001, STU-260001) or registered mobile number.
-        </p>
+
       </div>
 
+      {/* Error Alert Banner */}
       {error && (
-        <div className="rounded-xl bg-rose-50 border border-rose-200/90 p-3.5 text-xs font-medium text-rose-800 flex items-start gap-2.5 animate-in fade-in duration-150">
+        <div className="rounded-2xl bg-rose-50 border border-rose-200/90 p-4 text-xs font-medium text-rose-800 flex items-start gap-3 animate-in fade-in duration-150 shadow-xs">
           <AlertCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
           <div className="space-y-0.5">
             <span className="font-bold">Authentication Failed</span>
-            <p className="leading-snug text-[11px]">{error}</p>
+            <p className="leading-snug text-[11px] text-rose-700">{error}</p>
           </div>
         </div>
       )}
 
+      {/* Form Inputs */}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <Input
-            label="User ID or Mobile Number"
+            label="Student ID or Registered Mobile"
             type="text"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="e.g. ADM-0001, STU-260001, or 0771234567"
+            placeholder="e.g. STU-260001 or 077 123 4567"
             required
+            className="h-11 rounded-2xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-3 focus:ring-indigo-500/15 focus:bg-white text-xs"
             rightElement={<User className="h-4 w-4 text-slate-400" />}
           />
         </div>
 
         <div>
           <Input
-            label="Password"
+            label="Account Password"
             type={showPassword ? 'text' : 'password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••••••"
             required
+            className="h-11 rounded-2xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-3 focus:ring-indigo-500/15 focus:bg-white text-xs"
             rightElement={
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="text-slate-400 hover:text-slate-700 transition-colors focus:outline-none p-1"
+                className="text-slate-400 hover:text-[#2563eb] transition-colors focus:outline-none p-1"
                 tabIndex={-1}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
@@ -98,44 +102,51 @@ export default function LoginPage() {
           />
         </div>
 
-        {/* Quick Format Help Guide */}
-        <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-[11px] space-y-1.5">
-          <div className="flex items-center gap-1.5 text-blue-950 font-bold">
-            <Lock className="h-3 w-3 text-blue-900" />
-            <span>Format Guidelines:</span>
-          </div>
-          <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-600 font-medium">
-            <span>• <strong className="text-slate-900">ADM-xxxx</strong>: Admin</span>
-            <span>• <strong className="text-slate-900">TCH-xxxx</strong>: Teacher</span>
-            <span>• <strong className="text-slate-900">STU-26xxxx</strong>: Student</span>
-            <span>• <strong className="text-slate-900">MGR-xxxx</strong>: Manager</span>
-          </div>
-        </div>
-
         <div className="flex items-center justify-between text-xs pt-1">
           <label className="flex items-center gap-2 text-slate-600 font-medium cursor-pointer">
             <input
               type="checkbox"
               defaultChecked
-              className="rounded-md border-slate-300 text-blue-900 focus:ring-blue-900 h-4 w-4"
+              className="rounded-md border-indigo-200 text-[#2563eb] focus:ring-[#2563eb] h-4 w-4"
             />
-            Remember session
+            <span>Remember session</span>
           </label>
-          <Link href="/forgot-password" className="font-semibold text-blue-900 hover:underline">
+          <Link
+            href="/forgot-password"
+            className="font-bold text-[#2563eb] hover:text-[#4b54dc] hover:underline transition-colors"
+          >
             Forgot password?
           </Link>
         </div>
 
-        <Button type="submit" isLoading={loading} className="w-full h-11 text-sm font-bold shadow-md shadow-blue-900/20">
-          <span>Sign In to EnglishGate</span>
-          <ArrowRight className="h-4 w-4 ml-1.5" />
-        </Button>
+        {/* Primary Pill Button */}
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full h-11 text-xs font-bold rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed mt-2"
+        >
+          {loading ? (
+            <div className="flex items-center gap-2">
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span>Authenticating...</span>
+            </div>
+          ) : (
+            <>
+              <span>Sign In to {instituteConfig.brand.name}</span>
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
+        </button>
       </form>
 
-      <div className="border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
-        New student at EnglishGate Institute?{' '}
-        <Link href="/register" className="font-bold text-blue-900 hover:underline">
-          Register Online Now
+      {/* Footer Navigation */}
+      <div className="border-t border-indigo-50 pt-4 text-center text-xs text-slate-500">
+        New student at {instituteConfig.brand.name}?{' '}
+        <Link
+          href="/register"
+          className="font-bold text-[#2563eb] hover:text-[#4b54dc] hover:underline transition-colors"
+        >
+          Register Online Now →
         </Link>
       </div>
     </div>

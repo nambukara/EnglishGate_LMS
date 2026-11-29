@@ -17,10 +17,10 @@ router.get('/stats', authorize('ADMIN', 'CENTER_MANAGER'), paymentController.get
 // 2. List payments with RBAC (Admin & Center Manager sees all; Student sees own)
 router.get('/', authorize('ADMIN', 'CENTER_MANAGER', 'STUDENT'), paymentController.getAll);
 
-// 3. Record tuition payment (Admin & Center Manager)
+// 3. Record tuition payment (Admin & Center Manager for any student; Student for own course enrollment)
 router.post(
   '/',
-  authorize('ADMIN', 'CENTER_MANAGER'),
+  authorize('ADMIN', 'CENTER_MANAGER', 'STUDENT'),
   validateRequest({ body: createPaymentSchema }),
   paymentController.recordTuition
 );

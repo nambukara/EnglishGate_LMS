@@ -260,27 +260,33 @@ describe('Zoom Module - Complete Week 6 Test Suite', () => {
       ).rejects.toThrow('Your monthly tuition subscription is inactive or expired.');
     });
 
-    it('should reject student join request if joining earlier than 15 minutes before start', async () => {
+    it('should allow student to join continuous course classroom anytime when enrolled with active subscription and include display name with ID', async () => {
       const farFutureStart = new Date(Date.now() + 2 * 3600 * 1000); // in 2 hours
 
       jest.spyOn(zoomRepository, 'findMeetingById').mockResolvedValueOnce({
         _id: new mongoose.Types.ObjectId(mongoMeetingId),
         courseId: new mongoose.Types.ObjectId(sampleCourseId),
+        zoomMeetingId: sampleMeetingId,
+        topic: 'Continuous Course Classroom',
         status: 'SCHEDULED',
         startTime: farFutureStart,
         durationMinutes: 60,
+        joinUrl: 'https://zoom.us/j/sample_join',
+        passcode: 'EG2026',
       } as any);
 
       jest.spyOn(courseAccessService, 'verifyAccess').mockResolvedValueOnce({
         allowed: true,
       });
 
-      await expect(
-        zoomService.joinMeeting(mongoMeetingId, mockStudentUser)
-      ).rejects.toThrow(/Class has not started yet\. The join button will become active 15 minutes before/);
+      const result = await zoomService.joinMeeting(mongoMeetingId, mockStudentUser);
+      expect(result.joinUrl).toContain('https://zoom.us/j/sample_join');
+      expect(result.joinUrl).toContain('uname=');
+      expect(result.displayName).toBeDefined();
+      expect((result as any).startUrl).toBeUndefined();
     });
 
-    it('should allow student to join within permitted 15-minute window without leaking startUrl', async () => {
+    it('should allow student to join within permitted window with ID formatted display name without leaking startUrl', async () => {
       const soonStart = new Date(Date.now() + 5 * 60 * 1000); // in 5 mins (inside 15 min window)
 
       jest.spyOn(zoomRepository, 'findMeetingById').mockResolvedValueOnce({
@@ -302,7 +308,9 @@ describe('Zoom Module - Complete Week 6 Test Suite', () => {
 
       const joinResult = await zoomService.joinMeeting(mongoMeetingId, mockStudentUser);
 
-      expect(joinResult.joinUrl).toBe('https://zoom.us/j/sample_join');
+      expect(joinResult.joinUrl).toContain('https://zoom.us/j/sample_join');
+      expect(joinResult.joinUrl).toContain('uname=');
+      expect(joinResult.displayName).toBeDefined();
       expect((joinResult as any).startUrl).toBeUndefined(); // NEVER returned
       expect(joinResult.passcode).toBe('EG2026');
     });

@@ -6,6 +6,7 @@ export interface IStudentDocument extends Document {
   isidNumber?: string;
   gradeLevel?: string;
   learningMode: 'physical' | 'online' | 'hybrid';
+  registrationType?: 'ONLINE' | 'PHYSICAL';
   centerLocation?: string;
   guardianName?: string;
   guardianPhone?: string;
@@ -25,6 +26,12 @@ const studentSchema = new Schema<IStudentDocument>(
       type: String,
       enum: ['physical', 'online', 'hybrid'],
       default: 'hybrid',
+      index: true,
+    },
+    registrationType: {
+      type: String,
+      enum: ['ONLINE', 'PHYSICAL'],
+      default: 'ONLINE',
       index: true,
     },
     centerLocation: { type: String, trim: true },

@@ -29,23 +29,28 @@ import {
   CheckCircle2,
   Edit,
   Eye,
-  CreditCard,
+  Trash2,
+  Loader2,
+  X,
 } from 'lucide-react';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { ProfilePictureUploader } from '@/components/common/profile-picture-uploader';
-import { IDCard } from '@/components/common/id-card';
 import { calculateAge, isUnder18 } from '@/lib/age';
+import { useAuth } from '@/hooks/use-auth';
+import { formatLKR } from '@/lib/utils';
 
 export default function AdminUserDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = params?.id as string;
+  const { user: currentUser } = useAuth();
+  const isCenterManager = currentUser?.role === 'CENTER_MANAGER';
 
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'view' | 'edit' | 'idcard'>('view');
+  const [activeTab, setActiveTab] = useState<'view' | 'edit'>('view');
 
   // Edit form state
   const [formData, setFormData] = useState<UpdateUserPayload>({});
@@ -53,6 +58,11 @@ export default function AdminUserDetailPage() {
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+
+  // Delete modal state
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadUser() {
@@ -73,10 +83,13 @@ export default function AdminUserDetailPage() {
           role: userData.role || 'STUDENT',
           status: userData.status || 'ACTIVE',
           gender: userData.gender,
+          address: userData.address || '',
           birthday: userData.birthday ? new Date(userData.birthday).toISOString().split('T')[0] : '',
           profileImage: userData.profileImage || '',
           studentProfile: {
             isidNumber: prof.isidNumber || '',
+            learningMode: prof.learningMode || 'hybrid',
+            registrationType: prof.registrationType || 'PHYSICAL',
             parentName: prof.parentName || prof.guardianName || '',
             parentPhone: prof.parentPhone || prof.guardianPhone || '',
           },
@@ -107,6 +120,19 @@ export default function AdminUserDetailPage() {
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Failed to update status.');
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!user) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await usersApi.deleteUser(user.id);
+      router.push(isCenterManager ? '/center-manager/students' : '/admin/users');
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : 'Failed to delete user account');
+      setDeleting(false);
     }
   };
 
@@ -226,6 +252,7 @@ export default function AdminUserDetailPage() {
         role: formData.role,
         status: formData.status,
         gender: formData.gender,
+        address: formData.address?.trim() || undefined,
         birthday: formData.birthday || undefined,
         profileImage: formData.profileImage,
       };
@@ -233,6 +260,8 @@ export default function AdminUserDetailPage() {
       if (formData.role === 'STUDENT') {
         payload.studentProfile = {
           isidNumber: formData.studentProfile?.isidNumber?.trim() || '',
+          learningMode: formData.studentProfile?.learningMode || 'hybrid',
+          registrationType: formData.studentProfile?.registrationType || 'PHYSICAL',
           parentName: formData.studentProfile?.parentName?.trim() || undefined,
           parentPhone: formData.studentProfile?.parentPhone?.trim() || undefined,
         };
@@ -261,9 +290,9 @@ export default function AdminUserDetailPage() {
 
   if (loading) {
     return (
-      <ProtectedRoute allowedRoles={['ADMIN']}>
+      <ProtectedRoute allowedRoles={['ADMIN', 'CENTER_MANAGER']}>
         <DashboardLayout
-          currentRole="ADMIN"
+          currentRole={isCenterManager ? 'CENTER_MANAGER' : 'ADMIN'}
           title="User Account Details"
           subtitle="Loading user profile information..."
         >
@@ -275,18 +304,49 @@ export default function AdminUserDetailPage() {
 
   if (error || !user) {
     return (
-      <ProtectedRoute allowedRoles={['ADMIN']}>
+      <ProtectedRoute allowedRoles={['ADMIN', 'CENTER_MANAGER']}>
         <DashboardLayout
-          currentRole="ADMIN"
+          currentRole={isCenterManager ? 'CENTER_MANAGER' : 'ADMIN'}
           title="User Account Details"
           subtitle="User not found"
         >
           <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center space-y-3">
             <AlertCircle className="h-8 w-8 text-red-600 mx-auto" />
             <p className="text-sm font-bold text-red-900">{error || 'User not found'}</p>
-            <Link href="/admin/users">
+            <Link href={isCenterManager ? '/center-manager/students' : '/admin/users'}>
               <Button size="sm" variant="outline" className="text-xs">
-                Back to User Directory
+                {isCenterManager ? 'Back to Students' : 'Back to User Directory'}
+              </Button>
+            </Link>
+          </div>
+        </DashboardLayout>
+      </ProtectedRoute>
+    );
+  }
+
+  // If Center Manager visits a non-student user
+  if (isCenterManager && user.role !== 'STUDENT') {
+    return (
+      <ProtectedRoute allowedRoles={['ADMIN', 'CENTER_MANAGER']}>
+        <DashboardLayout
+          currentRole="CENTER_MANAGER"
+          breadcrumbs={[
+            { label: 'Branch Operations', href: '/center-manager/dashboard' },
+            { label: 'Students', href: '/center-manager/students' },
+            { label: 'Access Restricted' },
+          ]}
+          title="Access Restricted"
+          subtitle="Branch Managers are only authorized to view and manage Student Learner profiles."
+        >
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-8 text-center space-y-4">
+            <Shield className="h-10 w-10 text-amber-700 mx-auto" />
+            <h3 className="text-base font-bold text-amber-950">Permission Boundary</h3>
+            <p className="text-xs text-amber-900 max-w-md mx-auto">
+              Center managers have full permission to view and update student learners. Non-student accounts (Faculty Teachers, Center Managers, and Administrators) are restricted to Institute Executive Administration.
+            </p>
+            <Link href="/center-manager/students">
+              <Button size="sm" className="bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold">
+                Return to Student Learners
               </Button>
             </Link>
           </div>
@@ -296,22 +356,30 @@ export default function AdminUserDetailPage() {
   }
 
   return (
-    <ProtectedRoute allowedRoles={['ADMIN']}>
+    <ProtectedRoute allowedRoles={['ADMIN', 'CENTER_MANAGER']}>
       <DashboardLayout
-        currentRole="ADMIN"
-        breadcrumbs={[
-          { label: 'Admin Dashboard', href: '/admin/dashboard' },
-          { label: 'User Directory', href: '/admin/users' },
-          { label: user.userCode || `${user.firstName} ${user.lastName}` },
-        ]}
+        currentRole={isCenterManager ? 'CENTER_MANAGER' : 'ADMIN'}
+        breadcrumbs={
+          isCenterManager
+            ? [
+                { label: 'Branch Operations', href: '/center-manager/dashboard' },
+                { label: 'Students', href: '/center-manager/students' },
+                { label: user.userCode || `${user.firstName} ${user.lastName}` },
+              ]
+            : [
+                { label: 'Admin Dashboard', href: '/admin/dashboard' },
+                { label: 'User Directory', href: '/admin/users' },
+                { label: user.userCode || `${user.firstName} ${user.lastName}` },
+              ]
+        }
         title={`${user.firstName} ${user.lastName}`}
         subtitle={`System User ID: ${user.userCode || 'Pending'} • Account: ${user.status}`}
         action={
           <div className="flex items-center gap-2">
-            <Link href="/admin/users">
+            <Link href={isCenterManager ? '/center-manager/students' : '/admin/users'}>
               <Button variant="outline" size="sm" className="text-xs gap-1">
                 <ArrowLeft className="h-3.5 w-3.5" />
-                <span>User Directory</span>
+                <span>{isCenterManager ? 'Students Directory' : 'User Directory'}</span>
               </Button>
             </Link>
           </div>
@@ -330,7 +398,7 @@ export default function AdminUserDetailPage() {
             <CardContent className="p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-900 via-blue-950 to-indigo-950 text-white font-black text-xl shadow-md overflow-hidden shrink-0 border border-slate-200">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] via-[#3b82f6] to-[#60a5fa] text-white font-black text-xl shadow-md overflow-hidden shrink-0 border border-slate-200">
                     {user.profileImage ? (
                       <img
                         src={user.profileImage}
@@ -421,6 +489,21 @@ export default function AdminUserDetailPage() {
                       Suspend
                     </Button>
                   )}
+                  {user.status === 'SUSPENDED' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs text-red-600 hover:bg-red-50 border-red-300 font-bold hover:text-red-700"
+                      onClick={() => {
+                        setShowDeleteModal(true);
+                        setDeleteError(null);
+                      }}
+                      title="Permanently delete suspended account"
+                    >
+                      <Trash2 className="h-3.5 w-3.5 mr-1" />
+                      Delete Account
+                    </Button>
+                  )}
                 </div>
               </div>
 
@@ -430,7 +513,7 @@ export default function AdminUserDetailPage() {
                   onClick={() => setActiveTab('view')}
                   className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
                     activeTab === 'view'
-                      ? 'bg-blue-900 text-white shadow-xs'
+                      ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20'
                       : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -439,22 +522,10 @@ export default function AdminUserDetailPage() {
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('idcard')}
-                  className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
-                    activeTab === 'idcard'
-                      ? 'bg-blue-900 text-white shadow-xs'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  <CreditCard className="h-3.5 w-3.5" />
-                  <span>Digital ID Card</span>
-                </button>
-
-                <button
                   onClick={() => setActiveTab('edit')}
                   className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
                     activeTab === 'edit'
-                      ? 'bg-blue-900 text-white shadow-xs'
+                      ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20'
                       : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -469,29 +540,35 @@ export default function AdminUserDetailPage() {
           {activeTab === 'view' && (
             <div className="space-y-6">
               {/* Personal Details & Demographics */}
-              <Card className="border-slate-200 bg-white">
-                <CardHeader>
-                  <CardTitle className="text-base font-bold">Personal & Contact Information</CardTitle>
+              <Card className="border-slate-200 bg-white shadow-xs">
+                <CardHeader className="pb-3 border-b border-slate-100">
+                  <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <Shield className="h-4 w-4 text-blue-900" />
+                    Personal & Contact Information
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Complete registered personal identity and contact credentials stored in the institutional database.
+                  </CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="pt-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                       <span className="text-slate-400 font-medium flex items-center gap-1.5">
-                        <Mail className="h-3.5 w-3.5" /> Email Address
+                        <Mail className="h-3.5 w-3.5 text-blue-900" /> Email Address
                       </span>
                       <span className="font-semibold text-slate-900 font-mono block truncate">{user.email}</span>
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                       <span className="text-slate-400 font-medium flex items-center gap-1.5">
-                        <Phone className="h-3.5 w-3.5" /> Mobile Phone
+                        <Phone className="h-3.5 w-3.5 text-blue-900" /> Mobile Phone
                       </span>
                       <span className="font-semibold text-slate-900 font-mono block">{user.phoneNumber}</span>
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                       <span className="text-slate-400 font-medium flex items-center gap-1.5">
-                        <Shield className="h-3.5 w-3.5" /> Gender
+                        <Shield className="h-3.5 w-3.5 text-blue-900" /> Gender
                       </span>
                       <span className="font-semibold text-slate-900 block capitalize">
                         {user.gender?.toLowerCase() || 'Not specified'}
@@ -500,7 +577,7 @@ export default function AdminUserDetailPage() {
 
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                       <span className="text-slate-400 font-medium flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5" /> Birthday & Age
+                        <Calendar className="h-3.5 w-3.5 text-blue-900" /> Birthday & Age
                       </span>
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-slate-900 block">
@@ -515,21 +592,40 @@ export default function AdminUserDetailPage() {
                         )}
                       </div>
                     </div>
+
+                    <div className="sm:col-span-2 lg:col-span-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                      <span className="text-slate-400 font-medium flex items-center gap-1.5">
+                        <MapPin className="h-3.5 w-3.5 text-blue-900" /> Residential / Postal Address
+                      </span>
+                      <span className="font-semibold text-slate-900 block">
+                        {user.address?.trim() || 'No residential address recorded in institute database.'}
+                      </span>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
 
               {/* Role-Specific Linked Profile */}
               {user.role === 'STUDENT' && (
-                <Card className="border-slate-200 bg-white">
-                  <CardHeader>
+                <Card className="border-slate-200 bg-white shadow-xs">
+                  <CardHeader className="pb-3 border-b border-slate-100">
                     <CardTitle className="text-base font-bold text-blue-900 flex items-center gap-2">
                       <BookOpen className="h-4 w-4" />
-                      Student Profile
+                      Student Learner Profile
                     </CardTitle>
+                    <CardDescription className="text-xs">
+                      Academic enrollment credentials, delivery mode, and parent/guardian contact details.
+                    </CardDescription>
                   </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                  <CardContent className="pt-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                      <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-100 space-y-1">
+                        <span className="text-slate-500 font-medium">Student User Code</span>
+                        <span className="font-bold text-blue-900 block font-mono text-sm">
+                          {user.userCode || (user.profile as any)?.studentIdNumber || 'Assigned'}
+                        </span>
+                      </div>
+
                       <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-100 space-y-1">
                         <span className="text-slate-500 font-medium">ISID Number</span>
                         <span className="font-bold text-slate-900 block font-mono">
@@ -538,16 +634,30 @@ export default function AdminUserDetailPage() {
                       </div>
 
                       <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-100 space-y-1">
-                        <span className="text-slate-500 font-medium">Parent / Guardian Name</span>
-                        <span className="font-bold text-slate-900 block">
-                          {(user.profile as any)?.parentName || (user.profile as any)?.guardianName || 'None'}
+                        <span className="text-slate-500 font-medium">Learning Delivery Mode</span>
+                        <span className="font-bold text-slate-900 block capitalize">
+                          {(user.profile as any)?.learningMode || 'Hybrid'}
                         </span>
                       </div>
 
                       <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-100 space-y-1">
-                        <span className="text-slate-500 font-medium">Parent Contact Number</span>
+                        <span className="text-slate-500 font-medium">Registration Type</span>
+                        <span className="font-bold text-slate-900 block capitalize">
+                          {(user.profile as any)?.registrationType || 'PHYSICAL'}
+                        </span>
+                      </div>
+
+                      <div className="sm:col-span-2 p-3.5 rounded-xl bg-blue-50/50 border border-blue-100 space-y-1">
+                        <span className="text-slate-500 font-medium">Parent / Guardian Full Name</span>
+                        <span className="font-bold text-slate-900 block">
+                          {(user.profile as any)?.parentName || (user.profile as any)?.guardianName || 'None registered'}
+                        </span>
+                      </div>
+
+                      <div className="sm:col-span-2 p-3.5 rounded-xl bg-blue-50/50 border border-blue-100 space-y-1">
+                        <span className="text-slate-500 font-medium">Parent / Guardian Mobile Phone</span>
                         <span className="font-bold text-slate-900 block font-mono">
-                          {(user.profile as any)?.parentPhone || (user.profile as any)?.guardianPhone || 'None'}
+                          {(user.profile as any)?.parentPhone || (user.profile as any)?.guardianPhone || 'None registered'}
                         </span>
                       </div>
                     </div>
@@ -556,41 +666,147 @@ export default function AdminUserDetailPage() {
               )}
 
               {user.role === 'TEACHER' && (
-                <Card className="border-slate-200 bg-white">
-                  <CardHeader>
+                <Card className="border-slate-200 bg-white shadow-xs">
+                  <CardHeader className="pb-3 border-b border-slate-100">
                     <CardTitle className="text-base font-bold text-emerald-800 flex items-center gap-2">
                       <Briefcase className="h-4 w-4" />
-                      Teacher Faculty Profile
+                      Faculty Teacher Profile
                     </CardTitle>
+                    <CardDescription className="text-xs">
+                      Official teaching specializations, academic biography, and faculty credentials.
+                    </CardDescription>
                   </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                      <div className="sm:col-span-2 p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-1">
-                        <span className="text-slate-500 font-medium">Specialization Areas</span>
-                        <div className="flex flex-wrap gap-1.5 mt-1">
-                          {Array.isArray((user.profile as any)?.specialization) &&
-                          (user.profile as any).specialization.length > 0 ? (
-                            (user.profile as any).specialization.map(
-                              (s: string, sIdx: number) => (
-                                <span
-                                  key={sIdx}
-                                  className="bg-white text-emerald-800 px-2.5 py-0.5 rounded border border-emerald-200 text-xs font-bold"
-                                >
-                                  {s}
-                                </span>
-                              )
-                            )
-                          ) : (
-                            <span className="text-slate-500 italic">None specified</span>
-                          )}
-                        </div>
+                  <CardContent className="pt-4 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                      <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-1">
+                        <span className="text-slate-500 font-medium">Faculty Teacher ID</span>
+                        <span className="font-bold text-emerald-900 block font-mono text-sm">
+                          {user.userCode || (user.profile as any)?.teacherIdNumber || 'Assigned'}
+                        </span>
                       </div>
 
-                      <div className="sm:col-span-2 p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-1">
-                        <span className="text-slate-500 font-medium">Academic Bio</span>
-                        <p className="text-slate-700 italic">
-                          {(user.profile as any)?.bio || 'No biography entered'}
-                        </p>
+                      <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-1">
+                        <span className="text-slate-500 font-medium">Faculty Hourly Rate</span>
+                        <span className="font-bold text-slate-900 block font-mono">
+                          {(user.profile as any)?.hourlyRateLKR && (user.profile as any).hourlyRateLKR > 0
+                            ? `${formatLKR((user.profile as any).hourlyRateLKR)} / hr`
+                            : 'Standard Institute Compensation'}
+                        </span>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-1">
+                        <span className="text-slate-500 font-medium">Teaching Faculty Status</span>
+                        <span className="font-bold text-emerald-800 block">Active Academic Instructor</span>
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-1 text-xs">
+                      <span className="text-slate-500 font-medium">Subject Specialization Areas</span>
+                      <div className="flex flex-wrap gap-1.5 mt-1">
+                        {Array.isArray((user.profile as any)?.specialization) &&
+                        (user.profile as any).specialization.length > 0 ? (
+                          (user.profile as any).specialization.map((s: string, sIdx: number) => (
+                            <span
+                              key={sIdx}
+                              className="bg-white text-emerald-800 px-2.5 py-0.5 rounded border border-emerald-200 text-xs font-bold"
+                            >
+                              {s}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-slate-500 italic">None specified</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-1 text-xs">
+                      <span className="text-slate-500 font-medium">Academic Biography</span>
+                      <p className="text-slate-700 italic leading-relaxed">
+                        {(user.profile as any)?.bio || 'No biography entered in institute database.'}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {user.role === 'CENTER_MANAGER' && (
+                <Card className="border-slate-200 bg-white shadow-xs">
+                  <CardHeader className="pb-3 border-b border-slate-100">
+                    <CardTitle className="text-base font-bold text-amber-900 flex items-center gap-2">
+                      <Building className="h-4 w-4" />
+                      Center Branch Manager Profile
+                    </CardTitle>
+                    <CardDescription className="text-xs">
+                      Branch facility administration, local student admissions, and on-premise operational scope.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-4 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                      <div className="p-3.5 rounded-xl bg-amber-50/50 border border-amber-200/80 space-y-1">
+                        <span className="text-slate-500 font-medium">Branch Manager ID</span>
+                        <span className="font-bold text-amber-950 block font-mono text-sm">
+                          {user.userCode || (user.profile as any)?.branchCode || 'CM'}
+                        </span>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-amber-50/50 border border-amber-200/80 space-y-1">
+                        <span className="text-slate-500 font-medium">Center / Branch Name</span>
+                        <span className="font-bold text-slate-900 block">
+                          {(user.profile as any)?.centerName || 'EnglishGate Institute'}
+                        </span>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-amber-50/50 border border-amber-200/80 space-y-1">
+                        <span className="text-slate-500 font-medium">Branch Direct Contact</span>
+                        <span className="font-bold text-slate-900 block font-mono">
+                          {(user.profile as any)?.contactNumber || user.phoneNumber}
+                        </span>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-amber-50/50 border border-amber-200/80 space-y-1">
+                        <span className="text-slate-500 font-medium">Branch Facility Location</span>
+                        <span className="font-bold text-slate-900 block">
+                          {(user.profile as any)?.address || user.address || 'Institute Campus'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-amber-50/50 border border-amber-200/80 text-xs text-amber-950 space-y-1">
+                      <p className="font-bold text-slate-900">Branch Operations & Physical Student Management</p>
+                      <p className="text-slate-600 text-[11px] leading-relaxed">
+                        Authorized to register and enroll on-premise physical students, record class attendance, verify payments, and coordinate branch activities.
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {user.role === 'ADMIN' && (
+                <Card className="border-slate-200 bg-white shadow-xs">
+                  <CardHeader className="pb-3 border-b border-slate-100">
+                    <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                      <Shield className="h-4 w-4 text-blue-900" />
+                      Executive Administrator Profile
+                    </CardTitle>
+                    <CardDescription className="text-xs">
+                      Global institute administration and system governance credentials.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                      <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <span className="text-slate-400 block text-[10px] font-bold uppercase">Executive ID</span>
+                        <span className="font-mono font-bold text-blue-900 text-sm block">{user.userCode}</span>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <span className="text-slate-400 block text-[10px] font-bold uppercase">Security Clearance</span>
+                        <span className="font-bold text-emerald-800 block">Level 1 — Full Institute Authority</span>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <span className="text-slate-400 block text-[10px] font-bold uppercase">System Access</span>
+                        <span className="font-bold text-slate-800 block">All Academic & Financial Modules</span>
                       </div>
                     </div>
                   </CardContent>
@@ -598,29 +814,42 @@ export default function AdminUserDetailPage() {
               )}
 
               {/* Account Audit Timestamps */}
-              <Card className="border-slate-200 bg-white">
-                <CardHeader>
-                  <CardTitle className="text-base font-bold">System Activity & Timestamps</CardTitle>
+              <Card className="border-slate-200 bg-white shadow-xs">
+                <CardHeader className="pb-3 border-b border-slate-100">
+                  <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-slate-500" />
+                    System Activity & Audit Timestamps
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Comprehensive audit trail recorded by the institutional database.
+                  </CardDescription>
                 </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono text-slate-500">
-                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
-                      <span className="text-slate-400 block text-[10px]">Created Date</span>
-                      <span className="font-bold text-slate-800">
-                        {user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-GB') : 'Initial'}
+                <CardContent className="pt-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-mono text-slate-600">
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                      <span className="text-slate-400 block text-[10px] uppercase font-bold">Account Created At</span>
+                      <span className="font-bold text-slate-900 block">
+                        {user.createdAt ? new Date(user.createdAt).toLocaleString('en-GB') : 'Initial Setup'}
                       </span>
                     </div>
 
-                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
-                      <span className="text-slate-400 block text-[10px]">Last Login</span>
-                      <span className="font-bold text-slate-800">
-                        {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('en-GB') : 'Never'}
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                      <span className="text-slate-400 block text-[10px] uppercase font-bold">Profile Last Updated</span>
+                      <span className="font-bold text-slate-900 block">
+                        {user.updatedAt ? new Date(user.updatedAt).toLocaleString('en-GB') : 'Unchanged'}
                       </span>
                     </div>
 
-                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
-                      <span className="text-slate-400 block text-[10px]">Database ID</span>
-                      <span className="font-bold text-slate-800 truncate block">{user.id}</span>
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                      <span className="text-slate-400 block text-[10px] uppercase font-bold">Last System Login</span>
+                      <span className="font-bold text-slate-900 block">
+                        {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('en-GB') : 'Never Logged In'}
+                      </span>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                      <span className="text-slate-400 block text-[10px] uppercase font-bold">Database Identifier</span>
+                      <span className="font-bold text-slate-900 truncate block">{user.id}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -628,22 +857,7 @@ export default function AdminUserDetailPage() {
             </div>
           )}
 
-          {/* TAB 2: DIGITAL ID CARD */}
-          {activeTab === 'idcard' && (
-            <Card className="border-slate-200 bg-white">
-              <CardHeader className="text-center pb-2">
-                <CardTitle className="text-base font-bold">Official Digital ID Card & QR Code</CardTitle>
-                <CardDescription className="text-xs">
-                  Institute credentials with verified scannable QR code. You can download or print this card.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-4 pb-8 flex justify-center">
-                <IDCard user={user} showActions={true} />
-              </CardContent>
-            </Card>
-          )}
-
-          {/* TAB 3: UPDATE USER DATA FORM */}
+          {/* TAB 2: UPDATE USER DATA FORM */}
           {activeTab === 'edit' && (
             <Card className="border-slate-200 bg-white">
               <CardHeader>
@@ -732,6 +946,16 @@ export default function AdminUserDetailPage() {
                           className="text-xs h-10 font-mono"
                         />
                       </div>
+
+                      <div className="sm:col-span-2 space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">Residential / Postal Address</label>
+                        <Input
+                          value={formData.address || ''}
+                          onChange={(e) => handleFieldChange('address', e.target.value)}
+                          placeholder="e.g. 123 Galle Road, Colombo 03"
+                          className="text-xs h-10"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -748,15 +972,21 @@ export default function AdminUserDetailPage() {
                         <select
                           value={formData.role || 'STUDENT'}
                           onChange={(e) => handleFieldChange('role', e.target.value as UserRole)}
+                          disabled={isCenterManager}
                           className={`flex h-10 w-full rounded-md border bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900 ${
                             fieldErrors.role ? 'border-rose-400 ring-2 ring-rose-500/20' : 'border-slate-300'
-                          }`}
+                          } ${isCenterManager ? 'bg-slate-100 cursor-not-allowed opacity-80' : ''}`}
                         >
                           <option value="STUDENT">STUDENT</option>
                           <option value="TEACHER">TEACHER</option>
                           <option value="CENTER_MANAGER">CENTER_MANAGER</option>
                           <option value="ADMIN">ADMIN</option>
                         </select>
+                        {isCenterManager && (
+                          <p className="text-[10px] text-slate-500 font-medium mt-0.5">
+                            Branch managers cannot reassign user roles.
+                          </p>
+                        )}
                         {fieldErrors.role && (
                           <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-1">
                             <AlertCircle className="h-3 w-3 shrink-0" />
@@ -844,7 +1074,7 @@ export default function AdminUserDetailPage() {
                           </span>
                         )}
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         <div className="space-y-1.5">
                           <label className="text-xs font-bold text-slate-700">ISID Number</label>
                           <Input
@@ -855,6 +1085,35 @@ export default function AdminUserDetailPage() {
                             placeholder="e.g. ISID-2026-001"
                             className="text-xs h-10 font-mono"
                           />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-bold text-slate-700">Learning Delivery Mode</label>
+                          <select
+                            value={formData.studentProfile?.learningMode || 'hybrid'}
+                            onChange={(e) =>
+                              handleStudentProfileChange('learningMode', e.target.value)
+                            }
+                            className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900"
+                          >
+                            <option value="physical">Classroom (Physical)</option>
+                            <option value="online">Zoom (Online)</option>
+                            <option value="hybrid">Hybrid (Both)</option>
+                          </select>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-bold text-slate-700">Registration Type</label>
+                          <select
+                            value={formData.studentProfile?.registrationType || 'PHYSICAL'}
+                            onChange={(e) =>
+                              handleStudentProfileChange('registrationType', e.target.value)
+                            }
+                            className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-900"
+                          >
+                            <option value="PHYSICAL">Physical On-Premise</option>
+                            <option value="ONLINE">Online Portal</option>
+                          </select>
                         </div>
 
                         <div className="space-y-1.5">
@@ -958,7 +1217,7 @@ export default function AdminUserDetailPage() {
                       type="submit"
                       disabled={submitting}
                       size="sm"
-                      className="bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold gap-1.5 h-10 px-5"
+                      className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 text-xs font-bold gap-1.5 h-10 px-5"
                     >
                       <Save className="h-4 w-4" />
                       <span>{submitting ? 'Saving User...' : 'Save All Changes'}</span>
@@ -969,6 +1228,108 @@ export default function AdminUserDetailPage() {
             </Card>
           )}
         </div>
+
+        {/* Delete Confirmation Modal */}
+        {showDeleteModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+            <div className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl border border-red-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+              <div className="bg-gradient-to-r from-red-600 via-rose-600 to-red-700 px-6 py-4 text-white flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-1.5 rounded-lg bg-white/20">
+                    <Trash2 className="h-5 w-5 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm leading-tight">Delete Suspended User</h3>
+                    <p className="text-[11px] text-white/80">Permanent removal from institute database</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDeleteModal(false);
+                    setDeleteError(null);
+                  }}
+                  className="text-white/80 hover:text-white transition-colors cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-4">
+                {deleteError && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800 font-medium flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
+                    <span>{deleteError}</span>
+                  </div>
+                )}
+
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Are you sure you want to permanently delete this suspended user account? All linked database records (including profiles, enrollments, and attendance logs) will be removed. <strong className="text-red-700">This action cannot be undone.</strong>
+                </p>
+
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 text-xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 font-medium">Full Name:</span>
+                    <span className="font-bold text-slate-900">{user.firstName} {user.lastName}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 font-medium">User Code:</span>
+                    <span className="font-mono font-bold text-blue-900">{user.userCode || '-'}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 font-medium">System Role:</span>
+                    <Badge variant="secondary" className="text-[10px]">{user.role}</Badge>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 font-medium">Email:</span>
+                    <span className="font-mono text-slate-800 text-[11px] truncate max-w-[200px]" title={user.email}>{user.email}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 font-medium">Account Status:</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-800 border border-red-200 uppercase">
+                      {user.status}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="text-xs"
+                    disabled={deleting}
+                    onClick={() => {
+                      setShowDeleteModal(false);
+                      setDeleteError(null);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold gap-1.5 shadow-sm"
+                    disabled={deleting}
+                    onClick={handleDeleteUser}
+                  >
+                    {deleting ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <span>Deleting Account...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Confirm Permanent Delete</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </DashboardLayout>
     </ProtectedRoute>
   );

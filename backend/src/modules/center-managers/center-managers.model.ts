@@ -13,9 +13,9 @@ export interface ICenterManagerDocument extends Document {
 const centerManagerSchema = new Schema<ICenterManagerDocument>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true, index: true },
-    centerName: { type: String, required: true, trim: true },
-    branchCode: { type: String, required: true, unique: true, uppercase: true, trim: true, index: true },
-    contactNumber: { type: String, required: true, trim: true },
+    centerName: { type: String, trim: true, default: 'EnglishGate Institute' },
+    branchCode: { type: String, trim: true, uppercase: true, index: true, sparse: true },
+    contactNumber: { type: String, trim: true, default: '' },
     address: { type: String, trim: true },
   },
   {

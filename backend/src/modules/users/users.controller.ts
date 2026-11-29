@@ -34,12 +34,12 @@ export class UserController {
   });
 
   public create = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const user = await userService.createUser(req.body, req.user?.id);
+    const user = await userService.createUser(req.body, req.user);
     ApiResponse.created(res, 'User created successfully', user);
   });
 
   public update = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const user = await userService.updateUser(req.params.id as string, req.body, req.user?.id);
+    const user = await userService.updateUser(req.params.id as string, req.body, req.user);
     ApiResponse.success(res, 'User updated successfully', user);
   });
 
@@ -48,10 +48,15 @@ export class UserController {
     const user = await userService.updateUserStatus(
       req.params.id as string,
       status,
-      req.user?.id,
+      req.user,
       reason
     );
     ApiResponse.success(res, `User status updated to ${status}`, user);
+  });
+
+  public delete = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await userService.deleteUser(req.params.id as string, req.user);
+    ApiResponse.success(res, 'User account deleted successfully', result);
   });
 
   public uploadProfileImage = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

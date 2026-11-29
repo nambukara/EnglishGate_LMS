@@ -12,7 +12,7 @@ import { ProtectedRoute } from '@/components/common/protected-route';
 import { coursesApi, CreateCoursePayload } from '@/services/courses';
 import { usersApi } from '@/services/users';
 import { CourseStatus, DeliveryMode, TeacherUser } from '@/types';
-import { ArrowLeft, BookOpen, CheckCircle, Save, Sparkles, UserCheck } from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle, Save, Sparkles, UserCheck, Plus, Trash2, CheckCircle2, Calendar, Clock } from 'lucide-react';
 import { ErrorMessage } from '@/components/common/error-message';
 import { CourseThumbnailUploader } from '@/components/common/course-thumbnail-uploader';
 
@@ -25,9 +25,18 @@ export default function CreateCoursePage() {
     deliveryMode: 'PHYSICAL',
     feeLKR: 0,
     thumbnailUrl: '',
+    classDate: '',
+    classTime: '',
     status: 'DRAFT',
     teacherId: '',
   });
+
+  const [includedItems, setIncludedItems] = useState<string[]>([
+    'Interactive Live Zoom Virtual Lectures',
+    'Downloadable Digital PDF Handouts & Study Kits',
+    'Access to Cloud Lecture Recording Archives',
+    'Official Certificate of Completion',
+  ]);
 
   const [teachers, setTeachers] = useState<TeacherUser[]>([]);
   const [loadingTeachers, setLoadingTeachers] = useState(false);
@@ -74,6 +83,32 @@ export default function CreateCoursePage() {
     }));
   };
 
+  const handleAddIncludedItem = () => {
+    setIncludedItems((prev) => [...prev, '']);
+  };
+
+  const handleUpdateIncludedItem = (index: number, val: string) => {
+    setIncludedItems((prev) => {
+      const copy = [...prev];
+      copy[index] = val;
+      return copy;
+    });
+  };
+
+  const handleRemoveIncludedItem = (index: number) => {
+    setIncludedItems((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : ['']));
+  };
+
+  const handleAddPreset = (text: string) => {
+    if (!includedItems.includes(text)) {
+      if (includedItems.length === 1 && !includedItems[0].trim()) {
+        setIncludedItems([text]);
+      } else {
+        setIncludedItems((prev) => [...prev, text]);
+      }
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -99,14 +134,18 @@ export default function CreateCoursePage() {
 
     setLoading(true);
     try {
+      const cleanIncluded = includedItems.map((s) => s.trim()).filter(Boolean);
       const res = await coursesApi.createCourse({
         title: formData.title.trim(),
         description: formData.description.trim(),
         deliveryMode: formData.deliveryMode,
         feeLKR: formData.feeLKR || 0,
         thumbnailUrl: formData.thumbnailUrl || undefined,
+        classDate: formData.classDate?.trim() || undefined,
+        classTime: formData.classTime?.trim() || undefined,
         status: formData.status || 'DRAFT',
         teacherId: formData.teacherId?.trim() || undefined,
+        whatIsIncluded: cleanIncluded,
       });
 
       setSuccess(`Course "${res.data.title}" (${res.data.code}) created successfully!`);
@@ -154,7 +193,7 @@ export default function CreateCoursePage() {
             <Card className="border-slate-200 shadow-sm">
               <CardHeader className="border-b border-slate-100 bg-slate-50/50 pb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="rounded-xl bg-blue-900 p-2 text-white shadow-xs">
+                  <div className="rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#3b82f6] p-2 text-white shadow-xs">
                     <BookOpen className="h-4 w-4" />
                   </div>
                   <div>
@@ -251,7 +290,113 @@ export default function CreateCoursePage() {
                   </div>
                 </div>
 
-                {/* 4. Initial Status & Assign Teacher */}
+                {/* 4. Class Days & Session Time */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-blue-50/50 border border-blue-100">
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <Calendar className="h-4 w-4 text-blue-900" />
+                      <span>Class Days (Weekly Schedule)</span>
+                    </label>
+                    <Input
+                      type="text"
+                      name="classDate"
+                      placeholder="e.g. Monday, Friday or Saturday & Sunday"
+                      value={formData.classDate || ''}
+                      onChange={handleChange}
+                      className="text-xs h-10 bg-white"
+                    />
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <span className="text-[10px] text-slate-500 font-medium mr-1">Quick Select:</span>
+                      {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => {
+                        const isSelected = (formData.classDate || '')
+                          .toLowerCase()
+                          .includes(day.toLowerCase());
+                        return (
+                          <button
+                            type="button"
+                            key={day}
+                            onClick={() => {
+                              const current = (formData.classDate || '')
+                                .split(',')
+                                .map((s) => s.trim())
+                                .filter(Boolean);
+                              let next: string[];
+                              if (current.some((c) => c.toLowerCase() === day.toLowerCase())) {
+                                next = current.filter((c) => c.toLowerCase() !== day.toLowerCase());
+                              } else {
+                                next = [...current, day];
+                              }
+                              setFormData((prev) => ({ ...prev, classDate: next.join(', ') }));
+                            }}
+                            className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors ${
+                              isSelected
+                                ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20 shadow-xs'
+                                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            {day.slice(0, 3)}
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({ ...prev, classDate: 'Saturday & Sunday' }))
+                        }
+                        className="px-2 py-0.5 rounded text-[11px] font-medium bg-white text-blue-900 border border-blue-200 hover:bg-blue-50"
+                      >
+                        Weekends
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({ ...prev, classDate: 'Monday to Friday' }))
+                        }
+                        className="px-2 py-0.5 rounded text-[11px] font-medium bg-white text-blue-900 border border-blue-200 hover:bg-blue-50"
+                      >
+                        Weekdays
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <Clock className="h-4 w-4 text-blue-900" />
+                      <span>Class Time (Session Hours)</span>
+                    </label>
+                    <Input
+                      type="text"
+                      name="classTime"
+                      placeholder="e.g. 8.30 am, 1.30 pm or 8:30 AM - 11:30 AM"
+                      value={formData.classTime || ''}
+                      onChange={handleChange}
+                      className="text-xs h-10 bg-white"
+                    />
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <span className="text-[10px] text-slate-500 font-medium mr-1">Presets:</span>
+                      {['8.30 am', '1.30 pm', '8:30 AM - 11:30 AM', '1:30 PM - 4:30 PM', '5.30 pm - 7.30 pm'].map(
+                        (timeOption) => (
+                          <button
+                            type="button"
+                            key={timeOption}
+                            onClick={() => {
+                              setFormData((prev) => ({ ...prev, classTime: timeOption }));
+                            }}
+                            className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors ${
+                              formData.classTime === timeOption
+                                ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20 shadow-xs'
+                                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            {timeOption}
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 5. Initial Status & Assign Teacher */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-slate-700">
@@ -297,7 +442,101 @@ export default function CreateCoursePage() {
                   </div>
                 </div>
 
-                {/* 5. Course Thumbnail / Cover Image png (Optional) */}
+                {/* 5. What is Included (Multi Inputs) */}
+                <div className="space-y-3 pt-4 border-t border-slate-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                    <div>
+                      <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        <span>What is Included in This Course (Multi-Item Deliverables)</span>
+                      </label>
+                      <p className="text-[11px] text-slate-500">
+                        Add key learning materials, live sessions, certificates, or perks included with this program.
+                      </p>
+                    </div>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleAddIncludedItem}
+                      className="text-xs h-8 text-blue-900 border-blue-200 hover:bg-blue-50 font-semibold gap-1 self-start sm:self-auto"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add Item
+                    </Button>
+                  </div>
+
+                  {/* Multi-Input Fields List */}
+                  <div className="space-y-2">
+                    {includedItems.map((item, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-600 shrink-0">
+                          {idx + 1}
+                        </span>
+                        <Input
+                          type="text"
+                          value={item}
+                          onChange={(e) => handleUpdateIncludedItem(idx, e.target.value)}
+                          placeholder={`e.g. ${
+                            idx === 0
+                              ? 'Interactive Live Zoom Virtual Lectures'
+                              : idx === 1
+                              ? 'Official Institute Certificate of Completion'
+                              : 'Downloadable Lesson Handouts & Worksheets'
+                          }`}
+                          className="text-xs h-9"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveIncludedItem(idx)}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors shrink-0"
+                          title="Remove item"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Quick-add presets */}
+                  <div className="pt-1.5">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
+                      Quick Suggestions (Click to Add):
+                    </span>
+                    <div className="flex flex-wrap gap-1.5 text-[11px]">
+                      {[
+                        'Interactive Live Zoom Virtual Lectures',
+                        'Official Certificate of Completion',
+                        'Downloadable PDF Lesson Handouts & Study Kits',
+                        'Access to Cloud Lecture Recording Archives',
+                        'In-Person Campus Workshops & Lab Sessions',
+                        'Direct Teacher Feedback & Speaking Practice',
+                        'Monthly Mock Assessment Papers',
+                      ].map((preset, pIdx) => {
+                        const isAdded = includedItems.includes(preset);
+                        return (
+                          <button
+                            key={pIdx}
+                            type="button"
+                            onClick={() => handleAddPreset(preset)}
+                            disabled={isAdded}
+                            className={`px-2.5 py-1 rounded-md border text-[11px] transition-all flex items-center gap-1 ${
+                              isAdded
+                                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-blue-900 hover:text-blue-900 hover:bg-blue-50/50 cursor-pointer shadow-2xs'
+                            }`}
+                          >
+                            <span>+</span>
+                            <span>{preset}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 6. Course Thumbnail / Cover Image png (Optional) */}
                 <div className="pt-2 border-t border-slate-100">
                   <CourseThumbnailUploader
                     currentImage={formData.thumbnailUrl}
@@ -318,7 +557,7 @@ export default function CreateCoursePage() {
                     type="submit"
                     disabled={loading}
                     size="sm"
-                    className="bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold gap-1.5 h-10 px-5"
+                    className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 text-xs font-bold gap-1.5 h-10 px-5"
                   >
                     <Save className="h-4 w-4" />
                     <span>{loading ? 'Creating Course...' : 'Save & Publish Course'}</span>

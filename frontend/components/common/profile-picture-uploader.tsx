@@ -149,7 +149,7 @@ export function ProfilePictureUploader({
               onClick={() => fileInputRef.current?.click()}
               className="h-8 text-xs font-semibold gap-1.5 border-slate-300 hover:bg-white"
             >
-              <Upload className="h-3.5 w-3.5 text-blue-900" />
+              <Upload className="h-3.5 w-3.5 text-[#2563eb]" />
               <span>{preview ? 'Change PNG' : 'Upload PNG'}</span>
             </Button>
 

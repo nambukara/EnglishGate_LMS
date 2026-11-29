@@ -15,6 +15,8 @@ import { ApiError } from '../../utils/apiError';
 import { AuthenticatedUser } from '../../types';
 import { CourseModel } from '../courses/courses.model';
 import { LessonModel } from '../content/content.model';
+import { UserModel } from '../users/users.model';
+import { StudentModel } from '../students/students.model';
 
 export class ZoomService {
   private zoomRepo = zoomRepository;
@@ -65,14 +67,20 @@ export class ZoomService {
     }
 
     // 4. Create meeting via Zoom API
-    const zoomResult = await this.zoomApi.createMeeting({
-      topic: dto.topic,
-      agenda: dto.agenda,
-      startTime: dto.startTime,
-      durationMinutes: dto.durationMinutes,
-      timezone: dto.timezone || 'Asia/Colombo',
-      passcode: dto.passcode,
-    });
+    let zoomResult;
+    try {
+      zoomResult = await this.zoomApi.createMeeting({
+        topic: dto.topic,
+        agenda: dto.agenda,
+        startTime: dto.startTime,
+        durationMinutes: dto.durationMinutes,
+        timezone: dto.timezone || 'Asia/Colombo',
+        passcode: dto.passcode,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to create meeting on Zoom API';
+      throw ApiError.badRequest(msg);
+    }
 
     // 5. Store meeting record in MongoDB
     const meeting = await this.zoomRepo.createMeeting({
@@ -284,13 +292,27 @@ export class ZoomService {
       throw ApiError.forbidden('You do not have permission to delete this class.');
     }
 
-    await this.zoomApi.deleteMeeting(meeting.zoomMeetingId);
+    try {
+      await this.zoomApi.deleteMeeting(meeting.zoomMeetingId);
+    } catch (err) {
+      console.warn('Zoom API deletion warning (cleaning up local DB record):', err);
+    }
+
+    await this.audit.log({
+      actorId: user.id,
+      action: 'ZOOM_MEETING_DELETED',
+      metadata: { meetingId: meeting._id.toString(), zoomMeetingId: meeting.zoomMeetingId },
+    });
+
     return this.zoomRepo.deleteMeeting(meeting._id.toString());
   }
 
   /**
    * Protected student join endpoint
-   * Validates enrollment, active subscription, cancellation status, and joining window
+   * Validates enrollment and active subscription
+   * Blocks unauthorized users and records security audit logs
+   * Formats participant display name with Student ID number: [ID NO] - [NAME]
+   * Appends &uname= to the Zoom join URL so Zoom displays the student ID in the meeting & waiting room
    * NEVER returns startUrl
    */
   public async joinMeeting(id: string, user: AuthenticatedUser): Promise<JoinMeetingResponse> {
@@ -306,35 +328,79 @@ export class ZoomService {
     // 1. Verify enrollment & active monthly subscription
     const access = await this.accessService.verifyAccess(user, meeting.courseId.toString());
     if (!access.allowed) {
+      // Security enforcement: Block unauthorized user and record audit log
+      await this.audit.log({
+        actorId: user.id,
+        action: 'UNAUTHORIZED_ACCESS_BLOCKED',
+        metadata: {
+          meetingId: meeting._id.toString(),
+          zoomMeetingId: meeting.zoomMeetingId,
+          courseId: meeting.courseId.toString(),
+          role: user.role,
+          reason: access.reason || 'Unauthorized access attempt to course meeting',
+        },
+      });
+
       throw ApiError.forbidden(
         access.reason ||
-          'Your monthly tuition subscription is inactive or expired. Please renew your subscription to attend online classes.'
+        'Access Denied: You are not authorized to join this online class. Unauthorized access attempt has been blocked.'
       );
     }
 
-    // 2. Joining window check for students (Staff can join anytime for preparation)
-    if (user.role === 'STUDENT') {
-      const now = Date.now();
-      const startMs = new Date(meeting.startTime).getTime();
-      const endMs = startMs + meeting.durationMinutes * 60 * 1000 + 30 * 60 * 1000; // 30 min grace period
+    // 2. Resolve official Student ID / User Code for Zoom display name
+    let idNumber = (user as any).userCode;
+    let firstName = user.firstName;
+    let lastName = user.lastName;
 
-      const windowOpenMs = startMs - 15 * 60 * 1000; // 15 mins before start
-
-      if (meeting.status !== 'LIVE') {
-        if (now < windowOpenMs) {
-          const minutesLeft = Math.ceil((startMs - now) / 60000);
-          throw ApiError.badRequest(
-            `Class has not started yet. The join button will become active 15 minutes before the class starts (${minutesLeft} minutes remaining).`
-          );
+    if (!idNumber) {
+      try {
+        if (UserModel.db.readyState === 1) {
+          const userDoc = await UserModel.findById(user.id).select('userCode firstName lastName').exec();
+          if (userDoc) {
+            idNumber = userDoc.userCode || idNumber;
+            firstName = userDoc.firstName || firstName;
+            lastName = userDoc.lastName || lastName;
+          }
         }
-
-        if (now > endMs && meeting.status === 'COMPLETED') {
-          throw ApiError.badRequest('This class has already ended.');
-        }
+      } catch {
+        // Fallback gracefully in testing
       }
     }
 
-    // 3. Audit join action
+    if (!idNumber && user.role === 'STUDENT') {
+      try {
+        if (StudentModel.db.readyState === 1) {
+          const studentDoc = await StudentModel.findOne({
+            $or: [{ userId: new mongoose.Types.ObjectId(user.id) }, { _id: new mongoose.Types.ObjectId(user.id) }],
+          }).select('studentIdNumber').exec();
+          if (studentDoc?.studentIdNumber) {
+            idNumber = studentDoc.studentIdNumber;
+          }
+        }
+      } catch {
+        // Fallback gracefully in testing
+      }
+    }
+
+    const cleanId = idNumber || user.id.slice(-6).toUpperCase();
+    const cleanFullName = `${firstName || ''} ${lastName || ''}`.trim() || 'Student';
+
+    // Format display name as [ID NO] - [NAME]
+    let meetingDisplayName = `${cleanId} - ${cleanFullName}`;
+    if (user.role === 'TEACHER') {
+      meetingDisplayName = `[Instructor] ${cleanId} - ${cleanFullName}`;
+    } else if (user.role === 'ADMIN') {
+      meetingDisplayName = `[Admin] ${cleanFullName}`;
+    }
+
+    // 3. Attach display name to Zoom join URL (Zoom uses &uname= parameter)
+    let authorizedJoinUrl = meeting.joinUrl;
+    if (authorizedJoinUrl) {
+      const separator = authorizedJoinUrl.includes('?') ? '&' : '?';
+      authorizedJoinUrl = `${authorizedJoinUrl}${separator}uname=${encodeURIComponent(meetingDisplayName)}`;
+    }
+
+    // 4. Audit successful authorized join action
     await this.audit.log({
       actorId: user.id,
       action: 'ZOOM_MEETING_JOINED',
@@ -342,6 +408,8 @@ export class ZoomService {
         meetingId: meeting._id.toString(),
         zoomMeetingId: meeting.zoomMeetingId,
         courseId: meeting.courseId.toString(),
+        displayName: meetingDisplayName,
+        idNumber: cleanId,
       },
     });
 
@@ -349,12 +417,14 @@ export class ZoomService {
       zoomMeetingId: meeting.zoomMeetingId,
       topic: meeting.topic,
       agenda: meeting.agenda,
-      joinUrl: meeting.joinUrl,
+      joinUrl: authorizedJoinUrl,
       passcode: meeting.passcode,
       startTime: meeting.startTime,
       durationMinutes: meeting.durationMinutes,
       status: meeting.status,
       courseId: meeting.courseId.toString(),
+      displayName: meetingDisplayName,
+      studentIdNumber: cleanId,
     };
   }
 
@@ -461,7 +531,7 @@ export class ZoomService {
       if (!access.allowed) {
         throw ApiError.forbidden(
           access.reason ||
-            'Your monthly tuition subscription is inactive or expired. Please renew to watch recordings.'
+          'Your monthly tuition subscription is inactive or expired. Please renew to watch recordings.'
         );
       }
     }

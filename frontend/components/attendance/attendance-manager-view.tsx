@@ -14,8 +14,6 @@ import {
   RefreshCw,
   Save,
   BookOpen,
-  QrCode,
-  ScanLine,
   History,
   Check,
   ShieldCheck,
@@ -47,17 +45,18 @@ interface AttendanceManagerViewProps {
 }
 
 export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
+  const isManagerOrAdmin = role === 'ADMIN' || role === 'CENTER_MANAGER';
+  const todayStr = new Date().toISOString().split('T')[0];
+
   const searchParams = useSearchParams();
   const paramCourseId = searchParams?.get('courseId');
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<string>(paramCourseId || '');
-  const [selectedDate, setSelectedDate] = useState<string>(
-    new Date().toISOString().split('T')[0]
-  );
+  const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [sessionType, setSessionType] = useState<AttendanceSessionType>('PHYSICAL');
 
-  const [activeTab, setActiveTab] = useState<'sheet' | 'scanner' | 'history'>('sheet');
+  const [activeTab, setActiveTab] = useState<'sheet' | 'history'>('sheet');
   const [sheetData, setSheetData] = useState<CourseAttendanceSheetResponse | null>(null);
   const [historyData, setHistoryData] = useState<AttendanceHistorySessionSummary[]>([]);
 
@@ -65,65 +64,21 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
   const [studentRecords, setStudentRecords] = useState<
     Record<string, { status: AttendanceStatus; notes: string }>
   >({});
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-
-  // Scanner state
-  const [scanInput, setScanInput] = useState('');
-  const [scanStatus, setScanStatus] = useState<'PRESENT' | 'LATE'>('PRESENT');
-  const [scanMessage, setScanMessage] = useState<{
-    type: 'success' | 'error';
-    text: string;
-    studentName?: string;
-  } | null>(null);
-  const [scannedRecentList, setScannedRecentList] = useState<
-    Array<{
-      id: string;
-      fullName: string;
-      userCode: string;
-      time: string;
-      status: string;
-    }>
-  >([]);
-  const scanInputRef = useRef<HTMLInputElement>(null);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [savingStudentId, setSavingStudentId] = useState<string | null>(null);
+  const noteDebounceTimerRef = useRef<Record<string, NodeJS.Timeout>>({});
 
   // Loading & notification states
   const [loadingCourses, setLoadingCourses] = useState(true);
   const [loadingSheet, setLoadingSheet] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [scanning, setScanning] = useState(false);
   const [searchFilter, setSearchFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [paymentFilter, setPaymentFilter] = useState<'ALL' | 'PAID' | 'NOT_PAID'>('ALL');
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  // Web Audio chime for scanner feedback
-  const playBeep = useCallback((success: boolean) => {
-    try {
-      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-
-      if (success) {
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime); // A5 tone
-        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.18);
-      } else {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(220, audioCtx.currentTime); // Low error tone
-        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.3);
-      }
-    } catch {
-      // Audio not supported or blocked by browser autoplay policy
-    }
-  }, []);
 
   // 1. Load initial courses
   useEffect(() => {
@@ -185,7 +140,6 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
         };
       });
       setStudentRecords(initialMap);
-      setHasUnsavedChanges(false);
     } catch (err: unknown) {
       setActionError(
         err instanceof Error ? err.message : 'Failed to load attendance sheet'
@@ -220,153 +174,211 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
     }
   }, [activeTab, loadHistory]);
 
-  // Set single student status
-  const handleSetStudentStatus = (studentId: string, status: AttendanceStatus) => {
+  // Auto-save single student status (Present or Absent only)
+  const handleSetStudentStatus = async (studentId: string, status: 'PRESENT' | 'ABSENT') => {
+    if (!selectedCourseId) return;
+    const currentNotes = studentRecords[studentId]?.notes || '';
+
+    // Optimistic UI update
     setStudentRecords((prev) => ({
       ...prev,
       [studentId]: {
-        ...prev[studentId],
         status,
+        notes: currentNotes,
       },
     }));
-    setHasUnsavedChanges(true);
+    setSaveStatus('saving');
+    setSavingStudentId(studentId);
+    setActionError(null);
+
+    try {
+      await attendanceService.markCourseAttendance({
+        courseId: selectedCourseId,
+        date: selectedDate,
+        sessionType,
+        records: [
+          {
+            studentId,
+            status,
+            notes: currentNotes,
+          },
+        ],
+      });
+      setSaveStatus('saved');
+      setLastSavedAt(
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      );
+      loadHistory();
+    } catch (err: unknown) {
+      setSaveStatus('error');
+      setActionError(err instanceof Error ? err.message : 'Failed to auto-save attendance');
+    } finally {
+      setSavingStudentId(null);
+    }
   };
 
-  // Set student note
+  // Debounced auto-save for student note
   const handleSetStudentNote = (studentId: string, notes: string) => {
+    const currentStatus = studentRecords[studentId]?.status || 'NOT_MARKED';
     setStudentRecords((prev) => ({
       ...prev,
       [studentId]: {
-        ...prev[studentId],
+        status: currentStatus,
         notes,
       },
     }));
-    setHasUnsavedChanges(true);
+
+    if (currentStatus === 'PRESENT' || currentStatus === 'ABSENT') {
+      if (noteDebounceTimerRef.current[studentId]) {
+        clearTimeout(noteDebounceTimerRef.current[studentId]);
+      }
+      noteDebounceTimerRef.current[studentId] = setTimeout(async () => {
+        if (!selectedCourseId) return;
+        setSaveStatus('saving');
+        try {
+          await attendanceService.markCourseAttendance({
+            courseId: selectedCourseId,
+            date: selectedDate,
+            sessionType,
+            records: [
+              {
+                studentId,
+                status: currentStatus as 'PRESENT' | 'ABSENT',
+                notes,
+              },
+            ],
+          });
+          setSaveStatus('saved');
+          setLastSavedAt(
+            new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          );
+        } catch {
+          setSaveStatus('error');
+        }
+      }, 600);
+    }
   };
 
-  // Bulk quick actions
-  const handleMarkAll = (status: 'PRESENT' | 'ABSENT' | 'NOT_MARKED') => {
-    if (!sheetData) return;
+  // Bulk quick actions with auto-save
+  const handleMarkAll = async (status: 'PRESENT' | 'ABSENT') => {
+    if (!sheetData || !selectedCourseId) return;
     const updated: Record<string, { status: AttendanceStatus; notes: string }> = {};
+    const recordsToSubmit: { studentId: string; status: 'PRESENT' | 'ABSENT'; notes: string }[] = [];
+
     sheetData.students.forEach((s) => {
+      const notes = studentRecords[s.studentId]?.notes || s.notes || '';
       updated[s.studentId] = {
         status,
-        notes: studentRecords[s.studentId]?.notes || '',
+        notes,
       };
+      recordsToSubmit.push({
+        studentId: s.studentId,
+        status,
+        notes,
+      });
     });
+
     setStudentRecords(updated);
-    setHasUnsavedChanges(true);
-  };
-
-  // Save attendance sheet
-  const handleSaveSheet = async () => {
-    if (!selectedCourseId || !sheetData) return;
-
-    setSaving(true);
+    setSaveStatus('saving');
     setActionError(null);
-    setActionSuccess(null);
 
     try {
-      const recordsToSubmit = Object.entries(studentRecords)
-        .filter(([_, val]) => val.status !== 'NOT_MARKED')
-        .map(([studentId, val]) => ({
-          studentId,
-          status: val.status as 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED',
-          notes: val.notes,
-        }));
-
-      if (recordsToSubmit.length === 0) {
-        setActionError('Please mark at least one student before saving.');
-        setSaving(false);
-        return;
-      }
-
       const res = await attendanceService.markCourseAttendance({
         courseId: selectedCourseId,
         date: selectedDate,
         sessionType,
         records: recordsToSubmit,
       });
-
       setSheetData(res.data);
-      setHasUnsavedChanges(false);
+      setSaveStatus('saved');
+      setLastSavedAt(
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      );
+      setActionSuccess(`All ${recordsToSubmit.length} students marked ${status} and auto-saved.`);
+      setTimeout(() => setActionSuccess(null), 3500);
+      loadHistory();
+    } catch (err: unknown) {
+      setSaveStatus('error');
+      setActionError(err instanceof Error ? err.message : 'Failed to auto-save attendance');
+    }
+  };
+
+  // Auto-mark all other students as ABSENT (preserving already marked Present students) and auto-save
+  const handleAutoMarkOtherAbsent = async () => {
+    if (!sheetData || !selectedCourseId) return;
+    let autoMarkedCount = 0;
+    let preservedCount = 0;
+    const updated: Record<string, { status: AttendanceStatus; notes: string }> = {};
+    const recordsToSubmit: { studentId: string; status: 'PRESENT' | 'ABSENT'; notes: string }[] = [];
+
+    sheetData.students.forEach((s) => {
+      const current = studentRecords[s.studentId];
+      const curStatus = current?.status || s.status;
+      const notes = current?.notes || s.notes || '';
+
+      if (curStatus === 'PRESENT') {
+        updated[s.studentId] = {
+          status: 'PRESENT',
+          notes,
+        };
+        recordsToSubmit.push({
+          studentId: s.studentId,
+          status: 'PRESENT',
+          notes,
+        });
+        preservedCount++;
+      } else {
+        updated[s.studentId] = {
+          status: 'ABSENT',
+          notes,
+        };
+        recordsToSubmit.push({
+          studentId: s.studentId,
+          status: 'ABSENT',
+          notes,
+        });
+        autoMarkedCount++;
+      }
+    });
+
+    setStudentRecords(updated);
+    setSaveStatus('saving');
+    setActionError(null);
+
+    try {
+      const res = await attendanceService.markCourseAttendance({
+        courseId: selectedCourseId,
+        date: selectedDate,
+        sessionType,
+        records: recordsToSubmit,
+      });
+      setSheetData(res.data);
+      setSaveStatus('saved');
+      setLastSavedAt(
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      );
       setActionSuccess(
-        `Attendance for ${selectedDate} saved successfully (${recordsToSubmit.length} students recorded).`
+        `Auto-marked ${autoMarkedCount} other student(s) as ABSENT (${preservedCount} kept Present) and auto-saved.`
       );
       setTimeout(() => setActionSuccess(null), 3500);
       loadHistory();
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : 'Failed to save attendance sheet');
-    } finally {
-      setSaving(false);
+      setSaveStatus('error');
+      setActionError(err instanceof Error ? err.message : 'Failed to auto-save attendance');
     }
   };
 
-  // Handle Quick Scan submission
-  const handleScanSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const id = scanInput.trim();
-    if (!id || !selectedCourseId) return;
-
-    setScanning(true);
-    setScanMessage(null);
-
-    try {
-      const res = await attendanceService.quickScanAttendance({
-        courseId: selectedCourseId,
-        studentIdentifier: id,
-        date: selectedDate,
-        status: scanStatus,
-        sessionType,
-        notes: 'Barcode/QR verification',
-      });
-
-      playBeep(true);
-      const studentName = res.data.student.fullName;
-      setScanMessage({
-        type: 'success',
-        text: `Verified & Marked ${scanStatus}!`,
-        studentName,
-      });
-
-      // Prepend to recent scans list
-      setScannedRecentList((prev) => [
-        {
-          id: res.data.student.id,
-          fullName: studentName,
-          userCode: res.data.student.userCode,
-          time: new Date().toLocaleTimeString('en-US', {
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-          }),
-          status: scanStatus,
-        },
-        ...prev.slice(0, 19),
-      ]);
-
-      // Update local sheet state immediately
-      setStudentRecords((prev) => ({
-        ...prev,
-        [res.data.student.id]: {
-          status: scanStatus,
-          notes: 'Barcode/QR verification',
-        },
-      }));
-
-      setScanInput('');
-      loadSheet();
-    } catch (err: unknown) {
-      playBeep(false);
-      const msg = err instanceof Error ? err.message : 'Scanning failed';
-      setScanMessage({
-        type: 'error',
-        text: msg,
-      });
-    } finally {
-      setScanning(false);
-      scanInputRef.current?.focus();
-    }
+  // Clear all local records
+  const handleClearAll = () => {
+    if (!sheetData) return;
+    const updated: Record<string, { status: AttendanceStatus; notes: string }> = {};
+    sheetData.students.forEach((s) => {
+      updated[s.studentId] = {
+        status: 'NOT_MARKED',
+        notes: studentRecords[s.studentId]?.notes || '',
+      };
+    });
+    setStudentRecords(updated);
   };
 
   // Filter students in sheet
@@ -383,31 +395,39 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
       (statusFilter === 'MARKED' && currentStatus !== 'NOT_MARKED') ||
       currentStatus === statusFilter;
 
-    return matchesSearch && matchesStatus;
+    const matchesPayment =
+      paymentFilter === 'ALL' ||
+      (paymentFilter === 'PAID' && s.isPaid) ||
+      (paymentFilter === 'NOT_PAID' && !s.isPaid);
+
+    return matchesSearch && matchesStatus && matchesPayment;
   });
 
-  // Calculate live stats from studentRecords
+  // Calculate live stats from studentRecords (Present & Absent only + Payment counts)
   const liveStats = React.useMemo(() => {
     if (!sheetData) {
-      return { totalEnrolled: 0, present: 0, late: 0, absent: 0, excused: 0, rate: 0 };
+      return { totalEnrolled: 0, present: 0, absent: 0, rate: 0, paid: 0, unpaid: 0 };
     }
     const totalEnrolled = sheetData.students.length;
     let present = 0;
-    let late = 0;
     let absent = 0;
-    let excused = 0;
+    let paid = 0;
+    let unpaid = 0;
+
+    sheetData.students.forEach((s) => {
+      if (s.isPaid) paid++;
+      else unpaid++;
+    });
 
     Object.values(studentRecords).forEach((r) => {
       if (r.status === 'PRESENT') present++;
-      else if (r.status === 'LATE') late++;
       else if (r.status === 'ABSENT') absent++;
-      else if (r.status === 'EXCUSED') excused++;
     });
 
-    const totalMarked = present + late + absent + excused;
-    const rate = totalMarked > 0 ? Math.round(((present + late) / totalMarked) * 100) : 0;
+    const totalMarked = present + absent;
+    const rate = totalMarked > 0 ? Math.round((present / totalMarked) * 100) : 0;
 
-    return { totalEnrolled, present, late, absent, excused, rate };
+    return { totalEnrolled, present, absent, rate, paid, unpaid };
   }, [sheetData, studentRecords]);
 
   const selectedCourse = courses.find((c) => c.id === selectedCourseId);
@@ -416,21 +436,59 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
     <ProtectedRoute allowedRoles={['TEACHER', 'CENTER_MANAGER', 'ADMIN']}>
       <DashboardLayout
         currentRole={role}
-        title={role === 'TEACHER' ? 'Student Attendance Management' : 'Branch Attendance Operations'}
+        title={
+          role === 'TEACHER'
+            ? 'Student Attendance Management'
+            : role === 'ADMIN'
+            ? 'Institute Attendance Management'
+            : 'Branch Attendance Operations'
+        }
+        isLoading={loadingCourses}
+        loadingMessage="Loading attendance courses & cohorts..."
         subtitle={
           role === 'TEACHER'
             ? 'Record and track student attendance for your assigned academic courses and zoom classes.'
+            : role === 'ADMIN'
+            ? 'Institute-wide attendance management: mark, verify, and track attendance for all enrolled students across all courses.'
             : 'Oversee, verify, and mark physical and online class attendance for enrolled students.'
         }
         breadcrumbs={[
           {
-            label: role === 'TEACHER' ? 'Teacher Dashboard' : 'Center Operations',
-            href: role === 'TEACHER' ? '/teacher/dashboard' : '/center-manager/dashboard',
+            label:
+              role === 'TEACHER'
+                ? 'Teacher Dashboard'
+                : role === 'ADMIN'
+                ? 'Admin Dashboard'
+                : 'Center Operations',
+            href:
+              role === 'TEACHER'
+                ? '/teacher/dashboard'
+                : role === 'ADMIN'
+                ? '/admin/dashboard'
+                : '/center-manager/dashboard',
           },
           { label: 'Attendance Management' },
         ]}
         action={
           <div className="flex items-center gap-2">
+            {saveStatus === 'saving' && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200 shadow-xs">
+                <RefreshCw className="h-3 w-3 animate-spin text-blue-600" />
+                <span>Auto-saving...</span>
+              </div>
+            )}
+            {saveStatus === 'saved' && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-xs">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                <span>Auto-saved {lastSavedAt ? `(${lastSavedAt})` : ''}</span>
+              </div>
+            )}
+            {saveStatus === 'error' && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-red-50 text-red-800 border border-red-200 shadow-xs">
+                <AlertCircle className="h-3.5 w-3.5 text-red-600" />
+                <span>Auto-save failed</span>
+              </div>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -441,17 +499,6 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
               <RefreshCw className={`h-3.5 w-3.5 ${loadingSheet ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </Button>
-            {hasUnsavedChanges && (
-              <Button
-                size="sm"
-                onClick={handleSaveSheet}
-                disabled={saving}
-                className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5 shadow-sm"
-              >
-                <Save className="h-3.5 w-3.5" />
-                <span>{saving ? 'Saving...' : 'Save All Changes'}</span>
-              </Button>
-            )}
           </div>
         }
       >
@@ -470,245 +517,210 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
             </div>
           )}
 
-          {/* Top Control Bar: Course Selector, Date, & Delivery Mode */}
-          <Card className="border-slate-200 bg-white shadow-xs">
-            <CardContent className="p-5">
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                {/* Course Selection */}
-                <div className="md:col-span-5 space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <BookOpen className="h-3.5 w-3.5 text-blue-900" />
-                    Select Course *
-                  </label>
-                  {loadingCourses ? (
-                    <div className="h-10 rounded-md bg-slate-100 animate-pulse" />
-                  ) : courses.length === 0 ? (
-                    <div className="text-xs text-slate-500 italic p-2 border rounded-md">
-                      No active courses available
-                    </div>
-                  ) : (
-                    <select
-                      value={selectedCourseId}
-                      onChange={(e) => {
-                        if (hasUnsavedChanges) {
-                          if (
-                            !window.confirm(
-                              'You have unsaved attendance changes. Switch course anyway?'
-                            )
-                          ) {
-                            return;
-                          }
-                        }
-                        setSelectedCourseId(e.target.value);
-                      }}
-                      className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-900 shadow-xs"
-                    >
-                      {courses.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.code} — {c.title} ({c.deliveryMode})
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-
-                {/* Date Picker */}
-                <div className="md:col-span-3 space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                      <Calendar className="h-3.5 w-3.5 text-blue-900" />
-                      Session Date
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedDate(new Date().toISOString().split('T')[0])
-                      }
-                      className="text-[10px] font-bold text-blue-900 hover:underline"
-                    >
-                      Today
-                    </button>
+          {/* Top Control Bar: Course Selector, Date, & Delivery Mode (Matching Student Page Aesthetic) */}
+          <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xs">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+              {/* Course Selection */}
+              <div className="md:col-span-5 space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <BookOpen className="h-3.5 w-3.5 text-[#2563eb]" />
+                  Select Course *
+                </label>
+                {loadingCourses ? (
+                  <div className="h-10 rounded-xl bg-slate-100 animate-pulse" />
+                ) : courses.length === 0 ? (
+                  <div className="text-xs text-slate-500 italic p-2 border rounded-xl">
+                    No active courses available
                   </div>
-                  <Input
-                    type="date"
-                    value={selectedDate}
-                    onChange={(e) => {
-                      if (hasUnsavedChanges) {
-                        if (
-                          !window.confirm(
-                            'You have unsaved changes. Switch date anyway?'
-                          )
-                        ) {
-                          return;
-                        }
-                      }
-                      setSelectedDate(e.target.value);
-                    }}
-                    className="text-xs h-10 font-mono font-medium"
-                  />
-                </div>
-
-                {/* Session Mode Toggle */}
-                <div className="md:col-span-4 space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Class Session Mode</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSessionType('PHYSICAL');
-                        setHasUnsavedChanges(true);
-                      }}
-                      className={`h-10 px-3 rounded-md text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
-                        sessionType === 'PHYSICAL'
-                          ? 'bg-blue-900 text-white border-blue-900 shadow-xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      <span>Classroom (Physical)</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSessionType('ONLINE');
-                        setHasUnsavedChanges(true);
-                      }}
-                      className={`h-10 px-3 rounded-md text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
-                        sessionType === 'ONLINE'
-                          ? 'bg-blue-900 text-white border-blue-900 shadow-xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      <span>Zoom (Online)</span>
-                    </button>
-                  </div>
-                </div>
+                ) : (
+                  <select
+                    value={selectedCourseId}
+                    onChange={(e) => setSelectedCourseId(e.target.value)}
+                    className="flex h-10 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#2563eb] shadow-xs cursor-pointer"
+                  >
+                    {courses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code} — {c.title} ({c.deliveryMode})
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
-              {selectedCourse && (
-                <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-xs text-slate-500 gap-2">
-                  <div className="flex items-center gap-3">
-                    <span className="font-semibold text-slate-800">
-                      {selectedCourse.title}
-                    </span>
-                    <Badge variant="outline" className="font-mono text-[10px]">
-                      {selectedCourse.code}
-                    </Badge>
-                    <Badge variant="info" className="text-[10px]">
-                      {selectedCourse.deliveryMode}
-                    </Badge>
-                  </div>
-                  <div className="text-[11px] text-slate-500 font-medium">
-                    Managing as{' '}
-                    <strong className="text-slate-800 uppercase">{role}</strong>
-                  </div>
+              {/* Date Picker */}
+              <div className="md:col-span-3 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5 text-[#2563eb]" />
+                    Session Date
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDate(todayStr)}
+                    className="text-[10px] font-bold text-[#2563eb] hover:underline cursor-pointer"
+                  >
+                    Today
+                  </button>
                 </div>
-              )}
-            </CardContent>
-          </Card>
+                <Input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => {
+                    if (!isManagerOrAdmin && e.target.value < todayStr) {
+                      return;
+                    }
+                    setSelectedDate(e.target.value);
+                  }}
+                  max={!isManagerOrAdmin ? todayStr : undefined}
+                  min={!isManagerOrAdmin ? todayStr : undefined}
+                  className="text-xs h-10 font-mono font-medium rounded-xl border-slate-200"
+                />
+                {!isManagerOrAdmin && (
+                  <p className="text-[10px] text-slate-400">
+                    Teachers take today&apos;s session only. Admin &amp; Center Manager view past attendance.
+                  </p>
+                )}
+                {isManagerOrAdmin && selectedDate < todayStr && (
+                  <p className="text-[10px] font-semibold text-[#2563eb]">
+                    Viewing Past Attendance for {selectedDate}
+                  </p>
+                )}
+              </div>
 
-          {/* Quick Metrics / Attendance KPI Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              {/* Session Mode Toggle */}
+              <div className="md:col-span-4 space-y-1.5">
+                <label className="text-xs font-bold text-slate-700">Class Session Mode</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSessionType('PHYSICAL')}
+                    className={`h-10 px-3 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      sessionType === 'PHYSICAL'
+                        ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
+                        : 'bg-white text-slate-700 border border-slate-200 hover:bg-blue-50/50'
+                    }`}
+                  >
+                    <span>Classroom (Physical)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSessionType('ONLINE')}
+                    className={`h-10 px-3 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      sessionType === 'ONLINE'
+                        ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
+                        : 'bg-white text-slate-700 border border-slate-200 hover:bg-blue-50/50'
+                    }`}
+                  >
+                    <span>Zoom (Online)</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {selectedCourse && (
+              <div className="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between text-xs text-slate-500 gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="font-extrabold text-slate-900">
+                    {selectedCourse.title}
+                  </span>
+                  <span className="font-mono text-[10px] font-bold text-[#2563eb] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/70">
+                    {selectedCourse.code}
+                  </span>
+                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                    {selectedCourse.deliveryMode}
+                  </span>
+                </div>
+                <div className="text-[11px] text-slate-500 font-medium">
+                  Managing as{' '}
+                  <strong className="text-slate-800 uppercase">{role}</strong>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Quick Metrics / Attendance KPI Cards (Matching Student Attendance Design) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="rounded-[1.75rem] border border-slate-200/80 bg-white p-5 space-y-1 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                 Total Enrolled
               </span>
-              <p className="text-xl font-black text-slate-900">{liveStats.totalEnrolled}</p>
-              <span className="text-[10px] text-slate-500">Active Students</span>
+              <p className="text-2xl font-black text-slate-900 tracking-tight">
+                {liveStats.totalEnrolled}
+              </p>
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold pt-0.5">
+                <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                  {liveStats.paid} Paid
+                </span>
+                <span className="text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                  {liveStats.unpaid} Unpaid
+                </span>
+              </div>
             </div>
 
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 space-y-1 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+            <div className="rounded-[1.75rem] border border-emerald-100 bg-emerald-50/40 p-5 space-y-1 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
                 Present
               </span>
-              <p className="text-xl font-black text-emerald-900">{liveStats.present}</p>
-              <span className="text-[10px] text-emerald-700 font-medium">Attended On Time</span>
+              <p className="text-2xl font-black text-emerald-950 tracking-tight">
+                {liveStats.present}
+              </p>
+              <span className="text-[11px] text-emerald-700 font-medium">Attended Class</span>
             </div>
 
-            <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 space-y-1 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
-                Late
-              </span>
-              <p className="text-xl font-black text-amber-900">{liveStats.late}</p>
-              <span className="text-[10px] text-amber-700 font-medium">Joined Delayed</span>
-            </div>
-
-            <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-3.5 space-y-1 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700">
+            <div className="rounded-[1.75rem] border border-rose-100 bg-rose-50/40 p-5 space-y-1 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 block">
                 Absent
               </span>
-              <p className="text-xl font-black text-rose-900">{liveStats.absent}</p>
-              <span className="text-[10px] text-rose-700 font-medium">Not Attended</span>
+              <p className="text-2xl font-black text-rose-950 tracking-tight">
+                {liveStats.absent}
+              </p>
+              <span className="text-[11px] text-rose-700 font-medium">Not Attended</span>
             </div>
 
-            <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3.5 space-y-1 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
-                Excused
-              </span>
-              <p className="text-xl font-black text-blue-900">{liveStats.excused}</p>
-              <span className="text-[10px] text-blue-700 font-medium">Medical / Permission</span>
-            </div>
-
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 space-y-1 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">
+            <div className="rounded-[1.75rem] border border-blue-100 bg-blue-50/40 p-5 space-y-1 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#2563eb] block">
                 Attendance Rate
               </span>
-              <p className="text-xl font-black text-indigo-950">{liveStats.rate}%</p>
-              <div className="w-full bg-indigo-200 h-1.5 rounded-full overflow-hidden mt-1">
+              <p className="text-2xl font-black text-slate-900 tracking-tight">
+                {liveStats.rate}%
+              </p>
+              <div className="w-full bg-blue-200/60 h-2 rounded-full overflow-hidden mt-1.5">
                 <div
-                  className="bg-indigo-600 h-full rounded-full transition-all duration-300"
+                  className="bg-[#2563eb] h-full rounded-full transition-all duration-300"
                   style={{ width: `${liveStats.rate}%` }}
                 />
               </div>
             </div>
           </div>
 
-          {/* Interactive Modes Tabs: 1) Roll-Call Sheet, 2) Fast Scanner, 3) History */}
-          <div className="flex border-b border-slate-200/90 gap-2">
+          {/* Interactive Mode Tabs: Roll-Call Roster & Past History (QR Scanner Removed) */}
+          <div className="flex overflow-x-auto border-b border-slate-200/80 gap-2 pb-3 max-w-full">
             <button
               onClick={() => setActiveTab('sheet')}
-              className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-all flex items-center gap-2 border-b-2 ${
+              className={`shrink-0 px-5 py-2.5 text-xs font-bold rounded-full transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'sheet'
-                  ? 'border-blue-900 text-blue-900 bg-white'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
+                  ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
+                  : 'bg-white border border-slate-200/90 text-slate-700 hover:text-[#2563eb] hover:bg-blue-50/50'
               }`}
             >
               <ClipboardCheck className="h-4 w-4" />
               <span>Roll-Call Roster</span>
-              {hasUnsavedChanges && (
-                <span className="h-2 w-2 rounded-full bg-amber-500 animate-ping" />
-              )}
             </button>
 
-            <button
-              onClick={() => {
-                setActiveTab('scanner');
-                setTimeout(() => scanInputRef.current?.focus(), 150);
-              }}
-              className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-all flex items-center gap-2 border-b-2 ${
-                activeTab === 'scanner'
-                  ? 'border-blue-900 text-blue-900 bg-white'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <ScanLine className="h-4 w-4" />
-              <span>Instant QR / Barcode Scanner</span>
-              <Badge variant="secondary" className="text-[9px] px-1.5 py-0 h-4">
-                Fast
-              </Badge>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('history')}
-              className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-all flex items-center gap-2 border-b-2 ${
-                activeTab === 'history'
-                  ? 'border-blue-900 text-blue-900 bg-white'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <History className="h-4 w-4" />
-              <span>Past Sessions & History</span>
-            </button>
+            {isManagerOrAdmin && (
+              <button
+                onClick={() => setActiveTab('history')}
+                className={`shrink-0 px-5 py-2.5 text-xs font-bold rounded-full transition-all flex items-center gap-2 cursor-pointer ${
+                  activeTab === 'history'
+                    ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
+                    : 'bg-white border border-slate-200/90 text-slate-700 hover:text-[#2563eb] hover:bg-blue-50/50'
+                }`}
+              >
+                <History className="h-4 w-4" />
+                <span>Past Sessions &amp; History</span>
+              </button>
+            )}
           </div>
 
           {/* TAB 1: ROLL-CALL ROSTER SHEET */}
@@ -721,11 +733,11 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                       Attendance Sheet — {selectedDate}
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      Mark students individually or use bulk buttons. Remember to save changes.
+                      Mark students Present or Absent individually or use bulk actions. All marks auto-save immediately.
                     </CardDescription>
                   </div>
 
-                  {/* Bulk Actions */}
+                  {/* Bulk Actions (Auto-saved) */}
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
@@ -740,34 +752,35 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
 
                     <Button
                       type="button"
+                      variant="default"
+                      size="sm"
+                      onClick={handleAutoMarkOtherAbsent}
+                      className="text-xs font-bold bg-gradient-to-r from-[#c9182b] to-[#dc2626] hover:from-[#b91c1c] hover:to-[#be123c] text-white shadow-sm shadow-red-900/20 gap-1.5 cursor-pointer"
+                      title="Auto-marks all other students who are not Present as ABSENT and auto-saves"
+                    >
+                      <XCircle className="h-3.5 w-3.5" />
+                      <span>MARK ABSENT</span>
+                    </Button>
+
+                    <Button
+                      type="button"
                       variant="outline"
                       size="sm"
                       onClick={() => handleMarkAll('ABSENT')}
-                      className="text-xs font-semibold text-rose-700 hover:bg-rose-50 border-rose-200"
+                      className="text-xs font-semibold text-slate-600 hover:bg-slate-100 border-slate-200"
+                      title="Mark every student on sheet as Absent and auto-save"
                     >
-                      <XCircle className="h-3.5 w-3.5 mr-1 text-rose-600" />
-                      Mark All Absent
+                      <span>Mark All Absent</span>
                     </Button>
 
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => handleMarkAll('NOT_MARKED')}
-                      className="text-xs text-slate-600"
+                      onClick={handleClearAll}
+                      className="text-xs text-slate-500 hover:text-slate-700"
                     >
                       Clear All
-                    </Button>
-
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={handleSaveSheet}
-                      disabled={saving}
-                      className="text-xs bg-blue-900 hover:bg-blue-800 text-white font-bold gap-1.5"
-                    >
-                      <Save className="h-3.5 w-3.5" />
-                      <span>{saving ? 'Saving...' : 'Save Sheet'}</span>
                     </Button>
                   </div>
                 </div>
@@ -784,17 +797,17 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                     />
                   </div>
 
-                  <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto text-xs">
+                  <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto text-xs">
                     <span className="text-slate-400 font-medium text-[11px] mr-1 flex items-center gap-1">
-                      <Filter className="h-3 w-3" /> Filter:
+                      <Filter className="h-3 w-3" /> Status:
                     </span>
-                    {(['ALL', 'MARKED', 'PRESENT', 'LATE', 'ABSENT', 'EXCUSED', 'NOT_MARKED'] as const).map(
+                    {(['ALL', 'MARKED', 'PRESENT', 'ABSENT', 'NOT_MARKED'] as const).map(
                       (st) => (
                         <button
                           key={st}
                           type="button"
                           onClick={() => setStatusFilter(st)}
-                          className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
                             statusFilter === st
                               ? 'bg-slate-900 text-white shadow-xs'
                               : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -810,6 +823,26 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                         </button>
                       )
                     )}
+
+                    <span className="text-slate-400 font-medium text-[11px] ml-2 mr-1">Fee:</span>
+                    {(['ALL', 'PAID', 'NOT_PAID'] as const).map((pf) => (
+                      <button
+                        key={pf}
+                        type="button"
+                        onClick={() => setPaymentFilter(pf)}
+                        className={`px-2 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
+                          paymentFilter === pf
+                            ? pf === 'PAID'
+                              ? 'bg-emerald-700 text-white shadow-xs'
+                              : pf === 'NOT_PAID'
+                              ? 'bg-rose-700 text-white shadow-xs'
+                              : 'bg-slate-900 text-white shadow-xs'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        {pf === 'ALL' ? 'All Fees' : pf === 'PAID' ? 'Paid Only' : 'Unpaid Only'}
+                      </button>
+                    ))}
                   </div>
                 </div>
               </CardHeader>
@@ -843,12 +876,8 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                           className={`p-4 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4 ${
                             currentStatus === 'PRESENT'
                               ? 'bg-emerald-50/20 hover:bg-emerald-50/30'
-                              : currentStatus === 'LATE'
-                              ? 'bg-amber-50/20 hover:bg-amber-50/30'
                               : currentStatus === 'ABSENT'
                               ? 'bg-rose-50/20 hover:bg-rose-50/30'
-                              : currentStatus === 'EXCUSED'
-                              ? 'bg-blue-50/20 hover:bg-blue-50/30'
                               : 'hover:bg-slate-50/50'
                           }`}
                         >
@@ -871,7 +900,7 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                             </div>
 
                             <div className="min-w-0 space-y-0.5">
-                              <div className="flex items-center gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-extrabold text-xs sm:text-sm text-slate-900 truncate">
                                   {student.firstName} {student.lastName}
                                 </span>
@@ -881,6 +910,42 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                                 {student.isidNumber && (
                                   <span className="hidden sm:inline-block text-[10px] font-mono font-bold text-slate-500 bg-slate-100 px-1.5 py-0.2 rounded">
                                     {student.isidNumber}
+                                  </span>
+                                )}
+                                {/* Tuition Payment Status Badge */}
+                                {student.paymentStatus === 'PAID' && (
+                                  <span
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs"
+                                    title={student.paymentDetails?.receiptNumber ? `Tuition Paid (Receipt #${student.paymentDetails.receiptNumber})` : 'Tuition Paid'}
+                                  >
+                                    <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                                    PAID {student.paymentDetails?.receiptNumber ? `(${student.paymentDetails.receiptNumber})` : ''}
+                                  </span>
+                                )}
+                                {student.paymentStatus === 'NOT_PAID' && (
+                                  <span
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300 shadow-2xs"
+                                    title="Tuition fee unpaid for this billing cycle"
+                                  >
+                                    <AlertCircle className="h-3 w-3 text-rose-600" />
+                                    NOT PAID
+                                  </span>
+                                )}
+                                {student.paymentStatus === 'PENDING' && (
+                                  <span
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-2xs"
+                                    title="Bank slip / payment pending verification"
+                                  >
+                                    <Clock className="h-3 w-3 text-amber-600" />
+                                    PENDING
+                                  </span>
+                                )}
+                                {student.paymentStatus === 'FREE' && (
+                                  <span
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-300 shadow-2xs"
+                                  >
+                                    <Sparkles className="h-3 w-3 text-blue-600" />
+                                    FREE
                                   </span>
                                 )}
                               </div>
@@ -897,66 +962,45 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
 
                           {/* Status Selector & Notes input */}
                           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 shrink-0">
-                            {/* Status Buttons */}
-                            <div className="flex items-center rounded-lg border border-slate-200 p-0.5 bg-slate-50">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleSetStudentStatus(student.studentId, 'PRESENT')
-                                }
-                                className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 ${
-                                  currentStatus === 'PRESENT'
-                                    ? 'bg-emerald-600 text-white shadow-xs'
-                                    : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50'
-                                }`}
-                              >
-                                <CheckCircle2 className="h-3 w-3" />
-                                <span>Present</span>
-                              </button>
+                            {/* Status Buttons: Present & Absent only with auto-save */}
+                            <div className="flex items-center gap-1.5">
+                              <div className="flex items-center rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleSetStudentStatus(student.studentId, 'PRESENT')
+                                  }
+                                  disabled={savingStudentId === student.studentId}
+                                  className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                                    currentStatus === 'PRESENT'
+                                      ? 'bg-emerald-600 text-white shadow-xs'
+                                      : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50'
+                                  }`}
+                                >
+                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                  <span>Present</span>
+                                </button>
 
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleSetStudentStatus(student.studentId, 'LATE')
-                                }
-                                className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 ${
-                                  currentStatus === 'LATE'
-                                    ? 'bg-amber-500 text-white shadow-xs'
-                                    : 'text-slate-600 hover:text-amber-700 hover:bg-amber-50'
-                                }`}
-                              >
-                                <Clock className="h-3 w-3" />
-                                <span>Late</span>
-                              </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleSetStudentStatus(student.studentId, 'ABSENT')
+                                  }
+                                  disabled={savingStudentId === student.studentId}
+                                  className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                                    currentStatus === 'ABSENT'
+                                      ? 'bg-rose-600 text-white shadow-xs'
+                                      : 'text-slate-600 hover:text-rose-700 hover:bg-rose-50'
+                                  }`}
+                                >
+                                  <XCircle className="h-3.5 w-3.5" />
+                                  <span>Absent</span>
+                                </button>
+                              </div>
 
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleSetStudentStatus(student.studentId, 'ABSENT')
-                                }
-                                className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 ${
-                                  currentStatus === 'ABSENT'
-                                    ? 'bg-rose-600 text-white shadow-xs'
-                                    : 'text-slate-600 hover:text-rose-700 hover:bg-rose-50'
-                                }`}
-                              >
-                                <XCircle className="h-3 w-3" />
-                                <span>Absent</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleSetStudentStatus(student.studentId, 'EXCUSED')
-                                }
-                                className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 ${
-                                  currentStatus === 'EXCUSED'
-                                    ? 'bg-blue-600 text-white shadow-xs'
-                                    : 'text-slate-600 hover:text-blue-700 hover:bg-blue-50'
-                                }`}
-                              >
-                                <span>Excused</span>
-                              </button>
+                              {savingStudentId === student.studentId && (
+                                <RefreshCw className="h-3.5 w-3.5 animate-spin text-blue-600 shrink-0" />
+                              )}
                             </div>
 
                             {/* Remarks input */}
@@ -975,230 +1019,41 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                   </div>
                 )}
               </CardContent>
-
-              {/* Bottom Sticky Save Bar */}
-              {hasUnsavedChanges && (
-                <div className="sticky bottom-4 mx-4 mb-4 rounded-xl border border-amber-300 bg-amber-50/95 p-4 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 backdrop-blur-sm">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-amber-900">
-                    <Sparkles className="h-4 w-4 text-amber-600 shrink-0" />
-                    <span>You have unsaved changes in the roll-call roster.</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={loadSheet}
-                      className="text-xs bg-white"
-                    >
-                      Discard
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={handleSaveSheet}
-                      disabled={saving}
-                      className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5"
-                    >
-                      <Save className="h-3.5 w-3.5" />
-                      <span>{saving ? 'Saving Changes...' : 'Save Attendance Sheet'}</span>
-                    </Button>
-                  </div>
-                </div>
-              )}
             </Card>
           )}
 
-          {/* TAB 2: INSTANT QR / BARCODE SCANNER */}
-          {activeTab === 'scanner' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Left Column: Scanning Input */}
-              <div className="lg:col-span-7 space-y-6">
-                <Card className="border-slate-200 bg-white shadow-xs">
-                  <CardHeader className="pb-3 border-b border-slate-100">
-                    <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900">
-                      <ScanLine className="h-5 w-5 text-blue-900" />
-                      Rapid QR Code & Barcode Scanner
-                    </CardTitle>
-                    <CardDescription className="text-xs">
-                      Scan digital/printed ID card QR codes, barcodes, or manually type student IDs
-                      for instant attendance registration.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="p-6 space-y-5">
-                    {/* Scanner Input Form */}
-                    <form onSubmit={handleScanSubmit} className="space-y-4">
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                          <span>Scan Target or Enter Student Identifier *</span>
-                          <span className="text-[10px] text-blue-900 font-semibold">
-                            Supports User Code (EG-STU-...), ISID Number, or Student ID
-                          </span>
-                        </label>
-                        <div className="relative">
-                          <QrCode className="absolute left-3.5 top-3 h-5 w-5 text-slate-400" />
-                          <input
-                            ref={scanInputRef}
-                            type="text"
-                            placeholder="Scan barcode/QR or type student ID code..."
-                            value={scanInput}
-                            onChange={(e) => setScanInput(e.target.value)}
-                            disabled={scanning}
-                            autoFocus
-                            className="flex h-12 w-full rounded-xl border-2 border-blue-900 bg-blue-50/20 pl-11 pr-24 text-sm font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-900/10"
-                          />
-                          <Button
-                            type="submit"
-                            disabled={scanning || !scanInput.trim()}
-                            className="absolute right-1.5 top-1.5 h-9 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold px-4"
-                          >
-                            {scanning ? 'Marking...' : 'Mark Now'}
-                          </Button>
-                        </div>
-                      </div>
-
-                      {/* Default Status Selection for Scanned Student */}
-                      <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-100 text-xs">
-                        <span className="font-semibold text-slate-700">
-                          Mark Scanned Student As:
-                        </span>
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setScanStatus('PRESENT')}
-                            className={`px-3 py-1 rounded-md text-xs font-bold transition-all ${
-                              scanStatus === 'PRESENT'
-                                ? 'bg-emerald-600 text-white shadow-xs'
-                                : 'bg-white text-slate-700 border border-slate-200'
-                            }`}
-                          >
-                            Present
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setScanStatus('LATE')}
-                            className={`px-3 py-1 rounded-md text-xs font-bold transition-all ${
-                              scanStatus === 'LATE'
-                                ? 'bg-amber-500 text-white shadow-xs'
-                                : 'bg-white text-slate-700 border border-slate-200'
-                            }`}
-                          >
-                            Late
-                          </button>
-                        </div>
-                      </div>
-                    </form>
-
-                    {/* Scan Result Feedback Banner */}
-                    {scanMessage && (
-                      <div
-                        className={`rounded-xl border p-4 text-xs flex items-start gap-3 transition-all ${
-                          scanMessage.type === 'success'
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                            : 'bg-rose-50 border-rose-200 text-rose-900'
-                        }`}
-                      >
-                        {scanMessage.type === 'success' ? (
-                          <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
-                        ) : (
-                          <AlertCircle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
-                        )}
-                        <div className="space-y-0.5">
-                          <p className="font-extrabold text-sm">{scanMessage.text}</p>
-                          {scanMessage.studentName && (
-                            <p className="font-medium text-slate-700">
-                              Student: <strong>{scanMessage.studentName}</strong> • Date:{' '}
-                              <span className="font-mono">{selectedDate}</span>
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Right Column: Live Scanned Stream */}
-              <div className="lg:col-span-5 space-y-4">
-                <Card className="border-slate-200 bg-white shadow-xs">
-                  <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
-                    <div>
-                      <CardTitle className="text-sm font-bold text-slate-900">
-                        Live Scanned Stream
-                      </CardTitle>
-                      <CardDescription className="text-[11px]">
-                        Students marked during this scanner session
-                      </CardDescription>
-                    </div>
-                    <Badge variant="outline" className="font-mono text-[10px]">
-                      {scannedRecentList.length} Scanned
-                    </Badge>
-                  </CardHeader>
-                  <CardContent className="p-0">
-                    {scannedRecentList.length === 0 ? (
-                      <div className="py-16 text-center text-slate-400 space-y-2">
-                        <QrCode className="h-8 w-8 mx-auto text-slate-300" />
-                        <p className="text-xs font-semibold">No students scanned yet</p>
-                        <p className="text-[10px]">
-                          Scan any student ID card QR to see live updates.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="divide-y divide-slate-100 max-h-[360px] overflow-y-auto">
-                        {scannedRecentList.map((item, i) => (
-                          <div
-                            key={i}
-                            className="p-3 flex items-center justify-between hover:bg-slate-50 text-xs"
-                          >
-                            <div className="space-y-0.5 min-w-0">
-                              <p className="font-extrabold text-slate-900 truncate">
-                                {item.fullName}
-                              </p>
-                              <p className="text-[10px] font-mono text-slate-500">
-                                {item.userCode}
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-mono text-slate-400">
-                                {item.time}
-                              </span>
-                              <Badge
-                                variant={item.status === 'PRESENT' ? 'success' : 'warning'}
-                                className="text-[10px] px-1.5 py-0"
-                              >
-                                {item.status}
-                              </Badge>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: PAST ATTENDANCE HISTORY */}
-          {activeTab === 'history' && (
+          {/* TAB 2: PAST ATTENDANCE HISTORY (Admin & Center Manager Access) */}
+          {activeTab === 'history' && isManagerOrAdmin && (
             <Card className="border-slate-200 bg-white shadow-xs">
-              <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
+              <CardHeader className="pb-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                  <CardTitle className="text-base font-bold text-slate-900">
-                    Past Session Attendance Logs
-                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <CardTitle className="text-base font-bold text-slate-900">
+                      Past Session Attendance Logs
+                    </CardTitle>
+                    <Badge variant="outline" className="text-[10px] bg-indigo-50 text-indigo-700 border-indigo-200">
+                      {role === 'ADMIN' ? 'Admin Access' : 'Center Manager Access'}
+                    </Badge>
+                  </div>
                   <CardDescription className="text-xs">
                     Historical record of all attendance sessions recorded for {selectedCourse?.title}.
                   </CardDescription>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={loadHistory}
-                  disabled={loadingHistory}
-                  className="text-xs"
-                >
-                  <RefreshCw className={`h-3 w-3 mr-1 ${loadingHistory ? 'animate-spin' : ''}`} />
-                  Refresh
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="text-xs font-mono">
+                    {historyData.length} Session{historyData.length !== 1 ? 's' : ''}
+                  </Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={loadHistory}
+                    disabled={loadingHistory}
+                    className="text-xs"
+                  >
+                    <RefreshCw className={`h-3 w-3 mr-1 ${loadingHistory ? 'animate-spin' : ''}`} />
+                    Refresh
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent className="p-0">
                 {loadingHistory ? (
@@ -1239,20 +1094,10 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                             <span className="text-emerald-700 font-semibold">
                               Present: {h.presentCount}
                             </span>
-                            {h.lateCount > 0 && (
-                              <span className="text-amber-700 font-semibold">
-                                Late: {h.lateCount}
-                              </span>
-                            )}
                             <span className="text-rose-700 font-semibold">
                               Absent: {h.absentCount}
                             </span>
-                            {h.excusedCount > 0 && (
-                              <span className="text-blue-700 font-semibold">
-                                Excused: {h.excusedCount}
-                              </span>
-                            )}
-                            <span className="text-slate-400">/ Total: {h.totalEnrolled}</span>
+                            <span className="text-slate-400">/ Total Enrolled: {h.totalEnrolled}</span>
                           </div>
                           {h.lastMarkedBy && (
                             <p className="text-[10px] text-slate-400 font-mono">
@@ -1262,15 +1107,14 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                         </div>
 
                         <Button
-                          variant="outline"
                           size="sm"
                           onClick={() => {
                             setSelectedDate(h.date);
                             setActiveTab('sheet');
                           }}
-                          className="text-xs gap-1.5 shrink-0"
+                          className="text-xs gap-1.5 shrink-0 bg-blue-900 hover:bg-blue-800 text-white font-semibold"
                         >
-                          <span>Open Sheet</span>
+                          <span>View Past Sheet</span>
                           <ArrowRight className="h-3 w-3" />
                         </Button>
                       </div>

@@ -43,12 +43,27 @@ export interface StudentRegistrationData {
   email: string;
   phoneNumber: string;
   gender: 'MALE' | 'FEMALE' | 'OTHER';
+  address?: string;
   birthday: string;
-  isidNumber: string;
+  isidNumber?: string;
+  learningMode?: 'online' | 'physical' | 'hybrid';
   parentName?: string;
   parentPhone?: string;
   password: string;
   confirmPassword: string;
+  otp?: string;
+}
+
+export interface SendRegistrationOtpData {
+  email: string;
+  phoneNumber: string;
+  firstName?: string;
+}
+
+export interface VerifyRegistrationOtpData {
+  email: string;
+  phoneNumber: string;
+  otp: string;
 }
 
 export interface LoginCredentials {
@@ -57,6 +72,18 @@ export interface LoginCredentials {
 }
 
 export const authApi = {
+  sendRegistrationOtp: (data: SendRegistrationOtpData) =>
+    fetchWithCredentials<{ message: string; expiresInSeconds: number; devOtp?: string }>('/auth/register/send-otp', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  verifyRegistrationOtp: (data: VerifyRegistrationOtpData) =>
+    fetchWithCredentials<{ verified: boolean; message: string }>('/auth/register/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
   registerStudent: (data: StudentRegistrationData) =>
     fetchWithCredentials<{ user: User; accessToken: string }>('/auth/register', {
       method: 'POST',
@@ -76,10 +103,34 @@ export const authApi = {
 
   getMe: () => fetchWithCredentials<User>('/auth/me'),
 
-  forgotPassword: (email: string) =>
-    fetchWithCredentials<null>('/auth/forgot-password', {
+  forgotPassword: (phoneNumber: string) =>
+    fetchWithCredentials<{
+      message: string;
+      maskedPhone?: string;
+      phoneNumber?: string;
+      identifier?: string;
+      expiresInSeconds?: number;
+    }>('/auth/forgot-password', {
       method: 'POST',
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ phoneNumber, identifier: phoneNumber }),
+    }),
+
+  resetPasswordWithOtp: (payload: {
+    phoneNumber?: string;
+    identifier?: string;
+    otp: string;
+    password: string;
+    confirmPassword?: string;
+  }) =>
+    fetchWithCredentials<null>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({
+        phoneNumber: payload.phoneNumber || payload.identifier,
+        identifier: payload.phoneNumber || payload.identifier,
+        otp: payload.otp,
+        password: payload.password,
+        confirmPassword: payload.confirmPassword,
+      }),
     }),
 
   resetPassword: (token: string, password: string, confirmPassword: string) =>

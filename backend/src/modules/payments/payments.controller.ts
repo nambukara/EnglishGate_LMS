@@ -22,7 +22,7 @@ export class PaymentController {
   });
 
   public getById = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const payment = await paymentService.getPaymentById(req.params.id as string);
+    const payment = await paymentService.getPaymentById(req.params.id as string, req.user);
     ApiResponse.success(res, 'Payment fetched successfully', payment);
   });
 

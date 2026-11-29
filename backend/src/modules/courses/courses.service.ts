@@ -66,17 +66,30 @@ export class CourseService {
       teacherObjectId = new Types.ObjectId(assignedTeacherDoc._id || assignedTeacherDoc.id);
     }
 
+    const whatIsIncluded = Array.isArray(dto.whatIsIncluded)
+      ? dto.whatIsIncluded.map((s) => s.trim()).filter(Boolean)
+      : [];
+
+    const classDate = dto.classDate ? dto.classDate.trim() : '';
+    const classTime = ((dto.classTime || dto.time || '') as string).trim();
+
     const courseDoc = await this.courseRepo.create({
       title: dto.title.trim(),
       code: cleanCode,
       description: dto.description.trim(),
+      category: dto.category?.trim() || '',
+      duration: dto.duration?.trim() || '',
+      durationWeeks: dto.durationWeeks,
       deliveryMode,
       feeLKR: dto.feeLKR ?? 0,
       thumbnailUrl: dto.thumbnailUrl?.trim() || undefined,
+      classDate,
+      classTime,
       status,
       isActive: status === 'ACTIVE',
       teacherId: teacherObjectId,
       createdBy: new Types.ObjectId(adminUserId),
+      whatIsIncluded,
     } as any);
 
     // If teacher was assigned during course creation, record assignment
@@ -125,12 +138,34 @@ export class CourseService {
     // If a teacher specifically requests their own courses or accesses the teacher portal
     if (user.role === 'TEACHER' && (query.myCourses === 'true' || query.myCourses === true)) {
       const assignments = await this.assignmentRepo.findActiveCoursesByTeacherId(user.id);
-      const courses = assignments
+      const assignmentCourses = assignments
         .filter((a) => a.courseId)
         .map((a) => {
           const c = (a.courseId as any).toJSON ? (a.courseId as any).toJSON() : a.courseId;
           return c as unknown as ICourse;
         });
+
+      let directCourses: ICourse[] = [];
+      if (CourseModel.db?.readyState === 1 && Types.ObjectId.isValid(user.id)) {
+        const directDocs = await CourseModel.find({
+          teacherId: new Types.ObjectId(user.id),
+        })
+          .populate('createdBy', 'firstName lastName userCode')
+          .exec();
+
+        directCourses = directDocs.map((doc) => {
+          return (doc.toJSON ? doc.toJSON() : doc) as unknown as ICourse;
+        });
+      }
+
+      const courseMap = new Map<string, ICourse>();
+      for (const c of directCourses) {
+        if (c.id) courseMap.set(c.id.toString(), c);
+      }
+      for (const c of assignmentCourses) {
+        if (c.id) courseMap.set(c.id.toString(), c);
+      }
+      const courses = Array.from(courseMap.values());
 
       return {
         courses,
@@ -329,9 +364,21 @@ export class CourseService {
       course.deliveryMode = mode === 'ONLINE' ? 'ONLINE' : 'PHYSICAL';
     }
     if (dto.feeLKR !== undefined) course.feeLKR = dto.feeLKR;
+    if (dto.classDate !== undefined) course.classDate = dto.classDate.trim();
+    if (dto.classTime !== undefined || dto.time !== undefined) {
+      course.classTime = (((dto.classTime !== undefined ? dto.classTime : dto.time) || '') as string).trim();
+    }
+    if (dto.category !== undefined) course.category = dto.category.trim();
+    if (dto.duration !== undefined) course.duration = dto.duration.trim();
+    if (dto.durationWeeks !== undefined) course.durationWeeks = dto.durationWeeks;
     if (dto.status !== undefined) {
       course.status = dto.status;
       course.isActive = dto.status === 'ACTIVE';
+    }
+    if (dto.whatIsIncluded !== undefined) {
+      course.whatIsIncluded = Array.isArray(dto.whatIsIncluded)
+        ? dto.whatIsIncluded.map((s) => s.trim()).filter(Boolean)
+        : [];
     }
 
     // Assign Teacher Update

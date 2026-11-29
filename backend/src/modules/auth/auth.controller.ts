@@ -6,6 +6,16 @@ import { setAuthCookies, clearAuthCookies, REFRESH_TOKEN_COOKIE } from '../../ut
 import { AuthenticatedRequest } from '../../types';
 
 export class AuthController {
+  public sendRegistrationOtp = asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.sendRegistrationOtp(req.body);
+    ApiResponse.success(res, result.message, result);
+  });
+
+  public verifyRegistrationOtp = asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.verifyRegistrationOtp(req.body);
+    ApiResponse.success(res, result.message, result);
+  });
+
   public register = asyncHandler(async (req: Request, res: Response) => {
     const meta = {
       ip: req.ip,
@@ -63,12 +73,13 @@ export class AuthController {
       userAgent: req.headers['user-agent'],
     };
 
-    await authService.forgotPassword(req.body.email, meta);
+    const phoneOrIdentifier = req.body.phoneNumber || req.body.identifier || req.body.email;
+    const result = await authService.forgotPassword(phoneOrIdentifier, meta);
 
     ApiResponse.success(
       res,
-      'If an account exists with this email address, password reset instructions have been sent.',
-      null
+      result.message || 'If an account exists, password reset OTP has been sent via SMS.',
+      result
     );
   });
 

@@ -6,12 +6,27 @@ export interface StudentRegisterPayload {
   email: string;
   phoneNumber: string;
   gender: Gender;
+  address?: string;
   birthday: string;
-  isidNumber: string;
+  isidNumber?: string;
+  learningMode?: 'online' | 'physical' | 'hybrid';
   parentName?: string;
   parentPhone?: string;
   password: string;
   confirmPassword?: string;
+  otp?: string;
+}
+
+export interface SendRegistrationOtpPayload {
+  email: string;
+  phoneNumber: string;
+  firstName?: string;
+}
+
+export interface VerifyRegistrationOtpPayload {
+  email: string;
+  phoneNumber: string;
+  otp: string;
 }
 
 export interface LoginPayload {
@@ -20,11 +35,16 @@ export interface LoginPayload {
 }
 
 export interface ForgotPasswordPayload {
-  email: string;
+  phoneNumber?: string;
+  identifier?: string;
+  email?: string;
 }
 
 export interface ResetPasswordPayload {
-  token: string;
+  token?: string;
+  phoneNumber?: string;
+  identifier?: string;
+  otp?: string;
   password: string;
   confirmPassword?: string;
 }
@@ -48,6 +68,8 @@ export interface UserAuthProfile {
   address?: string;
   birthday?: Date;
   lastLoginAt?: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
   profile?: unknown;
 }
 

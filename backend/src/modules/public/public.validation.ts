@@ -32,7 +32,6 @@ export const publicCourseQuerySchema = z.object({
   limit: z.string().optional().transform((val) => (val ? Math.min(parseInt(val, 10), 50) : 12)),
   search: z.string().optional(),
   category: z.string().optional(),
-  level: z.string().optional(),
   deliveryMode: z.string().optional(),
 });
 

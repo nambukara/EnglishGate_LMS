@@ -17,6 +17,10 @@ export const enrollmentIdParamSchema = z.object({
   id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid enrollment ID format'),
 });
 
+export const selfEnrollSchema = z.object({
+  courseId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid course ID format'),
+});
+
 export const courseIdParamSchema = z.object({
   courseId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid course ID format'),
 });

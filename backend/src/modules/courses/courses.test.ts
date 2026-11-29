@@ -57,7 +57,6 @@ describe('Course Management & Teacher Assignment - Unit & Domain Tests', () => {
         category: 'Spoken English',
         duration: '12 Weeks',
         durationWeeks: 12,
-        level: 'BEGINNER' as const,
         deliveryMode: 'HYBRID' as const,
         feeLKR: 15000,
       };

@@ -2,365 +2,207 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { formatLKR } from '@/lib/currency';
 import {
   BookOpen,
   Video,
-  FileText,
-  CreditCard,
-  Download,
   ArrowRight,
-  CheckCircle2,
-  UserCheck,
   Calendar,
   Clock,
-  Sparkles,
+  GraduationCap,
+  Building,
+  User,
+  ShieldCheck,
 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { useAuth } from '@/hooks/use-auth';
-import { coursesApi } from '@/services/courses';
 import { enrollmentsApi } from '@/services/enrollments';
-import { zoomService } from '@/services/zoom';
-import { paymentsApi, PaymentRecord } from '@/services/payments';
-import { Course, ZoomMeeting } from '@/types';
+import { MyEnrolledCourseItem } from '@/types';
+import { ErrorMessage } from '@/components/common/error-message';
 
 function StudentDashboardContent() {
   const { user } = useAuth();
-
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [meetings, setMeetings] = useState<ZoomMeeting[]>([]);
-  const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [enrolledItems, setEnrolledItems] = useState<MyEnrolledCourseItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const loadStudentData = async () => {
+    setLoading(true);
+    setErrorMessage(null);
+    try {
+      const res = await enrollmentsApi.getMyEnrolledCourses();
+      if (res?.data) {
+        setEnrolledItems(res.data);
+      } else {
+        setEnrolledItems([]);
+      }
+    } catch (err: any) {
+      setErrorMessage(err?.response?.data?.message || err?.message || 'Failed to load your enrolled courses.');
+      setEnrolledItems([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    async function loadStudentData() {
-      setLoading(true);
-      try {
-        const [enrolledRes, coursesRes, meetingsRes, paymentsRes] = await Promise.allSettled([
-          enrollmentsApi.getMyEnrolledCourses(),
-          coursesApi.getCourses(),
-          zoomService.getMeetings(),
-          paymentsApi.getPayments(),
-        ]);
-
-        if (enrolledRes.status === 'fulfilled' && enrolledRes.value?.data && enrolledRes.value.data.length > 0) {
-          setCourses(enrolledRes.value.data.map((item) => item.course));
-        } else if (coursesRes.status === 'fulfilled' && coursesRes.value?.data) {
-          setCourses(coursesRes.value.data);
-        }
-        if (meetingsRes.status === 'fulfilled' && meetingsRes.value) {
-          setMeetings(meetingsRes.value);
-        }
-        if (paymentsRes.status === 'fulfilled' && paymentsRes.value?.data) {
-          setPayments(paymentsRes.value.data);
-        }
-      } catch {
-        // Handled gracefully
-      } finally {
-        setLoading(false);
-      }
-    }
-
     loadStudentData();
   }, []);
-
-  const now = new Date();
-  const upcomingMeetings = meetings
-    .filter((m) => {
-      const end = new Date(new Date(m.startTime).getTime() + m.durationMinutes * 60000);
-      return end >= now && m.status !== 'CANCELLED' && m.status !== 'COMPLETED';
-    })
-    .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
-
-  const nextMeeting = upcomingMeetings[0] || null;
-
-  const studentMetrics = [
-    {
-      title: 'Enrolled Courses',
-      value: loading ? '...' : `${courses.length} Active`,
-      subtitle: courses.length > 0 ? `${courses.map((c) => c.code).slice(0, 2).join(', ')}` : 'No active enrollments',
-      icon: BookOpen,
-      gradient: 'from-blue-600 to-indigo-600',
-    },
-    {
-      title: 'Next Zoom Class',
-      value: loading
-        ? '...'
-        : nextMeeting
-        ? new Date(nextMeeting.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        : 'None Scheduled',
-      subtitle: nextMeeting ? nextMeeting.topic : 'Check timetable for updates',
-      icon: Video,
-      gradient: 'from-emerald-600 to-teal-600',
-    },
-    {
-      title: 'Online Classes',
-      value: loading ? '...' : `${meetings.length} Scheduled`,
-      subtitle: `${upcomingMeetings.length} upcoming sessions`,
-      icon: Calendar,
-      gradient: 'from-purple-600 to-indigo-600',
-    },
-    {
-      title: 'Payment Records',
-      value: loading ? '...' : `${payments.length} Recorded`,
-      subtitle: 'Verified database receipts',
-      icon: CreditCard,
-      gradient: 'from-amber-600 to-orange-600',
-    },
-  ];
 
   return (
     <DashboardLayout
       currentRole="STUDENT"
-      breadcrumbs={[{ label: 'Student Hub' }]}
-      title={`Welcome back, ${user ? user.firstName : 'Student'}!`}
-      subtitle="Access your registered EnglishGate hybrid classes, live Zoom rooms, course PDF library, and tuition history."
-      action={
-        <div className="flex items-center gap-2">
-          <Link href="/student/classes">
-            <Button size="sm" className="bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5 shadow-sm">
-              <Video className="h-3.5 w-3.5" />
-              Join Online Classes
-            </Button>
-          </Link>
-          <Link href="/student/profile">
-            <Button variant="outline" size="sm" className="text-xs gap-1.5">
-              <UserCheck className="h-3.5 w-3.5" />
-              My Profile
-            </Button>
-          </Link>
-        </div>
-      }
+      breadcrumbs={[{ label: 'Enrolled Courses' }]}
+      title="My Enrolled Courses"
+      subtitle="Access your active courses, classroom materials, and digital sessions."
+      isLoading={loading}
+      loadingMessage="Loading your enrolled courses..."
     >
-      {/* Live Class Highlight Banner */}
-      {nextMeeting ? (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 p-6 text-white shadow-md">
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <Badge className="bg-emerald-500 text-white border-transparent text-[10px] font-bold gap-1 animate-pulse">
-                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                  NEXT LIVE SESSION
-                </Badge>
-                <span className="text-xs text-blue-200 font-medium">
-                  {typeof nextMeeting.courseId === 'object' && nextMeeting.courseId !== null
-                    ? (nextMeeting.courseId as any).title
-                    : 'Online Course Session'}
-                </span>
-              </div>
-              <h3 className="text-lg sm:text-xl font-bold tracking-tight">{nextMeeting.topic}</h3>
-              <div className="flex flex-wrap items-center gap-4 text-xs text-blue-100/90 pt-1">
-                <span className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-blue-300" />
-                  {new Date(nextMeeting.startTime).toLocaleString('en-US', {
-                    weekday: 'short',
-                    month: 'short',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    timeZone: 'Asia/Colombo',
-                  })}
-                  {' '}({nextMeeting.durationMinutes} mins)
-                </span>
-                <span>•</span>
-                <span className="font-mono text-xs">Meeting ID: {nextMeeting.zoomMeetingId}</span>
-              </div>
+      <div className="space-y-6">
+        {errorMessage && <ErrorMessage message={errorMessage} />}
+
+        {!loading && enrolledItems.length === 0 ? (
+          <div className="rounded-[2rem] border-2 border-dashed border-slate-200 bg-white p-14 text-center space-y-3">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
+              <GraduationCap className="h-8 w-8" />
             </div>
-
-            <Link href="/student/classes">
-              <Button size="md" className="bg-white text-blue-950 hover:bg-slate-100 font-bold text-xs gap-1.5 shadow-md shrink-0">
-                <Video className="h-4 w-4 text-blue-900" />
-                Enter Class Studio
-              </Button>
-            </Link>
+            <h3 className="text-base font-bold text-slate-800">No Active Course Enrollments</h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+              You are not currently enrolled in any academic courses. If you have recently registered or paid for a class, please contact your branch center administrator to activate your course access.
+            </p>
           </div>
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 text-xs text-slate-600 flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-blue-50 text-blue-900">
-              <Video className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="font-bold text-slate-800">No Live Classes Scheduled for Today</p>
-              <p className="text-slate-500">
-                You can review previously recorded lectures or browse your curriculum materials below.
-              </p>
-            </div>
-          </div>
-          <Link href="/student/classes">
-            <Button size="sm" variant="outline" className="text-xs">
-              View Class Timetable
-            </Button>
-          </Link>
-        </div>
-      )}
-
-      {/* Metric Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {studentMetrics.map((m) => {
-          const Icon = m.icon;
-          return (
-            <Card key={m.title} className="hover:shadow-md transition-shadow">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500">{m.title}</span>
-                  <div className={`p-2 rounded-xl bg-gradient-to-br ${m.gradient} text-white shadow-2xs`}>
-                    <Icon className="h-4 w-4" />
-                  </div>
-                </div>
-                <div className="mt-3">
-                  <p className="text-2xl font-extrabold text-slate-900 tracking-tight">{m.value}</p>
-                  <p className="mt-1 text-xs text-slate-500 font-medium truncate">{m.subtitle}</p>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      {/* Enrolled Courses Header & Cards */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-base font-bold text-slate-900">Enrolled Courses & Curriculums</h3>
-            <p className="text-xs text-slate-500">Access study materials, modules, and track syllabus progress.</p>
-          </div>
-          <Link href="/student/courses" className="text-xs font-semibold text-blue-900 hover:underline flex items-center gap-1">
-            <span>View All Courses</span>
-            <ArrowRight className="h-3 w-3" />
-          </Link>
-        </div>
-
-        {loading ? (
-          <div className="py-8 text-center text-xs text-slate-500">Loading courses from database...</div>
-        ) : courses.length === 0 ? (
-          <Card className="border-dashed border-slate-200">
-            <CardContent className="py-10 text-center space-y-2">
-              <BookOpen className="h-8 w-8 mx-auto text-slate-300" />
-              <p className="text-sm font-semibold text-slate-800">No active course enrollments</p>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                You are not currently enrolled in any academic courses in the database. Contact the administrator to get enrolled.
-              </p>
-            </CardContent>
-          </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {courses.map((c, idx) => (
-              <Card key={c.id || (c as any)._id || c.code || `crs-${idx}`} className="hover:shadow-md transition-shadow flex flex-col justify-between">
-                <CardHeader className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Badge variant="outline" className="font-mono text-[10px]">
-                      {c.code}
-                    </Badge>
-                    <Badge variant="default" className="text-[10px]">
-                      {c.deliveryMode}
-                    </Badge>
-                  </div>
-                  <div>
-                    <CardTitle className="text-base font-bold">{c.title}</CardTitle>
-                    <CardDescription className="text-xs text-slate-500 pt-0.5 line-clamp-2">
-                      {c.description}
-                    </CardDescription>
-                  </div>
-                </CardHeader>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {enrolledItems.map((item, idx) => {
+              const { course, enrollment } = item;
+              const courseId = course.id || (course as any)._id || `crs-${idx}`;
 
-                <CardContent className="space-y-4 pt-0">
-                  <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-xs flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">Duration:</span>
-                    <span className="font-bold text-slate-900">{c.duration}</span>
+              return (
+                <div
+                  key={enrollment.id || courseId}
+                  className="rounded-[2rem] border border-slate-200/80 bg-white shadow-xs hover:border-blue-300 hover:shadow-md transition-all overflow-hidden flex flex-col justify-between group"
+                >
+                  {course.thumbnailUrl && (
+                    <div className="relative w-full aspect-video bg-slate-900 border-b border-slate-100">
+                      <Image
+                        src={course.thumbnailUrl}
+                        alt={course.title}
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 768px) 100vw, 400px"
+                      />
+                    </div>
+                  )}
+                  <div className="p-6 pb-4 bg-slate-50/60 border-b border-slate-100">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="font-mono text-xs font-bold text-[#2563eb] bg-white px-2.5 py-0.5 rounded-full border border-blue-200/70">
+                        {course.code}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        ENROLLED
+                      </span>
+                    </div>
+                    <h4 className="text-base font-extrabold text-slate-900 leading-snug group-hover:text-[#2563eb] transition-colors">
+                      {course.title}
+                    </h4>
                   </div>
 
-                  <div className="flex gap-2 pt-1">
-                    <Link href="/student/classes" className="flex-1">
-                      <Button size="sm" className="w-full bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5">
-                        <Video className="h-3.5 w-3.5" />
-                        Live Classes
-                      </Button>
-                    </Link>
-                    <Link href={`/student/courses/${c.id}`} className="flex-1">
-                      <Button size="sm" variant="outline" className="w-full text-xs gap-1.5">
-                        <FileText className="h-3.5 w-3.5 text-slate-500" />
-                        Curriculum & PDFs
-                      </Button>
-                    </Link>
+                  <div className="p-6 pt-4 space-y-4 flex-1 flex flex-col justify-between">
+                    <div>
+                      {/* Learning Mode & Delivery Badges */}
+                      <div className="flex flex-wrap gap-1.5 mb-3">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
+                            enrollment.learningMode === 'physical'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : enrollment.learningMode === 'online'
+                                ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                : 'bg-blue-50 text-[#2563eb] border-blue-200'
+                          }`}
+                        >
+                          {enrollment.learningMode === 'physical' ? (
+                            <Building className="h-3 w-3" />
+                          ) : (
+                            <Video className="h-3 w-3" />
+                          )}
+                          Mode:{' '}
+                          {enrollment.learningMode === 'physical'
+                            ? 'Physical'
+                            : enrollment.learningMode === 'online'
+                              ? 'Online'
+                              : 'Hybrid'}
+                        </span>
+
+                        {(course.classDate || course.classTime) && (
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+                            {course.classDate && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[#2563eb] border border-blue-200/70">
+                                <Calendar className="h-3 w-3" />
+                                <span>{course.classDate}</span>
+                              </span>
+                            )}
+                            {course.classTime && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700 border border-slate-200">
+                                <Clock className="h-3 w-3 text-slate-500" />
+                                <span>{course.classTime}</span>
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <User className="h-3.5 w-3.5 text-blue-500" />
+                            Lecturer Name
+                          </span>
+                          <span className="font-bold text-slate-900">
+                            {course.assignedTeacher
+                              ? `${course.assignedTeacher.firstName} ${course.assignedTeacher.lastName}`
+                              : 'Not Assigned'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <Calendar className="h-3.5 w-3.5 text-blue-500" />
+                            Enrolled Date
+                          </span>
+                          <span className="font-medium text-slate-700">
+                            {enrollment.enrolledAt ? new Date(enrollment.enrolledAt).toLocaleDateString('en-GB') : 'Active'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                            Tuition Fee
+                          </span>
+                          <span className="font-extrabold text-emerald-600 font-mono">
+                            {formatLKR(course.feeLKR || 0)} / mo
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-2">
+                      <Link href={`/student/courses/${courseId}`} className="block w-full">
+                        <button className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full h-10 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                          <BookOpen className="h-3.5 w-3.5" />
+                          <span>Enter Course Classroom</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      </Link>
+                    </div>
                   </div>
-                </CardContent>
-              </Card>
-            ))}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
-
-      {/* Payment Receipts in LKR */}
-      <Card className="shadow-xs border-slate-200/90">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-base font-bold">Tuition & Fee Payment History</CardTitle>
-              <CardDescription>
-                Verified receipts and payments recorded in Sri Lankan Rupees (LKR)
-              </CardDescription>
-            </div>
-            <Badge variant="outline" className="text-[11px] gap-1">
-              Database Records
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          {loading ? (
-            <div className="py-8 text-center text-xs text-slate-500">Loading payment history...</div>
-          ) : payments.length === 0 ? (
-            <div className="py-10 text-center text-xs text-slate-400">
-              No payment transactions currently recorded in the database.
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-600">
-                <thead className="bg-slate-50/80 text-[11px] font-semibold text-slate-700 uppercase tracking-wider border-b border-slate-200">
-                  <tr>
-                    <th className="px-5 py-3">Receipt No</th>
-                    <th className="px-5 py-3">Date</th>
-                    <th className="px-5 py-3">Payment Method</th>
-                    <th className="px-5 py-3">Amount (LKR)</th>
-                    <th className="px-5 py-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 bg-white">
-                  {payments.map((p, idx) => (
-                    <tr key={p.id || (p as any)._id || p.receiptNumber || `pay-${idx}`} className="hover:bg-slate-50/50 transition-colors">
-                      <td className="px-5 py-3.5 font-mono font-bold text-slate-900">
-                        {p.receiptNumber || (p.id ? p.id.slice(-8).toUpperCase() : (p as any)._id ? String((p as any)._id).slice(-8).toUpperCase() : 'PAYMENT')}
-                      </td>
-                      <td className="px-5 py-3.5 text-slate-500">
-                        {new Date(p.createdAt).toLocaleDateString('en-GB')}
-                      </td>
-                      <td className="px-5 py-3.5 text-slate-600 capitalize">
-                        {p.paymentMethod.replace(/_/g, ' ')}
-                      </td>
-                      <td className="px-5 py-3.5 font-bold text-blue-950">
-                        {formatLKR(p.amountLKR)}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <Badge
-                          variant={p.status === 'verified' ? 'success' : p.status === 'pending' ? 'warning' : 'secondary'}
-                          className="text-[10px]"
-                        >
-                          {p.status.toUpperCase()}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
     </DashboardLayout>
   );
 }

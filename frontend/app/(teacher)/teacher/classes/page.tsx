@@ -26,7 +26,7 @@ import { Input } from '@/components/ui/input';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { zoomService } from '@/services/zoom';
-import { coursesService } from '@/services/courses';
+import { coursesService, coursesApi } from '@/services/courses';
 import { ZoomMeeting, ZoomRecording, Course } from '@/types';
 
 export default function TeacherClassesPage() {
@@ -51,7 +51,7 @@ export default function TeacherClassesPage() {
   const [startDate, setStartDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [durationMinutes, setDurationMinutes] = useState('60');
-  const [passcode, setPasscode] = useState('EG2026');
+  const [passcode, setPasscode] = useState(() => Math.floor(100000 + Math.random() * 900000).toString());
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Load Data
@@ -65,12 +65,24 @@ export default function TeacherClassesPage() {
         coursesService.getCourses({ myCourses: true }),
       ]);
 
+      let assignedCourses = coursesRes.data || [];
+      if (assignedCourses.length === 0) {
+        try {
+          const myRes = await coursesApi.getMyAssignedCourses();
+          if (myRes.data && myRes.data.length > 0) {
+            assignedCourses = myRes.data;
+          }
+        } catch {
+          // Keep empty if none assigned
+        }
+      }
+
       setMeetings(meetingsData || []);
       setRecordings(recordingsData || []);
-      setCourses(coursesRes.data || []);
+      setCourses(assignedCourses);
 
-      if (coursesRes.data && coursesRes.data.length > 0 && !selectedCourseId) {
-        setSelectedCourseId(coursesRes.data[0].id);
+      if (assignedCourses.length > 0 && !selectedCourseId) {
+        setSelectedCourseId(assignedCourses[0].id);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to load online classes.';
@@ -203,6 +215,8 @@ export default function TeacherClassesPage() {
           { label: 'Teacher Studio', href: '/teacher/dashboard' },
           { label: 'Online Classes' },
         ]}
+        isLoading={isLoading}
+        loadingMessage="Loading live class schedules & cloud recordings..."
         action={
           <div className="flex items-center gap-2">
             <Button
@@ -218,7 +232,7 @@ export default function TeacherClassesPage() {
             <Button
               size="sm"
               onClick={() => setIsScheduleModalOpen(true)}
-              className="bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5"
+              className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 text-xs gap-1.5"
             >
               <Plus className="h-4 w-4" />
               Schedule Online Class
@@ -248,13 +262,13 @@ export default function TeacherClassesPage() {
 
       {/* Controls & Tabs */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2 border-b border-slate-200 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <button
             onClick={() => setActiveTab('upcoming')}
-            className={`pb-2.5 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+            className={`px-5 py-2.5 text-xs font-bold rounded-full transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === 'upcoming'
-                ? 'border-blue-900 text-blue-900'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
+                ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20'
+                : 'bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/50'
             }`}
           >
             <Calendar className="h-4 w-4" />
@@ -262,10 +276,10 @@ export default function TeacherClassesPage() {
           </button>
           <button
             onClick={() => setActiveTab('past')}
-            className={`pb-2.5 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+            className={`px-5 py-2.5 text-xs font-bold rounded-full transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === 'past'
-                ? 'border-blue-900 text-blue-900'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
+                ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20'
+                : 'bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/50'
             }`}
           >
             <Clock className="h-4 w-4" />
@@ -273,10 +287,10 @@ export default function TeacherClassesPage() {
           </button>
           <button
             onClick={() => setActiveTab('recordings')}
-            className={`pb-2.5 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+            className={`px-5 py-2.5 text-xs font-bold rounded-full transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === 'recordings'
-                ? 'border-blue-900 text-blue-900'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
+                ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/20'
+                : 'bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/50'
             }`}
           >
             <Play className="h-4 w-4" />
@@ -310,7 +324,7 @@ export default function TeacherClassesPage() {
                 <Button
                   size="sm"
                   onClick={() => setIsScheduleModalOpen(true)}
-                  className="mt-4 bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5"
+                  className="mt-4 bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 text-xs gap-1.5"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Schedule Class
@@ -395,7 +409,7 @@ export default function TeacherClassesPage() {
                             href={m.startUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-900 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800 transition-colors shadow-sm"
+                            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#2563eb] to-[#3b82f6] px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800 transition-colors shadow-sm"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
                             Start Class as Host
@@ -569,7 +583,7 @@ export default function TeacherClassesPage() {
                           size="sm"
                           onClick={() => handleTogglePublish(r)}
                           className={`flex-1 text-xs gap-1.5 h-8 ${
-                            !r.published ? 'bg-blue-900 hover:bg-blue-800 text-white' : ''
+                            !r.published ? 'bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20' : ''
                           }`}
                         >
                           {r.published ? (
@@ -717,16 +731,25 @@ export default function TeacherClassesPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Meeting Passcode
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Meeting Passcode
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setPasscode(Math.floor(100000 + Math.random() * 900000).toString())}
+                      className="text-[10px] text-blue-900 hover:underline font-medium"
+                    >
+                      Generate New
+                    </button>
+                  </div>
                   <Input
                     type="text"
                     maxLength={10}
                     value={passcode}
                     onChange={(e) => setPasscode(e.target.value)}
                     className="text-xs h-9 font-mono"
-                    placeholder="EG2026"
+                    placeholder="e.g. 748192"
                   />
                 </div>
               </div>
@@ -755,7 +778,7 @@ export default function TeacherClassesPage() {
                   type="submit"
                   size="sm"
                   disabled={isSubmitting}
-                  className="bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5"
+                  className="bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20 text-xs gap-1.5"
                 >
                   {isSubmitting ? (
                     <>

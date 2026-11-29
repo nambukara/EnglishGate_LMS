@@ -35,7 +35,7 @@ export class ContentService {
   // HELPER: AUTHORIZATION FOR MANAGING (ADMIN OR ASSIGNED TEACHER)
   // =========================================================================
   private async assertCanManageCourse(user: AuthenticatedUser, courseId: string) {
-    if (user.role === 'ADMIN') return;
+    if (user.role === 'ADMIN' || user.role === 'CENTER_MANAGER') return;
 
     if (user.role === 'TEACHER') {
       const isAssigned = await courseAccessService.canTeacherManageCourse(user.id, courseId);

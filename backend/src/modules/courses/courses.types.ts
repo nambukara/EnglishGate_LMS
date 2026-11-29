@@ -1,4 +1,3 @@
-export type CourseLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type CourseStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
 export type DeliveryMode = 'PHYSICAL' | 'ONLINE' | 'HYBRID';
 export type AssignmentStatus = 'ACTIVE' | 'REMOVED';
@@ -11,6 +10,9 @@ export interface ICourse {
   deliveryMode: DeliveryMode;
   feeLKR: number;
   thumbnailUrl?: string;
+  classDate?: string;
+  classTime?: string;
+  time?: string;
   status: CourseStatus;
   isActive: boolean;
   teacherId?: string;
@@ -25,7 +27,7 @@ export interface ICourse {
   category?: string;
   duration?: string;
   durationWeeks?: number;
-  level?: CourseLevel;
+  whatIsIncluded?: string[];
   createdBy?: string;
   createdAt?: string | Date;
   updatedAt?: string | Date;
@@ -39,12 +41,15 @@ export interface CreateCourseDto {
   deliveryMode?: DeliveryMode;
   feeLKR?: number;
   thumbnailUrl?: string;
+  classDate?: string;
+  classTime?: string;
+  time?: string;
   status?: CourseStatus;
   teacherId?: string;
   category?: string;
   duration?: string;
   durationWeeks?: number;
-  level?: CourseLevel;
+  whatIsIncluded?: string[];
 }
 
 export interface UpdateCourseDto {
@@ -54,12 +59,15 @@ export interface UpdateCourseDto {
   deliveryMode?: DeliveryMode;
   feeLKR?: number;
   thumbnailUrl?: string;
+  classDate?: string;
+  classTime?: string;
+  time?: string;
   status?: CourseStatus;
   teacherId?: string;
   category?: string;
   duration?: string;
   durationWeeks?: number;
-  level?: CourseLevel;
+  whatIsIncluded?: string[];
 }
 
 export interface CourseQueryFilters {

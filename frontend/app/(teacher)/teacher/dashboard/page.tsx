@@ -2,302 +2,208 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { formatLKR } from '@/lib/currency';
 import {
-  Video,
   BookOpen,
-  Users,
-  PlusCircle,
-  ExternalLink,
-  Clock,
-  FileCheck,
+  Video,
   ArrowRight,
   Calendar,
+  Clock,
+  GraduationCap,
+  Building,
+  User,
+  ShieldCheck,
 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { useAuth } from '@/hooks/use-auth';
 import { coursesApi } from '@/services/courses';
-import { zoomService } from '@/services/zoom';
-import { Course, ZoomMeeting } from '@/types';
+import { Course } from '@/types';
+import { ErrorMessage } from '@/components/common/error-message';
 
 function TeacherDashboardContent() {
   const { user } = useAuth();
-
   const [courses, setCourses] = useState<Course[]>([]);
-  const [meetings, setMeetings] = useState<ZoomMeeting[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const loadTeacherData = async () => {
+    setLoading(true);
+    setErrorMessage(null);
+    try {
+      const res = await coursesApi.getMyAssignedCourses();
+      if (res?.data) {
+        setCourses(res.data);
+      } else {
+        setCourses([]);
+      }
+    } catch (err: any) {
+      setErrorMessage(err?.response?.data?.message || err?.message || 'Failed to load your assigned courses.');
+      setCourses([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    async function loadTeacherData() {
-      setLoading(true);
-      try {
-        const [coursesRes, meetingsRes] = await Promise.allSettled([
-          coursesApi.getMyAssignedCourses(),
-          zoomService.getMeetings(),
-        ]);
-
-        if (coursesRes.status === 'fulfilled' && coursesRes.value?.data) {
-          setCourses(coursesRes.value.data);
-        }
-        if (meetingsRes.status === 'fulfilled' && meetingsRes.value) {
-          setMeetings(meetingsRes.value);
-        }
-      } catch {
-        // Handled gracefully
-      } finally {
-        setLoading(false);
-      }
-    }
-
     loadTeacherData();
   }, []);
-
-  const now = new Date();
-  const upcomingMeetings = meetings
-    .filter((m) => {
-      const end = new Date(new Date(m.startTime).getTime() + m.durationMinutes * 60000);
-      return end >= now && m.status !== 'CANCELLED' && m.status !== 'COMPLETED';
-    })
-    .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
-
-  const nextMeeting = upcomingMeetings[0] || null;
-
-  const teacherMetrics = [
-    {
-      title: 'Assigned Courses',
-      value: loading ? '...' : `${courses.length} Courses`,
-      subtitle: courses.length > 0 ? courses.map((c) => c.code).slice(0, 2).join(', ') : 'No assigned courses',
-      icon: BookOpen,
-      gradient: 'from-blue-600 to-indigo-600',
-    },
-    {
-      title: 'Zoom Live Sessions',
-      value: loading ? '...' : `${meetings.length} Total`,
-      subtitle: `${upcomingMeetings.length} upcoming classes`,
-      icon: Video,
-      gradient: 'from-emerald-600 to-teal-600',
-    },
-    {
-      title: 'Next Scheduled Class',
-      value: loading
-        ? '...'
-        : nextMeeting
-        ? new Date(nextMeeting.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        : 'None',
-      subtitle: nextMeeting ? nextMeeting.topic : 'No pending classes',
-      icon: Clock,
-      gradient: 'from-purple-600 to-indigo-600',
-    },
-    {
-      title: 'Faculty Status',
-      value: 'Active',
-      subtitle: user?.userCode ? `Teacher ID: ${user.userCode}` : 'Faculty Member',
-      icon: FileCheck,
-      gradient: 'from-amber-600 to-orange-600',
-    },
-  ];
 
   return (
     <DashboardLayout
       currentRole="TEACHER"
-      breadcrumbs={[{ label: 'Teacher Portal' }]}
-      title={`Faculty Dashboard, ${user ? user.firstName : 'Instructor'}`}
-      subtitle="Manage your hybrid classes, host live Zoom lectures, publish student cloud recordings, and author learning modules."
-      action={
-        <div className="flex items-center gap-2">
-          <Link href="/teacher/classes">
-            <Button size="sm" className="bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1.5 shadow-sm">
-              <PlusCircle className="h-3.5 w-3.5" />
-              Schedule Online Class
-            </Button>
-          </Link>
-          <Link href="/teacher/courses">
-            <Button variant="outline" size="sm" className="text-xs gap-1.5">
-              <BookOpen className="h-3.5 w-3.5" />
-              Curriculum & PDFs
-            </Button>
-          </Link>
-        </div>
-      }
+      breadcrumbs={[{ label: 'Assigned Courses' }]}
+      title="My Teaching Courses"
+      subtitle="Access your assigned academic courses, curriculum materials, and lecture classrooms."
+      isLoading={loading}
+      loadingMessage="Loading your assigned teaching courses..."
     >
-      {/* Teacher Live Studio Banner */}
-      {nextMeeting ? (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 p-6 text-white shadow-md">
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <Badge className="bg-emerald-500 text-white border-transparent text-[10px] font-bold gap-1 animate-pulse">
-                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                  HOST SESSION READY
-                </Badge>
-                <span className="text-xs text-blue-200">
-                  {typeof nextMeeting.courseId === 'object' && nextMeeting.courseId !== null
-                    ? (nextMeeting.courseId as any).title
-                    : 'Online Course Session'}
-                </span>
-              </div>
-              <h3 className="text-lg sm:text-xl font-bold tracking-tight">{nextMeeting.topic}</h3>
-              <p className="text-xs text-blue-100/90 pt-0.5">
-                Scheduled for {new Date(nextMeeting.startTime).toLocaleString('en-US', {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  timeZone: 'Asia/Colombo',
-                })} ({nextMeeting.durationMinutes} mins) • Passcode: {nextMeeting.passcode || 'Secured'}
-              </p>
-            </div>
+      <div className="space-y-6">
+        {errorMessage && <ErrorMessage message={errorMessage} />}
 
-            <div className="flex items-center gap-2">
-              <Link href="/teacher/classes">
-                <Button size="md" className="bg-white text-blue-950 hover:bg-slate-100 font-bold text-xs gap-1.5 shadow-md">
-                  <ExternalLink className="h-4 w-4 text-blue-900" />
-                  Launch Host Zoom
-                </Button>
-              </Link>
+        {!loading && courses.length === 0 ? (
+          <div className="rounded-[2rem] border-2 border-dashed border-slate-200 bg-white p-14 text-center space-y-3">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
+              <GraduationCap className="h-8 w-8" />
             </div>
+            <h3 className="text-base font-bold text-slate-800">No Assigned Courses Found</h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+              You are not currently assigned to any active teaching courses. When administration assigns you to a curriculum or batch, it will appear here.
+            </p>
           </div>
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 text-xs text-slate-600 flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-blue-50 text-blue-900">
-              <Video className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="font-bold text-slate-800">No Upcoming Online Classes Scheduled</p>
-              <p className="text-slate-500">
-                You can schedule a new Zoom lecture for your assigned courses using the button below.
-              </p>
-            </div>
-          </div>
-          <Link href="/teacher/classes">
-            <Button size="sm" className="bg-blue-900 hover:bg-blue-800 text-white text-xs gap-1">
-              <PlusCircle className="h-3.5 w-3.5" />
-              Schedule Online Class
-            </Button>
-          </Link>
-        </div>
-      )}
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {courses.map((course, idx) => {
+              const courseId = course.id || (course as any)._id || `tc-crs-${idx}`;
 
-      {/* Metric Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {teacherMetrics.map((m) => {
-          const Icon = m.icon;
-          return (
-            <Card key={m.title} className="hover:shadow-md transition-shadow">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500">{m.title}</span>
-                  <div className={`p-2 rounded-xl bg-gradient-to-br ${m.gradient} text-white shadow-2xs`}>
-                    <Icon className="h-4 w-4" />
+              return (
+                <div
+                  key={courseId}
+                  className="rounded-[2rem] border border-slate-200/80 bg-white shadow-xs hover:border-blue-300 hover:shadow-md transition-all overflow-hidden flex flex-col justify-between group"
+                >
+                  {course.thumbnailUrl && (
+                    <div className="relative w-full aspect-video bg-slate-900 border-b border-slate-100">
+                      <Image
+                        src={course.thumbnailUrl}
+                        alt={course.title}
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 768px) 100vw, 400px"
+                      />
+                    </div>
+                  )}
+                  <div className="p-6 pb-4 bg-slate-50/60 border-b border-slate-100">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="font-mono text-xs font-bold text-[#2563eb] bg-white px-2.5 py-0.5 rounded-full border border-blue-200/70">
+                        {course.code}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        {course.status || 'ACTIVE'}
+                      </span>
+                    </div>
+                    <h4 className="text-base font-extrabold text-slate-900 leading-snug group-hover:text-[#2563eb] transition-colors">
+                      {course.title}
+                    </h4>
                   </div>
-                </div>
-                <div className="mt-3">
-                  <p className="text-2xl font-extrabold text-slate-900 tracking-tight">{m.value}</p>
-                  <p className="mt-1 text-xs text-slate-500 font-medium truncate">{m.subtitle}</p>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
 
-      {/* Upcoming Zoom Live Sessions */}
-      <Card className="shadow-xs border-slate-200/90">
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <CardTitle className="text-base font-bold">Upcoming Scheduled Classes</CardTitle>
-            <CardDescription>
-              Direct Server-to-Server OAuth Zoom synchronization with cloud auto-recording
-            </CardDescription>
-          </div>
-          <Link href="/teacher/classes">
-            <Button variant="outline" size="sm" className="text-xs gap-1.5">
-              <span>View Class Studio</span>
-              <ArrowRight className="h-3 w-3" />
-            </Button>
-          </Link>
-        </CardHeader>
-        <CardContent className="p-0">
-          {loading ? (
-            <div className="py-8 text-center text-xs text-slate-500">Loading online classes from database...</div>
-          ) : meetings.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-400 space-y-2">
-              <Calendar className="h-8 w-8 mx-auto text-slate-300" />
-              <p className="font-semibold text-slate-700">No online classes scheduled yet</p>
-              <p className="text-slate-400 max-w-sm mx-auto">
-                Schedule your next live Zoom session for assigned courses to start lecturing.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-600">
-                <thead className="bg-slate-50/80 text-[11px] font-semibold text-slate-700 uppercase tracking-wider border-b border-slate-200">
-                  <tr>
-                    <th className="px-5 py-3">Lecture Topic</th>
-                    <th className="px-5 py-3">Course</th>
-                    <th className="px-5 py-3">Schedule (Asia/Colombo)</th>
-                    <th className="px-5 py-3">Meeting ID & Passcode</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 bg-white">
-                  {meetings.map((z, idx) => (
-                    <tr key={z.id || (z as any)._id || z.zoomMeetingId || `zm-${idx}`} className="hover:bg-slate-50/50 transition-colors">
-                      <td className="px-5 py-3.5 font-bold text-slate-900">{z.topic}</td>
-                      <td className="px-5 py-3.5 font-medium text-blue-900">
-                        {typeof z.courseId === 'object' && z.courseId !== null
-                          ? (z.courseId as any).title
-                          : 'Course'}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                          <Clock className="h-3.5 w-3.5 text-slate-400" />
-                          <span>
-                            {new Date(z.startTime).toLocaleString('en-US', {
-                              month: 'short',
-                              day: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                              timeZone: 'Asia/Colombo',
-                            })}
+                  <div className="p-6 pt-4 space-y-4 flex-1 flex flex-col justify-between">
+                    <div>
+                      {/* Learning Mode & Delivery Badges */}
+                      <div className="flex flex-wrap gap-1.5 mb-3">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
+                            course.deliveryMode === 'PHYSICAL'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : course.deliveryMode === 'ONLINE'
+                              ? 'bg-purple-50 text-purple-700 border-purple-200'
+                              : 'bg-blue-50 text-[#2563eb] border-blue-200'
+                          }`}
+                        >
+                          {course.deliveryMode === 'PHYSICAL' ? (
+                            <Building className="h-3 w-3" />
+                          ) : (
+                            <Video className="h-3 w-3" />
+                          )}
+                          Mode:{' '}
+                          {course.deliveryMode === 'PHYSICAL'
+                            ? 'Physical'
+                            : course.deliveryMode === 'ONLINE'
+                            ? 'Online'
+                            : 'Hybrid'}
+                        </span>
+
+                        {(course.classDate || course.classTime) && (
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+                            {course.classDate && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[#2563eb] border border-blue-200/70">
+                                <Calendar className="h-3 w-3" />
+                                <span>{course.classDate}</span>
+                              </span>
+                            )}
+                            {course.classTime && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700 border border-slate-200">
+                                <Clock className="h-3 w-3 text-slate-500" />
+                                <span>{course.classTime}</span>
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <User className="h-3.5 w-3.5 text-blue-500" />
+                            Lecturer Name
+                          </span>
+                          <span className="font-bold text-slate-900">
+                            {course.assignedTeacher
+                              ? `${course.assignedTeacher.firstName} ${course.assignedTeacher.lastName}`
+                              : user
+                              ? `${user.firstName} ${user.lastName}`
+                              : 'Assigned Lecturer'}
                           </span>
                         </div>
-                      </td>
-                      <td className="px-5 py-3.5 font-mono text-[11px]">
-                        <span>{z.zoomMeetingId}</span>
-                        {z.passcode && <span className="text-slate-400 ml-1">({z.passcode})</span>}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <Badge
-                          variant={z.status === 'LIVE' ? 'success' : z.status === 'SCHEDULED' ? 'default' : 'secondary'}
-                          className="text-[10px]"
-                        >
-                          {z.status}
-                        </Badge>
-                      </td>
-                      <td className="px-5 py-3.5 text-right">
-                        <Link href="/teacher/classes">
-                          <Button size="sm" variant="outline" className="text-xs h-8 gap-1">
-                            <ExternalLink className="h-3 w-3" />
-                            Studio
-                          </Button>
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <Calendar className="h-3.5 w-3.5 text-blue-500" />
+                            Academic Year
+                          </span>
+                          <span className="font-medium text-slate-700">
+                            {new Date(course.createdAt).getFullYear()}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                            Tuition Fee
+                          </span>
+                          <span className="font-extrabold text-emerald-600 font-mono">
+                            {formatLKR(course.feeLKR || 0)} / mo
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-2">
+                      <Link href={`/teacher/courses/${courseId}/content`} className="block w-full">
+                        <button className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full h-10 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                          <BookOpen className="h-3.5 w-3.5" />
+                          <span>Enter Course Classroom</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </DashboardLayout>
   );
 }
