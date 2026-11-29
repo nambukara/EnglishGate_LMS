@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: 'standalone',
+  output: process.env.NETLIFY ? undefined : 'standalone',
   reactStrictMode: true,
   poweredByHeader: false,
   async redirects() {
