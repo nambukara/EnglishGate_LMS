@@ -48,6 +48,8 @@ export default function TeacherCoursesPage() {
           { label: 'Teacher Dashboard', href: '/teacher/dashboard' },
           { label: 'My Courses' },
         ]}
+        isLoading={loading}
+        loadingMessage="Loading your assigned courses..."
         action={
           <div className="flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-900 border border-blue-100">
             <ShieldCheck className="h-4 w-4 text-blue-700" />
@@ -59,11 +61,7 @@ export default function TeacherCoursesPage() {
 
           {error && <ErrorMessage message={error} />}
 
-          {loading ? (
-            <div className="py-20">
-              <LoadingIndicator message="Loading your assigned courses..." />
-            </div>
-          ) : courses.length === 0 ? (
+          {courses.length === 0 ? (
             <Card className="border-slate-200 shadow-sm">
               <CardContent className="py-16 text-center">
                 <BookOpen className="mx-auto h-12 w-12 text-slate-300" />

@@ -305,14 +305,14 @@ export default function StudentCourseLearningPage() {
         <DashboardLayout
           currentRole="STUDENT"
           title="Digital Classroom"
+          isLoading={true}
+          loadingMessage="Loading course curriculum, study materials, and Zoom timetable..."
           breadcrumbs={[
-            { label: 'My Courses', href: '/student/courses' },
+            { label: 'My Courses', href: '/student/dashboard' },
             { label: 'Classroom' },
           ]}
         >
-          <div className="py-24">
-            <LoadingIndicator message="Loading course curriculum, study materials, and Zoom timetable..." />
-          </div>
+          <div />
         </DashboardLayout>
       </ProtectedRoute>
     );
@@ -325,12 +325,12 @@ export default function StudentCourseLearningPage() {
         title={course ? `${course.code} • ${course.title}` : 'Digital Classroom'}
         subtitle="Access your academic modules, download lecture PDFs, and join live online Zoom classes."
         breadcrumbs={[
-          { label: 'My Courses', href: '/student/courses' },
+          { label: 'My Courses', href: '/student/dashboard' },
           { label: course?.code || 'Course Classroom' },
         ]}
         action={
           <div className="flex items-center gap-2">
-            <Link href="/student/courses">
+            <Link href="/student/dashboard">
               <button className="text-xs font-bold text-slate-700 border border-slate-200/90 bg-white hover:bg-blue-50/50 hover:text-[#2563eb] hover:border-blue-200 rounded-full px-4 h-9.5 transition-all flex items-center gap-2 cursor-pointer shadow-xs">
                 <ArrowLeft className="h-3.5 w-3.5 text-[#2563eb]" />
                 <span>All My Courses</span>

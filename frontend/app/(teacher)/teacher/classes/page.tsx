@@ -215,6 +215,8 @@ export default function TeacherClassesPage() {
           { label: 'Teacher Studio', href: '/teacher/dashboard' },
           { label: 'Online Classes' },
         ]}
+        isLoading={isLoading}
+        loadingMessage="Loading live class schedules & cloud recordings..."
         action={
           <div className="flex items-center gap-2">
             <Button

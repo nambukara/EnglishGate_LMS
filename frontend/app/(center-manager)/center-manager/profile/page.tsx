@@ -25,7 +25,7 @@ import {
 import { calculateAge } from '@/lib/age';
 
 function CenterManagerProfileContent() {
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
 
   const firstName = user?.firstName || '';
@@ -51,6 +51,8 @@ function CenterManagerProfileContent() {
       ]}
       title="Branch Manager Profile"
       subtitle="View your branch administrator credentials and manage your account password."
+      isLoading={!user || isLoading}
+      loadingMessage="Loading branch manager profile..."
     >
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Manager Badge */}

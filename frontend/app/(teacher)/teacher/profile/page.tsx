@@ -31,7 +31,7 @@ import { calculateAge } from '@/lib/age';
 import { formatLKR } from '@/lib/utils';
 
 function TeacherProfileContent() {
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
   const [freshUser, setFreshUser] = useState<UserType | null>(null);
 
@@ -83,6 +83,8 @@ function TeacherProfileContent() {
       breadcrumbs={[{ label: 'Teacher Portal', href: '/teacher/dashboard' }, { label: 'My Faculty Profile' }]}
       title="Faculty Instructor Profile"
       subtitle="View your official faculty credentials and manage your account password."
+      isLoading={!user || isLoading}
+      loadingMessage="Loading faculty profile..."
     >
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Faculty Identity Card */}

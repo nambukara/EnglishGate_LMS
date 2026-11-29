@@ -577,6 +577,8 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
             ? 'Institute Attendance Management'
             : 'Branch Attendance Operations'
         }
+        isLoading={loadingCourses}
+        loadingMessage="Loading attendance courses & cohorts..."
         subtitle={
           role === 'TEACHER'
             ? 'Record and track student attendance for your assigned academic courses and zoom classes.'

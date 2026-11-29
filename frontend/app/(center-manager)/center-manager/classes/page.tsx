@@ -57,6 +57,8 @@ export default function CenterManagerClassesPage() {
           { label: 'Center Operations', href: '/center-manager/dashboard' },
           { label: 'Live Classes' },
         ]}
+        isLoading={isLoading}
+        loadingMessage="Loading branch class timetables..."
         action={
           <Button
             variant="outline"

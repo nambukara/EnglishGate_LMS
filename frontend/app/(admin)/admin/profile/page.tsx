@@ -25,7 +25,7 @@ import {
 import { calculateAge } from '@/lib/age';
 
 function AdminProfileContent() {
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
 
   const firstName = user?.firstName || '';
@@ -43,6 +43,8 @@ function AdminProfileContent() {
   return (
     <DashboardLayout
       currentRole="ADMIN"
+      isLoading={!user || isLoading}
+      loadingMessage="Loading administrator profile..."
       breadcrumbs={[
         { label: 'Admin Dashboard', href: '/admin/dashboard' },
         { label: 'My Administrator Profile' },

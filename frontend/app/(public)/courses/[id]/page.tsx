@@ -26,6 +26,7 @@ import { formatLKR } from '@/lib/currency';
 import { publicApi } from '@/services/public';
 import { Course } from '@/types';
 import { instituteConfig } from '@/config/institute.config';
+import { LoadingScreen } from '@/components/common/loading-screen';
 
 export default function PublicCourseDetailsPage() {
   const params = useParams();
@@ -56,10 +57,10 @@ export default function PublicCourseDetailsPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#fafbff] flex flex-col items-center justify-center p-6 space-y-3 font-sans">
-        <div className="inline-block h-8 w-8 animate-spin rounded-full border-3 border-[#2563eb] border-t-transparent"></div>
-        <p className="text-xs font-semibold text-slate-500">Loading course syllabus details...</p>
-      </div>
+      <LoadingScreen
+        message="Loading course syllabus details..."
+        fullScreen={true}
+      />
     );
   }
 

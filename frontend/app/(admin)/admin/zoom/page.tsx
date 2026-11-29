@@ -105,6 +105,8 @@ export default function AdminZoomPage() {
           { label: 'Admin Console', href: '/admin/dashboard' },
           { label: 'Zoom Integration' },
         ]}
+        isLoading={isLoading}
+        loadingMessage="Connecting to Zoom infrastructure & schedules..."
         action={
           <Button
             variant="outline"

@@ -241,6 +241,8 @@ export default function CenterManagerCoursesPage() {
           { label: 'Manager Dashboard', href: '/center-manager/dashboard' },
           { label: 'Courses & Enrollments' },
         ]}
+        isLoading={loading}
+        loadingMessage="Loading course catalog & enrollment rosters..."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -347,11 +349,7 @@ export default function CenterManagerCoursesPage() {
             </CardHeader>
 
             <CardContent className="p-0">
-              {loading ? (
-                <div className="py-16">
-                  <LoadingIndicator message="Loading available course catalog..." />
-                </div>
-              ) : courses.length === 0 ? (
+              {courses.length === 0 ? (
                 <div className="py-16 text-center">
                   <BookOpen className="mx-auto h-12 w-12 text-slate-300" />
                   <h3 className="mt-2 text-sm font-semibold text-slate-900">No courses available</h3>

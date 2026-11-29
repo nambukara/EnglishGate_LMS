@@ -16,6 +16,7 @@ import {
   Mail,
   Phone,
   User,
+  Users,
   GraduationCap,
   Camera,
   Calendar,
@@ -85,7 +86,7 @@ function StudentProfileContent() {
   const gender = activeUser?.gender || '';
   const address = activeUser?.address || '';
   const birthday = activeUser?.birthday;
-  const isidNumber = studentProfile?.isidNumber || '';
+  const isidNumber = studentProfile?.isidNumber || (activeUser as any)?.isidNumber || '';
   const userCode = activeUser?.userCode || studentProfile?.studentIdNumber || '';
   const learningMode = studentProfile?.learningMode || '';
   const registrationType = studentProfile?.registrationType || '';
@@ -93,9 +94,13 @@ function StudentProfileContent() {
   const centerLocation = studentProfile?.centerLocation || '';
   const parentName = studentProfile?.parentName || studentProfile?.guardianName || '';
   const parentPhone = studentProfile?.parentPhone || studentProfile?.guardianPhone || '';
+  const guardianName = studentProfile?.guardianName || '';
+  const guardianPhone = studentProfile?.guardianPhone || '';
   const createdAt = activeUser?.createdAt;
   const lastLoginAt = activeUser?.lastLoginAt;
   const status = activeUser?.status || 'ACTIVE';
+
+  const age = calculateAge(birthday);
 
   return (
     <DashboardLayout
@@ -106,6 +111,8 @@ function StudentProfileContent() {
       ]}
       title="My Student Profile"
       subtitle="View your verified personal credentials and manage your account password."
+      isLoading={loading}
+      loadingMessage="Loading your verified student profile..."
     >
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Student Identity Card */}
@@ -173,10 +180,154 @@ function StudentProfileContent() {
               </button>
             </div>
 
-            {/* Quick Metadata */}
-            <div className="mt-6 border-t border-slate-100 pt-4 text-left space-y-3 text-xs text-slate-600">
+            {/* 1. STUDENT IDENTITY & PERSONAL DETAILS */}
+            <div className="mt-6 border-t border-slate-100 pt-5 text-left space-y-3.5 text-xs">
+              <div className="flex items-center justify-between pb-1">
+                <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+                  Student Identity
+                </span>
+                <span className="font-mono text-[10px] font-bold text-[#2563eb] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200/70">
+                  Verified
+                </span>
+              </div>
+
+              {/* ISID No */}
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>ISID No</span>
+                </span>
+                <span className="font-bold text-[#2563eb] text-right font-mono bg-blue-50/80 px-2.5 py-0.5 rounded-md border border-blue-200/70">
+                  {isidNumber || userCode || 'Not Assigned'}
+                </span>
+              </div>
+
+              {/* Email */}
+              <div className="flex items-start justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0 pt-0.5">
+                  <Mail className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Email</span>
+                </span>
+                <span className="font-semibold text-slate-900 text-right break-all">
+                  {email || 'Not Provided'}
+                </span>
+              </div>
+
+              {/* Mobile No */}
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                  <Phone className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Mobile No</span>
+                </span>
+                <span className="font-semibold text-slate-900 text-right font-mono">
+                  {phoneNumber ? (
+                    <a href={`tel:${phoneNumber}`} className="hover:text-[#2563eb] hover:underline">
+                      {phoneNumber}
+                    </a>
+                  ) : (
+                    'Not Provided'
+                  )}
+                </span>
+              </div>
+
+              {/* Gender */}
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                  <User className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Gender</span>
+                </span>
+                <span className="font-semibold text-slate-900 text-right capitalize">
+                  {gender ? gender.toLowerCase() : 'Not Specified'}
+                </span>
+              </div>
+
+              {/* Birthday */}
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                  <Calendar className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Birthday</span>
+                </span>
+                <span className="font-semibold text-slate-900 text-right">
+                  {birthday
+                    ? `${new Date(birthday).toLocaleDateString('en-GB', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}${age !== null ? ` (${age} yrs)` : ''}`
+                    : 'Not Provided'}
+                </span>
+              </div>
+
+              {/* Address */}
+              <div className="flex items-start justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0 pt-0.5">
+                  <MapPin className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Address</span>
+                </span>
+                <span className="font-medium text-slate-800 text-right text-[11.5px] max-w-[190px] leading-snug">
+                  {address || 'Not Provided'}
+                </span>
+              </div>
+            </div>
+
+            {/* 2. PARENT & GUARDIAN DETAILS */}
+            <div className="mt-5 border-t border-slate-100 pt-4 text-left space-y-3.5 text-xs">
+              <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block">
+                Parent / Guardian Details
+              </span>
+
+              {/* Parent Name */}
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                  <Users className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Parent Name</span>
+                </span>
+                <span className="font-semibold text-slate-900 text-right">
+                  {parentName || guardianName || 'Not Provided'}
+                </span>
+              </div>
+
+              {/* Parent Mobile */}
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                  <Phone className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Parent Mobile</span>
+                </span>
+                <span className="font-semibold text-slate-900 text-right font-mono">
+                  {parentPhone || guardianPhone ? (
+                    <a
+                      href={`tel:${parentPhone || guardianPhone}`}
+                      className="text-[#2563eb] hover:underline"
+                    >
+                      {parentPhone || guardianPhone}
+                    </a>
+                  ) : (
+                    'Not Provided'
+                  )}
+                </span>
+              </div>
+
+              {guardianName && guardianName !== parentName && (
+                <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-50">
+                  <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                    <Users className="h-3.5 w-3.5 text-[#2563eb]" />
+                    <span>Guardian</span>
+                  </span>
+                  <span className="font-semibold text-slate-900 text-right">
+                    {guardianName} {guardianPhone ? `(${guardianPhone})` : ''}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* 3. ACADEMIC & ACCOUNT RECORD */}
+            <div className="mt-5 border-t border-slate-100 pt-4 text-left space-y-2.5 text-xs text-slate-600">
+              <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block">
+                Academic & Account
+              </span>
+
               <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-medium">Enrolled Courses</span>
+                <span className="text-slate-500 font-medium">Enrolled Courses</span>
                 <span className="font-bold text-slate-900 font-mono">
                   {loading ? '...' : enrolledCourses.length}
                 </span>
@@ -184,7 +335,7 @@ function StudentProfileContent() {
 
               {createdAt && (
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400 font-medium">Member Since</span>
+                  <span className="text-slate-500 font-medium">Member Since</span>
                   <span className="font-medium text-slate-800">
                     {new Date(createdAt).toLocaleDateString('en-GB', {
                       day: 'numeric',
@@ -197,7 +348,7 @@ function StudentProfileContent() {
 
               {lastLoginAt && (
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400 font-medium">Last Login</span>
+                  <span className="text-slate-500 font-medium">Last Login</span>
                   <span className="font-medium text-slate-800">
                     {new Date(lastLoginAt).toLocaleDateString('en-GB', {
                       day: 'numeric',
@@ -213,145 +364,7 @@ function StudentProfileContent() {
 
         {/* Right Column: Database Records & Security */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Card 1: Personal & Contact Details */}
-          <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xs">
-            <div className="pb-4 border-b border-slate-100 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
-                <User className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900">Personal & Contact Details</h3>
-                <p className="text-xs text-slate-500">
-                  Your registered identity and contact credentials in the database.
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">First Name</span>
-                <p className="mt-1 text-sm font-bold text-slate-900">{firstName || '—'}</p>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Last Name</span>
-                <p className="mt-1 text-sm font-bold text-slate-900">{lastName || '—'}</p>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Email Address</span>
-                <p className="mt-1 text-sm font-bold text-slate-900 truncate">{email || '—'}</p>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Mobile Number</span>
-                <p className="mt-1 text-sm font-bold text-slate-900 font-mono">{phoneNumber || '—'}</p>
-              </div>
-
-              {gender && (
-                <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Gender</span>
-                  <p className="mt-1 text-sm font-bold text-slate-900 capitalize">{gender.toLowerCase()}</p>
-                </div>
-              )}
-
-              {birthday && (
-                <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Date of Birth & Age</span>
-                  <p className="mt-1 text-sm font-bold text-slate-900">
-                    {new Date(birthday).toISOString().split('T')[0]} ({calculateAge(birthday)} yrs)
-                  </p>
-                </div>
-              )}
-
-              {address && (
-                <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70 sm:col-span-2">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Residential Address</span>
-                  <p className="mt-1 text-sm font-bold text-slate-900">{address}</p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Card 2: Academic & Institutional Information */}
-          <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xs">
-            <div className="pb-4 border-b border-slate-100 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
-                <GraduationCap className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900">Academic & Institutional Record</h3>
-                <p className="text-xs text-slate-500">
-                  Official student registration and learning configuration stored in LMS.
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-3.5 rounded-2xl bg-blue-50/40 border border-blue-100">
-                <span className="text-[10px] font-bold text-[#2563eb] uppercase tracking-wider block">Student ID Number</span>
-                <p className="mt-1 text-sm font-black text-slate-900 font-mono">{userCode || '—'}</p>
-              </div>
-
-              {learningMode && (
-                <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Learning Delivery Mode</span>
-                  <p className="mt-1 text-sm font-bold text-slate-900 capitalize flex items-center gap-1.5">
-                    {learningMode === 'physical' ? (
-                      <Building className="h-3.5 w-3.5 text-emerald-600" />
-                    ) : (
-                      <Video className="h-3.5 w-3.5 text-[#2563eb]" />
-                    )}
-                    <span>{learningMode}</span>
-                  </p>
-                </div>
-              )}
-
-              {registrationType && (
-                <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Registration Type</span>
-                  <p className="mt-1 text-sm font-bold text-slate-900 capitalize">{registrationType}</p>
-                </div>
-              )}
-
-              {isidNumber && (
-                <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">ISID Number</span>
-                  <p className="mt-1 text-sm font-bold text-[#2563eb] font-mono">{isidNumber}</p>
-                </div>
-              )}
-
-              {centerLocation && (
-                <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Assigned Center</span>
-                  <p className="mt-1 text-sm font-bold text-slate-900">{centerLocation}</p>
-                </div>
-              )}
-
-              {gradeLevel && (
-                <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Grade Level</span>
-                  <p className="mt-1 text-sm font-bold text-slate-900">{gradeLevel}</p>
-                </div>
-              )}
-
-              {parentName && (
-                <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Parent / Guardian Name</span>
-                  <p className="mt-1 text-sm font-bold text-slate-900">{parentName}</p>
-                </div>
-              )}
-
-              {parentPhone && (
-                <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Parent / Guardian Mobile</span>
-                  <p className="mt-1 text-sm font-bold text-slate-900 font-mono">{parentPhone}</p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Card 3: Active Enrolled Courses in Database */}
+          {/* Card: Active Enrolled Courses from Database */}
           <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xs">
             <div className="pb-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -366,8 +379,8 @@ function StudentProfileContent() {
                 </div>
               </div>
 
-              <Link href="/student/courses">
-                <button className="text-xs font-bold text-[#2563eb] hover:text-[#1d4ed8] flex items-center gap-1 transition-colors">
+              <Link href="/student/dashboard">
+                <button className="text-xs font-bold text-[#2563eb] hover:text-[#1d4ed8] flex items-center gap-1 transition-colors cursor-pointer">
                   <span>View All</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
@@ -381,8 +394,8 @@ function StudentProfileContent() {
                 <div className="text-center py-6 space-y-2">
                   <BookOpen className="h-8 w-8 text-blue-200 mx-auto" />
                   <p className="text-xs font-bold text-slate-700">No active course enrollments</p>
-                  <Link href="/student/courses">
-                    <button className="text-xs font-bold text-[#2563eb] hover:underline">
+                  <Link href="/student/dashboard">
+                    <button className="text-xs font-bold text-[#2563eb] hover:underline cursor-pointer">
                       Explore available courses
                     </button>
                   </Link>
@@ -420,7 +433,7 @@ function StudentProfileContent() {
             </div>
           </div>
 
-          {/* Card 4: Change Password Form */}
+          {/* Card: Change Password Form */}
           <ChangePasswordCard />
         </div>
       </div>

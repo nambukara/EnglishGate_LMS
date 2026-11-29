@@ -307,6 +307,8 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
           ? 'Institute-wide tuition fee collections, student subscription activations, bank deposit slip verifications, and official receipts.'
           : 'Collect branch tuition fees, issue official printed receipts, verify bank deposit slips, and manage active student course subscriptions.'
       }
+      isLoading={loading}
+      loadingMessage="Loading tuition fees ledger from database..."
       breadcrumbs={[
         {
           label: role === 'ADMIN' ? 'Admin Dashboard' : 'Manager Dashboard',
@@ -523,11 +525,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
           </CardHeader>
 
           <CardContent className="p-0">
-            {loading ? (
-              <div className="py-16">
-                <LoadingIndicator message="Loading tuition fees ledger from database..." />
-              </div>
-            ) : payments.length === 0 ? (
+            {payments.length === 0 ? (
               <div className="py-16 text-center">
                 <Receipt className="mx-auto h-12 w-12 text-slate-300" />
                 <h3 className="mt-2 text-sm font-semibold text-slate-900">No payment records found</h3>

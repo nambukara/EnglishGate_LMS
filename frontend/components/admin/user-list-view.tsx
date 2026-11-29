@@ -467,6 +467,8 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
       ]}
       title={title}
       subtitle={subtitle}
+      isLoading={loading}
+      loadingMessage="Loading user directory from database..."
       action={
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -613,9 +615,7 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
         </CardHeader>
 
         <CardContent>
-          {loading ? (
-            <LoadingIndicator label="Loading user directory..." />
-          ) : users.length === 0 ? (
+          {users.length === 0 ? (
             <div className="text-center py-12 text-slate-500">
               <p className="text-sm font-medium">No accounts found matching your filters.</p>
               <p className="text-xs text-slate-400 mt-1">Try resetting your search query or creating a new user.</p>

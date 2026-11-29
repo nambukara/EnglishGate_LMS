@@ -59,6 +59,8 @@ export default function StudentAttendancePage() {
           { label: 'Student Hub', href: '/student/dashboard' },
           { label: 'Attendance Record' },
         ]}
+        isLoading={loading}
+        loadingMessage="Retrieving attendance history from database..."
         action={
           <button
             onClick={loadAttendance}
@@ -123,11 +125,7 @@ export default function StudentAttendancePage() {
             </div>
 
             <div className="pt-2">
-              {loading ? (
-                <div className="py-16">
-                  <LoadingIndicator message="Loading your attendance records..." />
-                </div>
-              ) : error ? (
+              {error ? (
                 <div className="p-8 text-center text-xs text-rose-600 font-medium">{error}</div>
               ) : !data || data.records.length === 0 ? (
                 <div className="py-16 text-center text-slate-400 space-y-2">

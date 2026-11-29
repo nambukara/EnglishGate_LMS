@@ -47,6 +47,7 @@ import { publicApi, PublicInstituteInfo } from '@/services/public';
 import { authApi } from '@/services/auth';
 import { Course, User } from '@/types';
 import { instituteConfig } from '@/config/institute.config';
+import { LoadingScreen } from '@/components/common/loading-screen';
 
 export default function ProfessionalPublicLandingPage() {
   const [courses, setCourses] = useState<Course[]>([]);
@@ -174,6 +175,11 @@ export default function ProfessionalPublicLandingPage() {
       setFormSubmitting(false);
     }
   };
+
+  // Only display page once all content is fully loaded
+  if (isLoadingCourses) {
+    return <LoadingScreen fullScreen={true} message="Loading EnglishGate Institute..." />;
+  }
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 scroll-smooth selection:bg-[#2563eb] selection:text-white overflow-x-clip">
@@ -721,10 +727,11 @@ export default function ProfessionalPublicLandingPage() {
 
           {/* Course Grid State Handling */}
           {isLoadingCourses ? (
-            <div className="py-20 text-center space-y-3">
-              <div className="inline-block h-8 w-8 animate-spin rounded-full border-3 border-[#2563eb] border-t-transparent"></div>
-              <p className="text-xs font-medium text-slate-500">Retrieving active courses from educational database...</p>
-            </div>
+            <LoadingScreen
+              message="Retrieving active courses from educational database..."
+              fullScreen={false}
+              className="py-14"
+            />
           ) : courseError ? (
             <div className="rounded-3xl border border-red-200 bg-red-50/70 p-10 text-center space-y-3">
               <AlertCircle className="h-8 w-8 mx-auto text-red-600" />

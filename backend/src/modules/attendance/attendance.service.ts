@@ -804,8 +804,8 @@ export class AttendanceService {
         attendanceRate: rate,
       },
       records: records.map((r) => ({
-        id: r._id.toString(),
-        courseId: (r.courseId as any)?._id?.toString() || r.courseId.toString(),
+        id: r._id ? r._id.toString() : (r as any).id?.toString() || '',
+        courseId: (r.courseId as any)?._id?.toString() || (r.courseId ? r.courseId.toString() : ''),
         courseTitle: (r.courseId as any)?.title || 'Course',
         courseCode: (r.courseId as any)?.code || '',
         date: r.date,

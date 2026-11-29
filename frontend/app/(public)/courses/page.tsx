@@ -26,6 +26,7 @@ import { formatLKR } from '@/lib/currency';
 import { publicApi } from '@/services/public';
 import { Course } from '@/types';
 import { instituteConfig } from '@/config/institute.config';
+import { LoadingScreen } from '@/components/common/loading-screen';
 
 export default function PublicCoursesDirectoryPage() {
   const [courses, setCourses] = useState<Course[]>([]);
@@ -62,6 +63,11 @@ export default function PublicCoursesDirectoryPage() {
 
   const onlineCount = courses.filter((c) => c.deliveryMode === 'ONLINE').length;
   const physicalCount = courses.filter((c) => c.deliveryMode === 'PHYSICAL').length;
+
+  // Only display page once all content is fully loaded on initial query
+  if (isLoading && courses.length === 0) {
+    return <LoadingScreen fullScreen={true} message="Loading courses catalog..." />;
+  }
 
   return (
     <div className="min-h-screen bg-[#fafbff] font-sans text-slate-900 pb-20 selection:bg-[#2563eb] selection:text-white overflow-x-clip">
@@ -205,10 +211,11 @@ export default function PublicCoursesDirectoryPage() {
         {/* Catalog Grid */}
         <div className="mt-8 space-y-6">
           {isLoading ? (
-            <div className="py-24 text-center space-y-3">
-              <div className="inline-block h-8 w-8 animate-spin rounded-full border-3 border-[#2563eb] border-t-transparent"></div>
-              <p className="text-xs font-medium text-slate-500">Querying active courses from institute database...</p>
-            </div>
+            <LoadingScreen
+              message="Querying active courses from institute database..."
+              fullScreen={false}
+              className="py-16"
+            />
           ) : error ? (
             <div className="rounded-3xl border border-red-200 bg-red-50/70 p-8 text-center text-xs text-red-800">
               {error}

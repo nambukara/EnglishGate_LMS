@@ -122,6 +122,8 @@ export default function AdminCoursesPage() {
           { label: 'Admin Dashboard', href: '/admin/dashboard' },
           { label: 'Courses' },
         ]}
+        isLoading={loading}
+        loadingMessage="Loading course directory..."
         action={
           <Link href="/admin/courses/create">
             <Button className="flex items-center gap-2 bg-gradient-to-r from-[#2563eb] to-[#3b82f6] hover:from-[#1d4ed8] hover:to-[#2563eb] text-white shadow-md shadow-blue-500/20">
@@ -296,11 +298,7 @@ export default function AdminCoursesPage() {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              {loading ? (
-                <div className="py-16">
-                  <LoadingIndicator message="Loading course directory..." />
-                </div>
-              ) : courses.length === 0 ? (
+              {courses.length === 0 ? (
                 <div className="py-16 text-center">
                   <BookOpen className="mx-auto h-12 w-12 text-slate-300" />
                   <h3 className="mt-2 text-sm font-semibold text-slate-900">No courses found</h3>

@@ -157,7 +157,7 @@ describe('SmsService & oZoneSender Integration', () => {
       expect(sendSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           recipientPhone: '0771234567',
-          message: expect.stringContaining('Welcome to EnglishGate Institute, Kasun!'),
+          message: expect.stringContaining('Welcome to EnglishGate, Kasun!'),
         })
       );
       expect(sendSpy.mock.calls[0][0].message).toContain('STU-260001');

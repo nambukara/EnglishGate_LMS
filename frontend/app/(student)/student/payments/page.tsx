@@ -207,6 +207,8 @@ export default function StudentPaymentsPage() {
           { label: 'Student Hub', href: '/student/dashboard' },
           { label: 'Tuition & Receipts' },
         ]}
+        isLoading={loading}
+        loadingMessage="Loading student tuition receipts from database..."
         action={
           <button
             onClick={handleOpenSubmitModal}
@@ -309,11 +311,7 @@ export default function StudentPaymentsPage() {
             </div>
 
             <div className="pt-4">
-              {loading ? (
-                <div className="py-16">
-                  <LoadingIndicator message="Loading payment history..." />
-                </div>
-              ) : payments.length === 0 ? (
+              {payments.length === 0 ? (
                 <div className="py-16 text-center space-y-3">
                   <Receipt className="mx-auto h-12 w-12 text-blue-200" />
                   <h3 className="text-base font-bold text-slate-800">No payment records yet</h3>
