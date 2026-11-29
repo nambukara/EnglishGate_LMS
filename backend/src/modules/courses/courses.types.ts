@@ -1,4 +1,3 @@
-export type CourseLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type CourseStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
 export type DeliveryMode = 'PHYSICAL' | 'ONLINE' | 'HYBRID';
 export type AssignmentStatus = 'ACTIVE' | 'REMOVED';
@@ -8,15 +7,27 @@ export interface ICourse {
   title: string;
   code: string;
   description: string;
-  category: string;
-  thumbnailUrl?: string;
-  duration: string;
-  durationWeeks?: number;
-  level: CourseLevel;
   deliveryMode: DeliveryMode;
   feeLKR: number;
+  thumbnailUrl?: string;
+  classDate?: string;
+  classTime?: string;
+  time?: string;
   status: CourseStatus;
   isActive: boolean;
+  teacherId?: string;
+  assignedTeacher?: {
+    id: string;
+    userCode?: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    profileImage?: string;
+  };
+  category?: string;
+  duration?: string;
+  durationWeeks?: number;
+  whatIsIncluded?: string[];
   createdBy?: string;
   createdAt?: string | Date;
   updatedAt?: string | Date;
@@ -25,30 +36,38 @@ export interface ICourse {
 
 export interface CreateCourseDto {
   title: string;
-  code: string;
+  code?: string;
   description: string;
-  category: string;
-  thumbnailUrl?: string;
-  duration: string;
-  durationWeeks?: number;
-  level?: CourseLevel;
   deliveryMode?: DeliveryMode;
   feeLKR?: number;
+  thumbnailUrl?: string;
+  classDate?: string;
+  classTime?: string;
+  time?: string;
   status?: CourseStatus;
+  teacherId?: string;
+  category?: string;
+  duration?: string;
+  durationWeeks?: number;
+  whatIsIncluded?: string[];
 }
 
 export interface UpdateCourseDto {
   title?: string;
   code?: string;
   description?: string;
-  category?: string;
-  thumbnailUrl?: string;
-  duration?: string;
-  durationWeeks?: number;
-  level?: CourseLevel;
   deliveryMode?: DeliveryMode;
   feeLKR?: number;
+  thumbnailUrl?: string;
+  classDate?: string;
+  classTime?: string;
+  time?: string;
   status?: CourseStatus;
+  teacherId?: string;
+  category?: string;
+  duration?: string;
+  durationWeeks?: number;
+  whatIsIncluded?: string[];
 }
 
 export interface CourseQueryFilters {
@@ -56,6 +75,7 @@ export interface CourseQueryFilters {
   limit?: number;
   search?: string;
   category?: string;
+  deliveryMode?: DeliveryMode;
   status?: CourseStatus;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';

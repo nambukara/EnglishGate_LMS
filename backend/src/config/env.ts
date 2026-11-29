@@ -23,6 +23,17 @@ const envSchema = z.object({
   EMAIL_FROM: z.string().default('EnglishGate LMS <noreply@englishgate.lk>'),
   ADMIN_INITIAL_EMAIL: z.string().email().default('admin@englishgate.lk'),
   ADMIN_INITIAL_PASSWORD: z.string().default('Admin@EG2026!'),
+  // Zoom Server-to-Server OAuth & Webhooks
+  ZOOM_ACCOUNT_ID: z.string().optional().default(''),
+  ZOOM_CLIENT_ID: z.string().optional().default(''),
+  ZOOM_CLIENT_SECRET: z.string().optional().default(''),
+  ZOOM_WEBHOOK_SECRET_TOKEN: z.string().optional().default(''),
+  ZOOM_API_BASE_URL: z.string().default('https://api.zoom.us/v2'),
+  // oZoneSender SMS Gateway (portal.ozonesender.com)
+  OZONESENDER_API_KEY: z.string().optional().default(''),
+  OZONESENDER_USER_ID: z.string().optional().default(''),
+  OZONESENDER_SENDER_ID: z.string().optional().default('oZone Demo'),
+  OZONESENDER_API_URL: z.string().default('https://api.ozonesender.com/v1/send/'),
 });
 
 const parseEnv = () => {

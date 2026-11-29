@@ -7,6 +7,12 @@ export interface SendPasswordResetOptions {
   resetToken: string;
 }
 
+export interface SendRegistrationOtpOptions {
+  toEmail: string;
+  recipientName: string;
+  otp: string;
+}
+
 export class EmailService {
   private transporter: Transporter | null = null;
 
@@ -64,6 +70,54 @@ export class EmailService {
       console.log(`📧 [MOCK EMAIL] Password Reset Sent To: ${toEmail}`);
       console.log(`🔗 Reset Link: ${resetUrl}`);
       console.log(`🔑 Plain Reset Token: ${resetToken}`);
+      console.log('----------------------------------------------------');
+    }
+  }
+
+  public async sendRegistrationOtpEmail({
+    toEmail,
+    recipientName,
+    otp,
+  }: SendRegistrationOtpOptions): Promise<void> {
+    const subject = `${otp} is your EnglishGate verification code`;
+    const textContent = `Hello ${recipientName},\n\nYour EnglishGate registration verification code is: ${otp}\n\nThis OTP is valid for 10 minutes. Please enter it to verify your account.\n\nDo not share this code with anyone.\n\nEnglishGate Institute`;
+    const htmlContent = `
+      <div style="font-family: 'Poppins', Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 28px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
+        <div style="text-align: center; margin-bottom: 24px;">
+          <h2 style="color: #0c2340; margin: 0; font-size: 22px; font-weight: 800;">EnglishGate Institute</h2>
+          <p style="color: #64748b; font-size: 13px; margin-top: 4px;">Student Account Verification</p>
+        </div>
+        <p style="color: #334155; font-size: 15px;">Hello <strong>${recipientName}</strong>,</p>
+        <p style="color: #475569; font-size: 14px; line-height: 1.6;">Thank you for registering at EnglishGate Institute. To complete your student registration, please enter the following 6-digit verification code:</p>
+        <div style="margin: 28px 0; text-align: center;">
+          <div style="display: inline-block; background-color: #f1f5f9; border: 2px dashed #0c2340; border-radius: 12px; padding: 16px 36px;">
+            <span style="font-family: monospace; font-size: 32px; font-weight: 900; letter-spacing: 8px; color: #0c2340;">${otp}</span>
+          </div>
+          <p style="font-size: 12px; color: #64748b; margin-top: 10px;">Valid for <strong>10 minutes</strong>. Single-use only.</p>
+        </div>
+        <div style="border-top: 1px solid #f1f5f9; padding-top: 18px; margin-top: 24px;">
+          <p style="font-size: 12px; color: #94a3b8; margin: 0;">If you did not initiate this registration request, please disregard this email.</p>
+        </div>
+      </div>
+    `;
+
+    if (this.transporter && config.NODE_ENV === 'production') {
+      try {
+        await this.transporter.sendMail({
+          from: config.EMAIL_FROM,
+          to: toEmail,
+          subject,
+          text: textContent,
+          html: htmlContent,
+        });
+      } catch (err) {
+        console.error('❌ Failed to dispatch OTP verification email via SMTP:', err);
+      }
+    } else {
+      console.log('----------------------------------------------------');
+      console.log(`📧 [MOCK EMAIL] Registration OTP Sent To: ${toEmail}`);
+      console.log(`👤 Name: ${recipientName}`);
+      console.log(`🔢 OTP Code: ${otp}`);
       console.log('----------------------------------------------------');
     }
   }

@@ -1,269 +1,405 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { ProtectedRoute } from '@/components/common/protected-route';
+import { ChangePasswordCard } from '@/components/common/change-password-card';
+import { UpdateProfilePictureModal } from '@/components/common/update-profile-picture-modal';
 import { useAuth } from '@/hooks/use-auth';
+import { authApi } from '@/services/auth';
+import { User as UserType } from '@/types';
 import {
-  User,
   Mail,
   Phone,
-  MapPin,
+  User,
+  Users,
+  Camera,
   Calendar,
-  GraduationCap,
-  BookOpen,
-  Save,
-  CheckCircle2,
-  FileBadge,
+  MapPin,
+  ShieldCheck,
 } from 'lucide-react';
+import { calculateAge } from '@/lib/age';
 
 function StudentProfileContent() {
   const { user } = useAuth();
-  const [isSaved, setIsSaved] = useState(false);
+  const [photoModalOpen, setPhotoModalOpen] = useState(false);
+  const [freshUser, setFreshUser] = useState<UserType | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const [formData, setFormData] = useState({
-    firstName: user?.firstName || 'Kasun',
-    lastName: user?.lastName || 'Perera',
-    email: user?.email || 'kasun.p@englishgate.lk',
-    phoneNumber: user?.phoneNumber || '+94 71 889 0012',
-    gender: user?.gender || 'MALE',
-    birthday: user?.birthday ? new Date(user.birthday).toISOString().split('T')[0] : '2002-11-20',
-    address: user?.address || '12/4 Temple Road, Nugegoda, Sri Lanka',
-    isidNumber: 'ISID-2026-9041',
-    studentIdNumber: user?.userCode || 'STU-260001',
-    learningMode: 'HYBRID',
-    targetCourse: 'IELTS Academic Masterclass',
-  });
+  useEffect(() => {
+    async function loadData() {
+      setLoading(true);
+      try {
+        const meRes = await authApi.getMe();
+        if (meRes?.data) {
+          setFreshUser(meRes.data as unknown as UserType);
+        }
+      } catch {
+        // Fallback to auth context
+      } finally {
+        setLoading(false);
+      }
+    }
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value,
-    }));
-    setIsSaved(false);
-  };
+    loadData();
+  }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 3000);
-  };
+  const activeUser = freshUser || user;
+
+  const studentProfile = activeUser?.profile as {
+    isidNumber?: string;
+    studentIdNumber?: string;
+    learningMode?: string;
+    registrationType?: string;
+    gradeLevel?: string;
+    centerLocation?: string;
+    parentName?: string;
+    parentPhone?: string;
+    guardianName?: string;
+    guardianPhone?: string;
+  } | undefined;
+
+  const firstName = activeUser?.firstName || '';
+  const lastName = activeUser?.lastName || '';
+  const email = activeUser?.email || '';
+  const phoneNumber = activeUser?.phoneNumber || '';
+  const gender = activeUser?.gender || '';
+  const address = activeUser?.address || '';
+  const birthday = activeUser?.birthday;
+  const isidNumber = studentProfile?.isidNumber || (activeUser as any)?.isidNumber || '';
+  const userCode = activeUser?.userCode || studentProfile?.studentIdNumber || '';
+  const learningMode = studentProfile?.learningMode || '';
+  const registrationType = studentProfile?.registrationType || '';
+  const gradeLevel = studentProfile?.gradeLevel || '';
+  const centerLocation = studentProfile?.centerLocation || '';
+  const parentName = studentProfile?.parentName || studentProfile?.guardianName || '';
+  const parentPhone = studentProfile?.parentPhone || studentProfile?.guardianPhone || '';
+  const guardianName = studentProfile?.guardianName || '';
+  const guardianPhone = studentProfile?.guardianPhone || '';
+  const createdAt = activeUser?.createdAt;
+  const lastLoginAt = activeUser?.lastLoginAt;
+  const status = activeUser?.status || 'ACTIVE';
+
+  const age = calculateAge(birthday);
 
   return (
     <DashboardLayout
       currentRole="STUDENT"
-      breadcrumbs={[{ label: 'Student Hub', href: '/student/dashboard' }, { label: 'My Student Profile' }]}
-      title="Student Academic Record & Profile"
-      subtitle="Manage your personal details, emergency contact information, and EnglishGate academic credentials."
+      breadcrumbs={[
+        { label: 'Student Hub', href: '/student/dashboard' },
+        { label: 'My Student Profile' },
+      ]}
+      title="My Student Profile"
+      subtitle="View your verified personal credentials and manage your account password."
+      isLoading={loading}
+      loadingMessage="Loading your verified student profile..."
     >
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Student ID Card */}
+        {/* Left Column: Student Identity Card */}
         <div className="space-y-6">
-          <Card className="border-t-4 border-t-blue-900 shadow-sm">
-            <CardContent className="pt-6 text-center">
-              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-blue-900 text-3xl font-bold text-white shadow-md">
-                {formData.firstName[0]}
-                {formData.lastName[0]}
+          <div className="rounded-[2rem] border border-slate-200/80 bg-white shadow-xs p-6 text-center">
+            {/* Avatar with Camera Overlay */}
+            <div className="relative mx-auto h-28 w-28 group">
+              <div className="flex h-28 w-28 items-center justify-center rounded-full bg-[#2563eb] text-3xl font-extrabold text-white shadow-lg shadow-blue-500/20 overflow-hidden ring-4 ring-blue-50">
+                {activeUser?.profileImage ? (
+                  <img
+                    src={activeUser.profileImage}
+                    alt={`${firstName} ${lastName}`}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span>
+                    {firstName ? firstName[0].toUpperCase() : 'S'}
+                    {lastName ? lastName[0].toUpperCase() : ''}
+                  </span>
+                )}
               </div>
-              <h3 className="mt-4 text-xl font-bold text-slate-900">
-                {formData.firstName} {formData.lastName}
-              </h3>
-              <p className="text-xs text-blue-800 font-semibold mt-0.5">{formData.targetCourse}</p>
 
-              <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                <Badge variant="success">ENROLLED</Badge>
-                <Badge variant="outline">{formData.studentIdNumber}</Badge>
+              <button
+                type="button"
+                onClick={() => setPhotoModalOpen(true)}
+                className="absolute bottom-1 right-1 h-9 w-9 rounded-full bg-[#2563eb] text-white border-2 border-white flex items-center justify-center shadow-md hover:bg-[#1d4ed8] transition-all hover:scale-110 cursor-pointer"
+                title="Update profile picture"
+              >
+                <Camera className="h-4 w-4" />
+              </button>
+            </div>
+
+            <h3 className="mt-4 text-xl font-extrabold text-slate-900">
+              {firstName} {lastName}
+            </h3>
+            {userCode && (
+              <p className="text-xs text-[#2563eb] font-bold font-mono mt-0.5">
+                {userCode}
+              </p>
+            )}
+
+            <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+              <span
+                className={`text-[11px] font-bold px-3 py-0.5 rounded-full ${
+                  status === 'ACTIVE'
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-rose-50 text-rose-700 border border-rose-200'
+                }`}
+              >
+                {status}
+              </span>
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#2563eb] border border-blue-200/70">
+                Student
+              </span>
+            </div>
+
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={() => setPhotoModalOpen(true)}
+                className="text-xs font-bold text-[#2563eb] border border-slate-200/90 bg-blue-50/50 hover:bg-blue-100/70 hover:border-blue-200 rounded-full px-4 h-9.5 transition-all flex items-center justify-center gap-2 w-full cursor-pointer"
+              >
+                <Camera className="h-3.5 w-3.5" />
+                <span>Update Profile Picture</span>
+              </button>
+            </div>
+
+            {/* 1. STUDENT IDENTITY & PERSONAL DETAILS */}
+            <div className="mt-6 border-t border-slate-100 pt-5 text-left space-y-3.5 text-xs">
+              <div className="flex items-center justify-between pb-1">
+                <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+                  Student Identity
+                </span>
+                <span className="font-mono text-[10px] font-bold text-[#2563eb] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200/70">
+                  Verified
+                </span>
               </div>
 
-              <div className="mt-6 border-t border-slate-100 pt-4 text-left space-y-3 text-xs text-slate-600">
-                <div className="flex items-center gap-2.5">
-                  <FileBadge className="h-4 w-4 text-blue-900" />
-                  <span className="font-semibold text-slate-800">ISID NO: {formData.isidNumber}</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Mail className="h-4 w-4 text-slate-400" />
-                  <span className="truncate">{formData.email}</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Phone className="h-4 w-4 text-slate-400" />
-                  <span>{formData.phoneNumber}</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <MapPin className="h-4 w-4 text-slate-400" />
-                  <span className="truncate">{formData.address}</span>
-                </div>
+              {/* ISID No */}
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>ISID No</span>
+                </span>
+                <span className="font-bold text-[#2563eb] text-right font-mono bg-blue-50/80 px-2.5 py-0.5 rounded-md border border-blue-200/70">
+                  {isidNumber || userCode || 'Not Assigned'}
+                </span>
               </div>
-            </CardContent>
-          </Card>
 
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <GraduationCap className="h-4 w-4 text-blue-900" />
-                Institute Learning Mode
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-xs space-y-2 text-slate-600">
-              <div className="p-3 rounded-md bg-blue-50 border border-blue-100">
-                <p className="font-bold text-blue-950">Hybrid Delivery</p>
-                <p className="text-blue-800 mt-0.5">
-                  Attends in-person lectures at Colombo Center and online Zoom tutorials.
-                </p>
+              {/* Email */}
+              <div className="flex items-start justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0 pt-0.5">
+                  <Mail className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Email</span>
+                </span>
+                <span className="font-semibold text-slate-900 text-right break-all">
+                  {email || 'Not Provided'}
+                </span>
               </div>
-            </CardContent>
-          </Card>
-        </div>
 
-        {/* Right Column: Profile Edit Form */}
-        <div className="lg:col-span-2 space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Personal Information</CardTitle>
-              <CardDescription>
-                Ensure your Sri Lankan phone number and address are current for SMS class alerts and certificate delivery.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isSaved && (
-                <div className="mb-5 flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs font-medium text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600 flex-shrink-0" />
-                  Student profile details updated successfully.
+              {/* Mobile No */}
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                  <Phone className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Mobile No</span>
+                </span>
+                <span className="font-semibold text-slate-900 text-right font-mono">
+                  {phoneNumber ? (
+                    <a href={`tel:${phoneNumber}`} className="hover:text-[#2563eb] hover:underline">
+                      {phoneNumber}
+                    </a>
+                  ) : (
+                    'Not Provided'
+                  )}
+                </span>
+              </div>
+
+              {/* Gender */}
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                  <User className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Gender</span>
+                </span>
+                <span className="font-semibold text-slate-900 text-right capitalize">
+                  {gender ? gender.toLowerCase() : 'Not Specified'}
+                </span>
+              </div>
+
+              {/* Birthday */}
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                  <Calendar className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Birthday</span>
+                </span>
+                <span className="font-semibold text-slate-900 text-right">
+                  {birthday
+                    ? `${new Date(birthday).toLocaleDateString('en-GB', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}${age !== null ? ` (${age} yrs)` : ''}`
+                    : 'Not Provided'}
+                </span>
+              </div>
+
+              {/* Address */}
+              <div className="flex items-start justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0 pt-0.5">
+                  <MapPin className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Address</span>
+                </span>
+                <span className="font-medium text-slate-800 text-right text-[11.5px] max-w-[190px] leading-snug">
+                  {address || 'Not Provided'}
+                </span>
+              </div>
+            </div>
+
+            {/* 2. PARENT & GUARDIAN DETAILS */}
+            <div className="mt-5 border-t border-slate-100 pt-4 text-left space-y-3.5 text-xs">
+              <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block">
+                Parent / Guardian Details
+              </span>
+
+              {/* Parent Name */}
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                  <Users className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Parent Name</span>
+                </span>
+                <span className="font-semibold text-slate-900 text-right">
+                  {parentName || guardianName || 'Not Provided'}
+                </span>
+              </div>
+
+              {/* Parent Mobile */}
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                  <Phone className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Parent Mobile</span>
+                </span>
+                <span className="font-semibold text-slate-900 text-right font-mono">
+                  {parentPhone || guardianPhone ? (
+                    <a
+                      href={`tel:${parentPhone || guardianPhone}`}
+                      className="text-[#2563eb] hover:underline"
+                    >
+                      {parentPhone || guardianPhone}
+                    </a>
+                  ) : (
+                    'Not Provided'
+                  )}
+                </span>
+              </div>
+
+              {guardianName && guardianName !== parentName && (
+                <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-50">
+                  <span className="flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                    <Users className="h-3.5 w-3.5 text-[#2563eb]" />
+                    <span>Guardian</span>
+                  </span>
+                  <span className="font-semibold text-slate-900 text-right">
+                    {guardianName} {guardianPhone ? `(${guardianPhone})` : ''}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* 3. ACADEMIC & ACCOUNT RECORD */}
+            <div className="mt-5 border-t border-slate-100 pt-4 text-left space-y-2.5 text-xs text-slate-600">
+              <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block">
+                Academic & Account
+              </span>
+
+              {createdAt && (
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 font-medium">Member Since</span>
+                  <span className="font-medium text-slate-800">
+                    {new Date(createdAt).toLocaleDateString('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </span>
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700">First Name</label>
-                    <Input
-                      name="firstName"
-                      value={formData.firstName}
-                      onChange={handleChange}
-                      className="mt-1"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700">Last Name</label>
-                    <Input
-                      name="lastName"
-                      value={formData.lastName}
-                      onChange={handleChange}
-                      className="mt-1"
-                      required
-                    />
-                  </div>
+              {lastLoginAt && (
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 font-medium">Last Login</span>
+                  <span className="font-medium text-slate-800">
+                    {new Date(lastLoginAt).toLocaleDateString('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </span>
                 </div>
+              )}
+            </div>
+          </div>
+        </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700">Registered Email</label>
-                    <Input
-                      name="email"
-                      type="email"
-                      value={formData.email}
-                      disabled
-                      className="mt-1 bg-slate-50 text-slate-500 cursor-not-allowed"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700">Mobile Number (+94)</label>
-                    <Input
-                      name="phoneNumber"
-                      value={formData.phoneNumber}
-                      onChange={handleChange}
-                      className="mt-1"
-                      required
-                    />
-                  </div>
+        {/* Right Column: Account Security & Password Management */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Card: Verified Account & Credentials Status */}
+          <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xs">
+            <div className="pb-4 border-b border-slate-100 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
+                  <ShieldCheck className="h-5 w-5" />
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700">Gender</label>
-                    <select
-                      name="gender"
-                      value={formData.gender}
-                      onChange={handleChange}
-                      className="mt-1 flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-900"
-                    >
-                      <option value="MALE">Male</option>
-                      <option value="FEMALE">Female</option>
-                      <option value="OTHER">Other</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700">Date of Birth</label>
-                    <Input
-                      name="birthday"
-                      type="date"
-                      value={formData.birthday}
-                      onChange={handleChange}
-                      className="mt-1"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700">ISID NO</label>
-                    <Input
-                      name="isidNumber"
-                      value={formData.isidNumber}
-                      disabled
-                      className="mt-1 bg-slate-50 text-slate-500 cursor-not-allowed"
-                    />
-                  </div>
-                </div>
-
                 <div>
-                  <label className="text-xs font-semibold text-slate-700">Permanent Address in Sri Lanka</label>
-                  <Input
-                    name="address"
-                    value={formData.address}
-                    onChange={handleChange}
-                    className="mt-1"
-                    required
-                  />
+                  <h3 className="text-base font-extrabold text-slate-900">Account Security & Verification</h3>
+                  <p className="text-xs text-slate-500">
+                    Your institutional authentication status and account access protection.
+                  </p>
                 </div>
+              </div>
+              <span className="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Protected</span>
+              </span>
+            </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700">Student ID Number</label>
-                    <Input
-                      name="studentIdNumber"
-                      value={formData.studentIdNumber}
-                      disabled
-                      className="mt-1 bg-slate-50 text-slate-500 cursor-not-allowed"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700">Learning Mode</label>
-                    <select
-                      name="learningMode"
-                      value={formData.learningMode}
-                      onChange={handleChange}
-                      className="mt-1 flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-900"
-                    >
-                      <option value="HYBRID">Hybrid (Physical & Zoom)</option>
-                      <option value="ONLINE">Online Zoom Only</option>
-                      <option value="PHYSICAL">Physical Classroom Only</option>
-                    </select>
-                  </div>
-                </div>
+            <div className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-1">
+                <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider block">Access Role</span>
+                <p className="font-bold text-slate-900 flex items-center gap-1.5">
+                  <User className="h-3.5 w-3.5 text-[#2563eb]" />
+                  <span>Enrolled Student Member</span>
+                </p>
+              </div>
 
-                <div className="flex justify-end pt-3">
-                  <Button type="submit" className="gap-2">
-                    <Save className="h-4 w-4" />
-                    Save Changes
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-1">
+                <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider block">Student Code</span>
+                <p className="font-mono font-bold text-[#2563eb]">
+                  {userCode || isidNumber || 'EG-STUDENT'}
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-1">
+                <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider block">Registered Email</span>
+                <p className="font-medium text-slate-800 truncate" title={email}>
+                  {email || 'student@englishgate.lk'}
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-1">
+                <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider block">Institute Center</span>
+                <p className="font-semibold text-slate-900">
+                  {centerLocation || 'EnglishGate Institute Sri Lanka'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Card: Change Password Form */}
+          <ChangePasswordCard />
         </div>
       </div>
+
+      <UpdateProfilePictureModal
+        isOpen={photoModalOpen}
+        onClose={() => setPhotoModalOpen(false)}
+        currentImage={activeUser?.profileImage || ''}
+        userName={`${firstName} ${lastName}`}
+      />
     </DashboardLayout>
   );
 }
@@ -275,4 +411,3 @@ export default function StudentProfilePage() {
     </ProtectedRoute>
   );
 }
-

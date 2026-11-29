@@ -1,6 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
-export type CourseLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type CourseStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
 export type DeliveryMode = 'PHYSICAL' | 'ONLINE' | 'HYBRID';
 export type AssignmentStatus = 'ACTIVE' | 'REMOVED';
@@ -9,16 +8,19 @@ export interface ICourseDocument extends Document {
   title: string;
   code: string;
   description: string;
-  category: string;
+  category?: string;
   thumbnailUrl?: string;
-  duration: string;
+  duration?: string;
   durationWeeks?: number;
-  level: CourseLevel;
   deliveryMode: DeliveryMode;
+  classDate?: string;
+  classTime?: string;
   feeLKR: number;
   status: CourseStatus;
   isActive: boolean;
+  teacherId?: mongoose.Types.ObjectId;
   createdBy?: mongoose.Types.ObjectId;
+  whatIsIncluded?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -60,9 +62,8 @@ const courseSchema = new Schema<ICourseDocument>(
     },
     category: {
       type: String,
-      required: [true, 'Course category is required'],
       trim: true,
-      index: true,
+      default: '',
     },
     thumbnailUrl: {
       type: String,
@@ -70,24 +71,27 @@ const courseSchema = new Schema<ICourseDocument>(
     },
     duration: {
       type: String,
-      required: [true, 'Course duration is required'],
       trim: true,
+      default: '',
     },
     durationWeeks: {
       type: Number,
-      min: 1,
-    },
-    level: {
-      type: String,
-      enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'beginner', 'intermediate', 'advanced'],
-      default: 'BEGINNER',
-      uppercase: true,
     },
     deliveryMode: {
       type: String,
       enum: ['PHYSICAL', 'ONLINE', 'HYBRID', 'physical', 'online', 'hybrid'],
-      default: 'HYBRID',
+      default: 'PHYSICAL',
       uppercase: true,
+    },
+    classDate: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    classTime: {
+      type: String,
+      trim: true,
+      default: '',
     },
     feeLKR: {
       type: Number,
@@ -105,9 +109,18 @@ const courseSchema = new Schema<ICourseDocument>(
       default: false,
       index: true,
     },
+    teacherId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      index: true,
+    },
     createdBy: {
       type: Schema.Types.ObjectId,
       ref: 'User',
+    },
+    whatIsIncluded: {
+      type: [String],
+      default: [],
     },
   },
   {

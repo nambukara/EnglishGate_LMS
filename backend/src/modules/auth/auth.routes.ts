@@ -3,16 +3,34 @@ import { authController } from './auth.controller';
 import { validateRequest } from '../../middleware/validate';
 import {
   studentRegisterSchema,
+  sendRegistrationOtpSchema,
+  verifyRegistrationOtpSchema,
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  changePasswordSchema,
+  updateProfilePictureSchema,
 } from './auth.validation';
 import { authenticate } from '../../middleware/auth';
 import { loginRateLimiter, passwordResetRateLimiter } from '../../middleware/rateLimiter';
 
 const router = Router();
 
-// Public student registration
+// Send registration OTP for public student registration
+router.post(
+  '/register/send-otp',
+  validateRequest({ body: sendRegistrationOtpSchema }),
+  authController.sendRegistrationOtp
+);
+
+// Verify registration OTP code
+router.post(
+  '/register/verify-otp',
+  validateRequest({ body: verifyRegistrationOtpSchema }),
+  authController.verifyRegistrationOtp
+);
+
+// Public student registration (with verified OTP)
 router.post(
   '/register',
   validateRequest({ body: studentRegisterSchema }),
@@ -32,6 +50,22 @@ router.post('/logout', authController.logout);
 
 // Get current user profile (requires valid session)
 router.get('/me', authenticate, authController.getMe);
+
+// Update own profile picture (PNG image)
+router.patch(
+  '/profile-picture',
+  authenticate,
+  validateRequest({ body: updateProfilePictureSchema }),
+  authController.updateProfilePicture
+);
+
+// Change password (authenticated users)
+router.post(
+  '/change-password',
+  authenticate,
+  validateRequest({ body: changePasswordSchema }),
+  authController.changePassword
+);
 
 // Forgot password request with rate limiting
 router.post(

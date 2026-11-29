@@ -4,11 +4,10 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { ErrorMessage } from '@/components/common/error-message';
 import { useAuth } from '@/hooks/use-auth';
 import { UserRole } from '@/types';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, User, AlertCircle, ArrowRight, Sparkles, Lock } from 'lucide-react';
+import { instituteConfig } from '@/config/institute.config';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,7 +36,7 @@ export default function LoginPage() {
       const targetDashboard = roleRedirectMap[user.role] || '/admin/dashboard';
       router.push(targetDashboard);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Invalid credentials or connection error');
+      setError(err instanceof Error ? err.message : 'Invalid credentials or connection error. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -45,78 +44,109 @@ export default function LoginPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold tracking-tight text-slate-900">Sign In to EnglishGate LMS</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Enter your User ID (e.g. ADM-0001, STU-260001, TCH-0001) or mobile number.
-        </p>
+      {/* Header & Aesthetic Capsule Badge */}
+      <div className="space-y-2">
+
+        <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 leading-tight">
+          Sign In to Your Account
+        </h2>
+
       </div>
 
-      {error && <ErrorMessage message={error} />}
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <Input
-          label="User ID"
-          type="text"
-          value={identifier}
-          onChange={(e) => setIdentifier(e.target.value)}
-          placeholder="e.g. ADM-0001, STU-260001 or 0771234567"
-          required
-        />
-
-        <Input
-          label="Password"
-          type={showPassword ? 'text' : 'password'}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Enter your password"
-          required
-          rightElement={
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="text-slate-400 hover:text-slate-600 focus:outline-none"
-              tabIndex={-1}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-            >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          }
-        />
-
-        <div className="rounded-lg bg-blue-50/70 border border-blue-100 p-2.5 text-[11px] text-blue-900 space-y-1">
-          <p className="font-semibold text-blue-950">Role Identifiers:</p>
-          <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-600">
-            <span>• <strong>ADM-xxxx</strong>: Admin</span>
-            <span>• <strong>TCH-xxxx</strong>: Teacher</span>
-            <span>• <strong>STU-26xxxx</strong>: Student (Reg Year 26)</span>
-            <span>• <strong>MGR-xxxx</strong>: Manager</span>
+      {/* Error Alert Banner */}
+      {error && (
+        <div className="rounded-2xl bg-rose-50 border border-rose-200/90 p-4 text-xs font-medium text-rose-800 flex items-start gap-3 animate-in fade-in duration-150 shadow-xs">
+          <AlertCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <span className="font-bold">Authentication Failed</span>
+            <p className="leading-snug text-[11px] text-rose-700">{error}</p>
           </div>
         </div>
+      )}
 
-        <div className="flex items-center justify-between text-xs">
-          <label className="flex items-center gap-2 text-slate-600">
+      {/* Form Inputs */}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <Input
+            label="Student ID or Registered Mobile"
+            type="text"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            placeholder="e.g. STU-260001 or 077 123 4567"
+            required
+            className="h-11 rounded-2xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-3 focus:ring-indigo-500/15 focus:bg-white text-xs"
+            rightElement={<User className="h-4 w-4 text-slate-400" />}
+          />
+        </div>
+
+        <div>
+          <Input
+            label="Account Password"
+            type={showPassword ? 'text' : 'password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••••••"
+            required
+            className="h-11 rounded-2xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] focus:ring-3 focus:ring-indigo-500/15 focus:bg-white text-xs"
+            rightElement={
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="text-slate-400 hover:text-[#2563eb] transition-colors focus:outline-none p-1"
+                tabIndex={-1}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            }
+          />
+        </div>
+
+        <div className="flex items-center justify-between text-xs pt-1">
+          <label className="flex items-center gap-2 text-slate-600 font-medium cursor-pointer">
             <input
               type="checkbox"
               defaultChecked
-              className="rounded border-slate-300 text-blue-900 focus:ring-blue-900"
+              className="rounded-md border-indigo-200 text-[#2563eb] focus:ring-[#2563eb] h-4 w-4"
             />
-            Remember session
+            <span>Remember session</span>
           </label>
-          <Link href="/forgot-password" className="font-medium text-blue-900 hover:underline">
+          <Link
+            href="/forgot-password"
+            className="font-bold text-[#2563eb] hover:text-[#4b54dc] hover:underline transition-colors"
+          >
             Forgot password?
           </Link>
         </div>
 
-        <Button type="submit" isLoading={loading} className="w-full">
-          Sign In
-        </Button>
+        {/* Primary Pill Button */}
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full h-11 text-xs font-bold rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed mt-2"
+        >
+          {loading ? (
+            <div className="flex items-center gap-2">
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span>Authenticating...</span>
+            </div>
+          ) : (
+            <>
+              <span>Sign In to {instituteConfig.brand.name}</span>
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
+        </button>
       </form>
 
-      <div className="border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
-        New student at EnglishGate?{' '}
-        <Link href="/register" className="font-semibold text-blue-900 hover:underline">
-          Register online
+      {/* Footer Navigation */}
+      <div className="border-t border-indigo-50 pt-4 text-center text-xs text-slate-500">
+        New student at {instituteConfig.brand.name}?{' '}
+        <Link
+          href="/register"
+          className="font-bold text-[#2563eb] hover:text-[#4b54dc] hover:underline transition-colors"
+        >
+          Register Online Now →
         </Link>
       </div>
     </div>

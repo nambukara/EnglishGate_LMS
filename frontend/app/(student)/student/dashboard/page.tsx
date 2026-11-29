@@ -1,190 +1,208 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from '@/components/ui/table';
 import { formatLKR } from '@/lib/currency';
 import {
   BookOpen,
   Video,
-  FileText,
-  CreditCard,
-  Download,
-  ExternalLink,
-  CheckCircle2,
-  UserCheck,
+  ArrowRight,
+  Calendar,
+  Clock,
+  GraduationCap,
+  Building,
+  User,
+  ShieldCheck,
 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { useAuth } from '@/hooks/use-auth';
+import { enrollmentsApi } from '@/services/enrollments';
+import { MyEnrolledCourseItem } from '@/types';
+import { ErrorMessage } from '@/components/common/error-message';
 
 function StudentDashboardContent() {
   const { user } = useAuth();
+  const [enrolledItems, setEnrolledItems] = useState<MyEnrolledCourseItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const studentMetrics = [
-    { title: 'Enrolled Courses', value: '2 Courses', subtitle: 'IELTS Academic + Spoken', icon: BookOpen, color: 'text-blue-700 bg-blue-50' },
-    { title: 'Next Zoom Class', value: 'Today 6:00 PM', subtitle: 'Speaking Section 2 & 3', icon: Video, color: 'text-emerald-700 bg-emerald-50' },
-    { title: 'Class Attendance', value: '96%', subtitle: '12 / 13 sessions attended', icon: CheckCircle2, color: 'text-purple-700 bg-purple-50' },
-    { title: 'Pending Tuition (LKR)', value: formatLKR(0), subtitle: 'All fees settled', icon: CreditCard, color: 'text-amber-700 bg-amber-50' },
-  ];
+  const loadStudentData = async () => {
+    setLoading(true);
+    setErrorMessage(null);
+    try {
+      const res = await enrollmentsApi.getMyEnrolledCourses();
+      if (res?.data) {
+        setEnrolledItems(res.data);
+      } else {
+        setEnrolledItems([]);
+      }
+    } catch (err: any) {
+      setErrorMessage(err?.response?.data?.message || err?.message || 'Failed to load your enrolled courses.');
+      setEnrolledItems([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const myCourses = [
-    {
-      code: 'EG-IELTS-01',
-      title: 'IELTS Academic Masterclass (Band 7.5+ Target)',
-      teacher: 'Dr. Aruni Wickramasinghe',
-      mode: 'Hybrid (Weekend physical + Zoom)',
-      progress: 65,
-      nextSession: 'Saturday 9:00 AM (Colombo Center)',
-    },
-    {
-      code: 'EG-SPOKEN-02',
-      title: 'Executive Professional English & Fluency',
-      teacher: 'Mr. David Silva',
-      mode: 'Online Zoom',
-      progress: 40,
-      nextSession: 'Today 6:00 PM (Zoom Live)',
-    },
-  ];
-
-  const paymentHistory = [
-    { receipt: 'REC-2026-0891', date: '01 Feb 2026', course: 'IELTS Academic Masterclass', amount: 28500, method: 'Bank Transfer (Sampath Bank)', status: 'Verified' },
-    { receipt: 'REC-2026-0422', date: '15 Jan 2026', course: 'Executive Spoken English', amount: 18000, method: 'Center Counter (Colombo)', status: 'Verified' },
-  ];
+  useEffect(() => {
+    loadStudentData();
+  }, []);
 
   return (
     <DashboardLayout
       currentRole="STUDENT"
-      breadcrumbs={[{ label: 'Student Hub' }]}
-      title={`Welcome back, ${user ? user.firstName : 'Student'}`}
-      subtitle="Access your registered EnglishGate hybrid classes, live Zoom rooms, and coursework."
-      action={
-        <Link href="/student/profile">
-          <Button variant="outline" size="sm">
-            <UserCheck className="h-4 w-4 mr-1.5" />
-            My Student Profile
-          </Button>
-        </Link>
-      }
+      breadcrumbs={[{ label: 'Enrolled Courses' }]}
+      title="My Enrolled Courses"
+      subtitle="Access your active courses, classroom materials, and digital sessions."
+      isLoading={loading}
+      loadingMessage="Loading your enrolled courses..."
     >
-      {/* Metric Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {studentMetrics.map((m) => {
-          const Icon = m.icon;
-          return (
-            <Card key={m.title}>
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500">{m.title}</span>
-                  <div className={`p-2 rounded-md ${m.color}`}>
-                    <Icon className="h-4 w-4" />
+      <div className="space-y-6">
+        {errorMessage && <ErrorMessage message={errorMessage} />}
+
+        {!loading && enrolledItems.length === 0 ? (
+          <div className="rounded-[2rem] border-2 border-dashed border-slate-200 bg-white p-14 text-center space-y-3">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
+              <GraduationCap className="h-8 w-8" />
+            </div>
+            <h3 className="text-base font-bold text-slate-800">No Active Course Enrollments</h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+              You are not currently enrolled in any academic courses. If you have recently registered or paid for a class, please contact your branch center administrator to activate your course access.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {enrolledItems.map((item, idx) => {
+              const { course, enrollment } = item;
+              const courseId = course.id || (course as any)._id || `crs-${idx}`;
+
+              return (
+                <div
+                  key={enrollment.id || courseId}
+                  className="rounded-[2rem] border border-slate-200/80 bg-white shadow-xs hover:border-blue-300 hover:shadow-md transition-all overflow-hidden flex flex-col justify-between group"
+                >
+                  {course.thumbnailUrl && (
+                    <div className="relative w-full aspect-video bg-slate-900 border-b border-slate-100">
+                      <Image
+                        src={course.thumbnailUrl}
+                        alt={course.title}
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 768px) 100vw, 400px"
+                      />
+                    </div>
+                  )}
+                  <div className="p-6 pb-4 bg-slate-50/60 border-b border-slate-100">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="font-mono text-xs font-bold text-[#2563eb] bg-white px-2.5 py-0.5 rounded-full border border-blue-200/70">
+                        {course.code}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        ENROLLED
+                      </span>
+                    </div>
+                    <h4 className="text-base font-extrabold text-slate-900 leading-snug group-hover:text-[#2563eb] transition-colors">
+                      {course.title}
+                    </h4>
+                  </div>
+
+                  <div className="p-6 pt-4 space-y-4 flex-1 flex flex-col justify-between">
+                    <div>
+                      {/* Learning Mode & Delivery Badges */}
+                      <div className="flex flex-wrap gap-1.5 mb-3">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
+                            enrollment.learningMode === 'physical'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : enrollment.learningMode === 'online'
+                                ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                : 'bg-blue-50 text-[#2563eb] border-blue-200'
+                          }`}
+                        >
+                          {enrollment.learningMode === 'physical' ? (
+                            <Building className="h-3 w-3" />
+                          ) : (
+                            <Video className="h-3 w-3" />
+                          )}
+                          Mode:{' '}
+                          {enrollment.learningMode === 'physical'
+                            ? 'Physical'
+                            : enrollment.learningMode === 'online'
+                              ? 'Online'
+                              : 'Hybrid'}
+                        </span>
+
+                        {(course.classDate || course.classTime) && (
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+                            {course.classDate && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[#2563eb] border border-blue-200/70">
+                                <Calendar className="h-3 w-3" />
+                                <span>{course.classDate}</span>
+                              </span>
+                            )}
+                            {course.classTime && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700 border border-slate-200">
+                                <Clock className="h-3 w-3 text-slate-500" />
+                                <span>{course.classTime}</span>
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <User className="h-3.5 w-3.5 text-blue-500" />
+                            Lecturer Name
+                          </span>
+                          <span className="font-bold text-slate-900">
+                            {course.assignedTeacher
+                              ? `${course.assignedTeacher.firstName} ${course.assignedTeacher.lastName}`
+                              : 'Not Assigned'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <Calendar className="h-3.5 w-3.5 text-blue-500" />
+                            Enrolled Date
+                          </span>
+                          <span className="font-medium text-slate-700">
+                            {enrollment.enrolledAt ? new Date(enrollment.enrolledAt).toLocaleDateString('en-GB') : 'Active'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                            Tuition Fee
+                          </span>
+                          <span className="font-extrabold text-emerald-600 font-mono">
+                            {formatLKR(course.feeLKR || 0)} / mo
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-2">
+                      <Link href={`/student/courses/${courseId}`} className="block w-full">
+                        <button className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full h-10 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                          <BookOpen className="h-3.5 w-3.5" />
+                          <span>Enter Course Classroom</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      </Link>
+                    </div>
                   </div>
                 </div>
-                <div className="mt-3">
-                  <p className="text-2xl font-bold text-slate-900">{m.value}</p>
-                  <p className="mt-1 text-xs text-slate-500">{m.subtitle}</p>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
+              );
+            })}
+          </div>
+        )}
       </div>
-
-      {/* Enrolled Courses */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {myCourses.map((c) => (
-          <Card key={c.code} className="hover:border-blue-300 transition-colors">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <Badge variant="outline">{c.code}</Badge>
-                <Badge variant="default">{c.mode}</Badge>
-              </div>
-              <CardTitle className="text-lg mt-2">{c.title}</CardTitle>
-              <CardDescription>Instructor: {c.teacher}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <div className="flex justify-between text-xs text-slate-600 mb-1">
-                  <span>Course Progress</span>
-                  <span className="font-semibold">{c.progress}% Completed</span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-                  <div className="h-full bg-blue-900 rounded-full" style={{ width: `${c.progress}%` }}></div>
-                </div>
-              </div>
-
-              <div className="rounded-lg bg-slate-50 p-3 text-xs flex items-center justify-between">
-                <span className="text-slate-600">Next Class:</span>
-                <span className="font-semibold text-slate-900">{c.nextSession}</span>
-              </div>
-
-              <div className="flex gap-2">
-                <Button size="sm" className="flex-1">
-                  <Video className="h-3.5 w-3.5 mr-1.5" />
-                  Join Live Zoom
-                </Button>
-                <Button size="sm" variant="outline">
-                  <FileText className="h-3.5 w-3.5 mr-1.5" />
-                  Materials
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Payment Receipts in LKR */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Tuition & Fee Payment History</CardTitle>
-          <CardDescription>All institute payments verified and recorded in Sri Lankan Rupees (LKR)</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Receipt No</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Course</TableHead>
-                <TableHead>Payment Method</TableHead>
-                <TableHead>Amount (LKR)</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Receipt</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paymentHistory.map((p) => (
-                <TableRow key={p.receipt}>
-                  <TableCell className="font-mono text-xs font-semibold">{p.receipt}</TableCell>
-                  <TableCell className="text-xs text-slate-600">{p.date}</TableCell>
-                  <TableCell className="font-medium">{p.course}</TableCell>
-                  <TableCell className="text-xs text-slate-600">{p.method}</TableCell>
-                  <TableCell className="font-bold text-blue-950">{formatLKR(p.amount)}</TableCell>
-                  <TableCell>
-                    <Badge variant="success">{p.status}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="sm">
-                      <Download className="h-3.5 w-3.5 mr-1" />
-                      PDF
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
     </DashboardLayout>
   );
 }
@@ -196,4 +214,3 @@ export default function StudentDashboardPage() {
     </ProtectedRoute>
   );
 }
-

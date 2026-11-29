@@ -127,8 +127,8 @@ export const checkResourceOwnership = (
       return next(ApiError.unauthorized('Authentication required'));
     }
 
-    // Administrators always have full management access
-    if (req.user.role === 'ADMIN') {
+    // Administrators and Center Managers have management access for their operations
+    if (req.user.role === 'ADMIN' || req.user.role === 'CENTER_MANAGER') {
       return next();
     }
 

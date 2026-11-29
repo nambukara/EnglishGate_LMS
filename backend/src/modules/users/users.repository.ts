@@ -27,6 +27,11 @@ export class UserRepository extends BaseRepository<IUserDocument> {
     return query.exec();
   }
 
+  public async findByIdWithPassword(id: string): Promise<IUserDocument | null> {
+    if (this.model.db.readyState !== 1) return null;
+    return this.model.findById(id).select('+passwordHash').exec();
+  }
+
   public async findByPhone(phoneNumber: string, includePassword = false): Promise<IUserDocument | null> {
     if (this.model.db.readyState !== 1) return null;
     const query = this.model.findOne({ phoneNumber: phoneNumber.trim() });

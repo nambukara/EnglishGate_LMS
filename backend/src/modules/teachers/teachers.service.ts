@@ -1,6 +1,8 @@
+import { Types } from 'mongoose';
 import { teacherRepository } from './teachers.repository';
 import { CreateTeacherDto } from './teachers.types';
 import { UserModel } from '../users/users.model';
+import { CourseModel } from '../courses/courses.model';
 import { courseAssignmentRepository } from '../courses/courses.repository';
 import { ApiError } from '../../utils/apiError';
 import { AuthenticatedUser } from '../../types';
@@ -13,8 +15,8 @@ export class TeacherService {
    * Supports optional search across firstName, lastName, email, userCode.
    */
   public async getAllTeachers(search?: string) {
-    if (UserModel.db.readyState !== 1) {
-      return this.teacherRepo.find();
+    if (UserModel.db?.readyState !== 1) {
+      return [];
     }
 
     const query: any = { role: 'TEACHER' };
@@ -88,7 +90,7 @@ export class TeacherService {
     }
 
     const assignments = await courseAssignmentRepository.findActiveCoursesByTeacherId(teacherId);
-    return assignments
+    const assignedCoursesList = assignments
       .filter((a) => a.courseId)
       .map((a) => {
         const c = (a.courseId as any).toJSON ? (a.courseId as any).toJSON() : a.courseId;
@@ -98,6 +100,37 @@ export class TeacherService {
           assignmentId: a.id,
         };
       });
+
+    // Also fetch courses where course.teacherId directly matches teacher
+    let directCoursesList: any[] = [];
+    if (CourseModel.db?.readyState === 1 && Types.ObjectId.isValid(teacherId)) {
+      const directDocs = await CourseModel.find({
+        teacherId: new Types.ObjectId(teacherId),
+      })
+        .populate('createdBy', 'firstName lastName userCode')
+        .exec();
+
+      directCoursesList = directDocs.map((doc) => {
+        const c = (doc.toJSON ? doc.toJSON() : doc) as any;
+        return {
+          ...c,
+          assignedAt: doc.createdAt,
+        };
+      });
+    }
+
+    // Merge unique by course id
+    const courseMap = new Map<string, any>();
+    for (const c of directCoursesList) {
+      const id = c.id || c._id?.toString();
+      if (id) courseMap.set(id.toString(), c);
+    }
+    for (const c of assignedCoursesList) {
+      const id = c.id || c._id?.toString();
+      if (id) courseMap.set(id.toString(), c);
+    }
+
+    return Array.from(courseMap.values());
   }
 }
 

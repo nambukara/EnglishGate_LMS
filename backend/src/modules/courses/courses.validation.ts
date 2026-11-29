@@ -7,28 +7,30 @@ export const createCourseSchema = z.object({
     .max(150, 'Course title cannot exceed 150 characters'),
   code: z
     .string()
-    .min(2, 'Course code must be at least 2 characters')
     .max(30, 'Course code cannot exceed 30 characters')
-    .regex(/^[a-zA-Z0-9-_]+$/, 'Course code must contain only letters, numbers, hyphens, and underscores'),
+    .regex(/^[a-zA-Z0-9-_]+$/, 'Course code must contain only letters, numbers, hyphens, and underscores')
+    .optional()
+    .or(z.literal('')),
   description: z
     .string()
     .min(5, 'Course description must be at least 5 characters')
     .max(3000, 'Course description cannot exceed 3000 characters'),
-  category: z
-    .string()
-    .min(2, 'Course category is required')
-    .max(60, 'Course category cannot exceed 60 characters'),
-  thumbnailUrl: z.string().url('Must be a valid URL').optional().or(z.literal('')),
-  duration: z.string().min(1, 'Course duration is required').max(60, 'Duration is too long'),
-  durationWeeks: z.number().int().positive('Duration weeks must be positive').optional(),
-  level: z
-    .enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'beginner', 'intermediate', 'advanced'])
-    .default('BEGINNER'),
   deliveryMode: z
     .enum(['PHYSICAL', 'ONLINE', 'HYBRID', 'physical', 'online', 'hybrid'])
-    .default('HYBRID'),
+    .default('PHYSICAL'),
   feeLKR: z.number().min(0, 'Course fee cannot be negative').default(0),
+  thumbnailUrl: z.string().optional().or(z.literal('')),
+  classDate: z.string().optional().or(z.literal('')),
+  classTime: z.string().optional().or(z.literal('')),
+  time: z.string().optional().or(z.literal('')),
   status: z.enum(['DRAFT', 'ACTIVE', 'INACTIVE', 'ARCHIVED']).default('DRAFT'),
+  teacherId: z.string().optional().or(z.literal('')),
+  category: z.string().optional().or(z.literal('')),
+  duration: z.string().optional().or(z.literal('')),
+  durationWeeks: z.number().optional(),
+  whatIsIncluded: z
+    .array(z.string().trim().min(1, 'Included item cannot be empty'))
+    .optional(),
 });
 
 export const updateCourseSchema = z.object({
@@ -40,18 +42,22 @@ export const updateCourseSchema = z.object({
     .regex(/^[a-zA-Z0-9-_]+$/, 'Course code must contain only letters, numbers, hyphens, and underscores')
     .optional(),
   description: z.string().min(5).max(3000).optional(),
-  category: z.string().min(2).max(60).optional(),
-  thumbnailUrl: z.string().url().optional().or(z.literal('')),
-  duration: z.string().min(1).max(60).optional(),
-  durationWeeks: z.number().int().positive().optional(),
-  level: z
-    .enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'beginner', 'intermediate', 'advanced'])
-    .optional(),
   deliveryMode: z
     .enum(['PHYSICAL', 'ONLINE', 'HYBRID', 'physical', 'online', 'hybrid'])
     .optional(),
   feeLKR: z.number().min(0).optional(),
+  thumbnailUrl: z.string().optional().or(z.literal('')),
+  classDate: z.string().optional().or(z.literal('')),
+  classTime: z.string().optional().or(z.literal('')),
+  time: z.string().optional().or(z.literal('')),
   status: z.enum(['DRAFT', 'ACTIVE', 'INACTIVE', 'ARCHIVED']).optional(),
+  teacherId: z.string().optional().or(z.literal('')),
+  category: z.string().optional().or(z.literal('')),
+  duration: z.string().optional().or(z.literal('')),
+  durationWeeks: z.number().optional(),
+  whatIsIncluded: z
+    .array(z.string().trim().min(1, 'Included item cannot be empty'))
+    .optional(),
 });
 
 export const updateCourseStatusSchema = z.object({
@@ -71,7 +77,7 @@ export const courseIdParamSchema = z.object({
 
 export const courseTeacherParamSchema = z.object({
   id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid course ID format'),
-  teacherId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid teacher ID format'),
+  teacherId: z.string().min(1, 'Teacher ID is required'),
 });
 
 export const courseQuerySchema = z.object({

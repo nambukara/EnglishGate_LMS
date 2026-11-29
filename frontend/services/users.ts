@@ -16,7 +16,19 @@ async function fetchWithCredentials<T>(endpoint: string, options: RequestInit = 
   const data: ApiResponse<T> = await response.json();
 
   if (!response.ok) {
-    const errorMsg = data.message || `Request failed with status ${response.status}`;
+    let errorMsg = data.message || `Request failed with status ${response.status}`;
+    if (data.errors) {
+      if (Array.isArray(data.errors) && data.errors.length > 0) {
+        const details = data.errors
+          .map((e: any) => (typeof e === 'string' ? e : e.message || (e.field ? `${e.field}: ${e.message}` : '')))
+          .filter(Boolean);
+        if (details.length > 0) {
+          errorMsg = details.join('. ');
+        }
+      } else if (typeof data.errors === 'string') {
+        errorMsg = data.errors;
+      }
+    }
     const error = new Error(errorMsg);
     (error as unknown as { errors?: unknown }).errors = data.errors;
     throw error;
@@ -40,25 +52,56 @@ export interface CreateUserPayload {
   lastName: string;
   email: string;
   phoneNumber: string;
-  password: string;
+  password?: string;
   role: UserRole;
+  birthday?: string;
   gender?: 'MALE' | 'FEMALE' | 'OTHER';
   address?: string;
-  birthday?: string;
+  profileImage?: string;
   studentProfile?: {
     isidNumber?: string;
-    gradeLevel?: string;
     learningMode?: 'physical' | 'online' | 'hybrid';
-    centerLocation?: string;
+    registrationType?: 'ONLINE' | 'PHYSICAL';
+    parentName?: string;
+    parentPhone?: string;
   };
   teacherProfile?: {
     specialization?: string[];
     bio?: string;
-    hourlyRateLKR?: number;
   };
   centerManagerProfile?: {
-    branchCode?: string;
     centerName?: string;
+    branchCode?: string;
+    contactNumber?: string;
+    address?: string;
+  };
+}
+
+export interface UpdateUserPayload {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phoneNumber?: string;
+  role?: UserRole;
+  status?: string;
+  birthday?: string;
+  gender?: 'MALE' | 'FEMALE' | 'OTHER';
+  address?: string;
+  profileImage?: string;
+  studentProfile?: {
+    isidNumber?: string;
+    learningMode?: 'physical' | 'online' | 'hybrid';
+    registrationType?: 'ONLINE' | 'PHYSICAL';
+    parentName?: string;
+    parentPhone?: string;
+  };
+  teacherProfile?: {
+    specialization?: string[];
+    bio?: string;
+  };
+  centerManagerProfile?: {
+    centerName?: string;
+    branchCode?: string;
     contactNumber?: string;
     address?: string;
   };
@@ -87,7 +130,7 @@ export const usersApi = {
       body: JSON.stringify(data),
     }),
 
-  updateUser: (id: string, data: Partial<CreateUserPayload>) =>
+  updateUser: (id: string, data: UpdateUserPayload) =>
     fetchWithCredentials<User>(`/users/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
@@ -98,5 +141,26 @@ export const usersApi = {
       method: 'PATCH',
       body: JSON.stringify({ status, reason }),
     }),
+
+  deleteUser: (id: string) =>
+    fetchWithCredentials<{ id: string; userCode?: string; deleted: boolean }>(`/users/${id}`, {
+      method: 'DELETE',
+    }),
+
+  uploadProfileImage: async (file: File) => {
+    const formData = new FormData();
+    formData.append('profileImage', file);
+    const url = `${API_BASE_URL}/users/upload-profile-image`;
+    const response = await fetch(url, {
+      method: 'POST',
+      credentials: 'include',
+      body: formData,
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || 'Failed to upload profile picture');
+    }
+    return data as ApiResponse<{ imageUrl: string }>;
+  },
 };
 

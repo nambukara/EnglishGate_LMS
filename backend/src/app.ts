@@ -5,6 +5,8 @@ import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import { config } from './config/env';
 import apiRouter from './modules';
+import publicRoutes from './modules/public/public.routes';
+import { zoomController } from './modules/zoom/zoom.controller';
 import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFoundHandler';
 
@@ -24,8 +26,15 @@ const createApp = (): Application => {
     })
   );
 
-  // Request body parsers
-  app.use(express.json({ limit: '10mb' }));
+  // Request body parsers with rawBody retention for webhook signature validation
+  app.use(
+    express.json({
+      limit: '10mb',
+      verify: (req: any, _res, buf) => {
+        req.rawBody = buf.toString();
+      },
+    })
+  );
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
   app.use(cookieParser(config.COOKIE_SECRET));
 
@@ -33,6 +42,12 @@ const createApp = (): Application => {
   if (config.NODE_ENV !== 'test') {
     app.use(morgan(config.NODE_ENV === 'production' ? 'combined' : 'dev'));
   }
+
+  // Zoom webhook direct alias (supports /api/webhooks/zoom without v1 requirement)
+  app.post('/api/webhooks/zoom', zoomController.handleWebhook);
+
+  // Direct public alias (/api/public)
+  app.use('/api/public', publicRoutes);
 
   // API Version 1 prefix
   app.use(config.API_PREFIX, apiRouter);

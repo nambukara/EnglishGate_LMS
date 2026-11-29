@@ -6,6 +6,16 @@ import { setAuthCookies, clearAuthCookies, REFRESH_TOKEN_COOKIE } from '../../ut
 import { AuthenticatedRequest } from '../../types';
 
 export class AuthController {
+  public sendRegistrationOtp = asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.sendRegistrationOtp(req.body);
+    ApiResponse.success(res, result.message, result);
+  });
+
+  public verifyRegistrationOtp = asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.verifyRegistrationOtp(req.body);
+    ApiResponse.success(res, result.message, result);
+  });
+
   public register = asyncHandler(async (req: Request, res: Response) => {
     const meta = {
       ip: req.ip,
@@ -63,12 +73,13 @@ export class AuthController {
       userAgent: req.headers['user-agent'],
     };
 
-    await authService.forgotPassword(req.body.email, meta);
+    const phoneOrIdentifier = req.body.phoneNumber || req.body.identifier || req.body.email;
+    const result = await authService.forgotPassword(phoneOrIdentifier, meta);
 
     ApiResponse.success(
       res,
-      'If an account exists with this email address, password reset instructions have been sent.',
-      null
+      result.message || 'If an account exists, password reset OTP has been sent via SMS.',
+      result
     );
   });
 
@@ -88,6 +99,17 @@ export class AuthController {
       'Password has been reset successfully. Please log in with your new password.',
       null
     );
+  });
+
+  public changePassword = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const meta = {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    };
+
+    await authService.changePassword(req.user!.id, req.body, meta);
+
+    ApiResponse.success(res, 'Password changed successfully', null);
   });
 
   public refresh = asyncHandler(async (req: Request, res: Response) => {
@@ -110,6 +132,21 @@ export class AuthController {
     return ApiResponse.success(res, 'Tokens refreshed successfully', {
       accessToken: tokens.accessToken,
     });
+  });
+
+  public updateProfilePicture = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const meta = {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    };
+
+    const updatedUser = await authService.updateProfilePicture(
+      req.user!.id,
+      req.body.profileImage,
+      meta
+    );
+
+    ApiResponse.success(res, 'Profile picture updated successfully', updatedUser);
   });
 }
 

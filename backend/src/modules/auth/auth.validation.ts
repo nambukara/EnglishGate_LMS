@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isValidSriLankanPhone, normalizeSriLankanPhone } from '../../utils/phone';
 import { isStrongPassword } from '../../utils/password';
+import { isUnder18 } from '../../utils/age';
 
 export const studentRegisterSchema = z
   .object({
@@ -16,45 +17,20 @@ export const studentRegisterSchema = z
     gender: z.enum(['MALE', 'FEMALE', 'OTHER'], {
       errorMap: () => ({ message: 'Please select a gender (MALE, FEMALE, or OTHER)' }),
     }),
-    address: z.string().min(3, 'Permanent address is required (at least 3 characters)'),
+    address: z.string().optional(),
     birthday: z
       .string()
-      .refine((val) => !isNaN(Date.parse(val)), {
-        message: 'Please provide a valid date of birth',
-      })
-      .refine(
-        (val) => {
-          const d = new Date(val);
-          const now = new Date();
-          return d < now;
-        },
-        {
-          message: 'Date of birth cannot be today or a future date',
-        }
-      )
-      .refine(
-        (val) => {
-          const d = new Date(val);
-          const minAgeDate = new Date();
-          minAgeDate.setFullYear(minAgeDate.getFullYear() - 5);
-          return d <= minAgeDate;
-        },
-        {
-          message: 'Student must be at least 5 years old to register',
-        }
-      )
-      .refine(
-        (val) => {
-          const d = new Date(val);
-          const maxAgeDate = new Date();
-          maxAgeDate.setFullYear(maxAgeDate.getFullYear() - 100);
-          return d >= maxAgeDate;
-        },
-        {
-          message: 'Please provide a realistic birth year (maximum age 100)',
-        }
-      ),
-    isidNumber: z.string().min(2, 'ISID number is required (e.g. ISID-2026)'),
+      .min(1, 'Date of birth is required')
+      .refine((val) => {
+        const d = new Date(val);
+        return !isNaN(d.getTime()) && d < new Date();
+      }, {
+        message: 'Please provide a valid date of birth in the past',
+      }),
+    isidNumber: z.string().optional(),
+    learningMode: z.enum(['online', 'physical', 'hybrid']).optional(),
+    parentName: z.string().optional(),
+    parentPhone: z.string().optional(),
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters long')
@@ -63,10 +39,36 @@ export const studentRegisterSchema = z
           'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
       }),
     confirmPassword: z.string(),
+    otp: z.string().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match. Please ensure both password fields are identical.',
     path: ['confirmPassword'],
+  })
+  .superRefine((data, ctx) => {
+    if (isUnder18(data.birthday)) {
+      if (!data.parentName || data.parentName.trim().length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Parent or Guardian name is required for students under 18 years old',
+          path: ['parentName'],
+        });
+      }
+
+      if (!data.parentPhone || !data.parentPhone.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Parent or Guardian contact number is required for students under 18 years old',
+          path: ['parentPhone'],
+        });
+      } else if (!isValidSriLankanPhone(data.parentPhone.trim())) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Please enter a valid Sri Lankan mobile number for the parent or guardian (e.g. 0771234567 or +94771234567)',
+          path: ['parentPhone'],
+        });
+      }
+    }
   });
 
 export const loginSchema = z.object({
@@ -74,13 +76,23 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-export const forgotPasswordSchema = z.object({
-  email: z.string().email('Please provide a valid email address'),
-});
+export const forgotPasswordSchema = z
+  .object({
+    phoneNumber: z.string().optional(),
+    identifier: z.string().optional(),
+    email: z.string().email('Please provide a valid email address').optional(),
+  })
+  .refine((data) => Boolean(data.phoneNumber || data.identifier || data.email), {
+    message: 'Please provide your registered mobile number (e.g. 0771234567 or +94771234567)',
+    path: ['phoneNumber'],
+  });
 
 export const resetPasswordSchema = z
   .object({
-    token: z.string().min(1, 'Password reset token is required'),
+    token: z.string().optional(),
+    phoneNumber: z.string().optional(),
+    identifier: z.string().optional(),
+    otp: z.string().regex(/^\d{6}$/, 'OTP must be a 6-digit numeric verification code').optional(),
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters long')
@@ -90,7 +102,55 @@ export const resetPasswordSchema = z
       }),
     confirmPassword: z.string(),
   })
+  .refine((data) => Boolean(data.token || ((data.phoneNumber || data.identifier) && data.otp)), {
+    message: 'Registered mobile number and 6-digit OTP code must be provided',
+    path: ['otp'],
+  })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match',
     path: ['confirmPassword'],
   });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Current password is required'),
+    newPassword: z
+      .string()
+      .min(8, 'New password must be at least 8 characters long')
+      .refine(isStrongPassword, {
+        message:
+          'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
+      }),
+    confirmPassword: z.string().min(1, 'Please confirm your new password'),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: 'New passwords do not match',
+    path: ['confirmPassword'],
+  });
+
+export const updateProfilePictureSchema = z.object({
+  profileImage: z.string(),
+});
+
+export const sendRegistrationOtpSchema = z.object({
+  email: z.string().email('Please enter a valid email address (e.g. student@example.com)'),
+  phoneNumber: z
+    .string()
+    .refine(isValidSriLankanPhone, {
+      message: 'Invalid Sri Lankan phone number format (e.g. 0771234567 or +94771234567)',
+    })
+    .transform(normalizeSriLankanPhone),
+  firstName: z.string().optional(),
+});
+
+export const verifyRegistrationOtpSchema = z.object({
+  email: z.string().email('Please enter a valid email address'),
+  phoneNumber: z
+    .string()
+    .refine(isValidSriLankanPhone, {
+      message: 'Invalid Sri Lankan phone number format',
+    })
+    .transform(normalizeSriLankanPhone),
+  otp: z.string().length(6, 'Verification code must be exactly 6 digits'),
+});
+

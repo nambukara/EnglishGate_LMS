@@ -23,30 +23,30 @@ export interface CreateUserDto {
   lastName: string;
   email: string;
   phoneNumber: string;
-  password: string;
+  password?: string;
   role: UserRole;
-  profileImage?: string;
   gender?: Gender;
   address?: string;
-  birthday?: string | Date;
+  birthday?: string;
+  profileImage?: string;
   status?: AccountStatus;
-  // Role-specific fields if creating with profile
+  // Role-specific fields
   studentProfile?: {
     isidNumber?: string;
-    gradeLevel?: string;
     learningMode?: 'physical' | 'online' | 'hybrid';
-    centerLocation?: string;
+    registrationType?: 'ONLINE' | 'PHYSICAL';
+    parentName?: string;
+    parentPhone?: string;
     guardianName?: string;
     guardianPhone?: string;
   };
   teacherProfile?: {
     specialization?: string[];
     bio?: string;
-    hourlyRateLKR?: number;
   };
   centerManagerProfile?: {
-    branchCode?: string;
     centerName?: string;
+    branchCode?: string;
     contactNumber?: string;
     address?: string;
   };
@@ -55,11 +55,33 @@ export interface CreateUserDto {
 export interface UpdateUserDto {
   firstName?: string;
   lastName?: string;
+  email?: string;
   phoneNumber?: string;
-  profileImage?: string;
+  role?: UserRole;
+  status?: AccountStatus;
   gender?: Gender;
   address?: string;
-  birthday?: string | Date;
+  birthday?: string;
+  profileImage?: string;
+  studentProfile?: {
+    isidNumber?: string;
+    learningMode?: 'physical' | 'online' | 'hybrid';
+    registrationType?: 'ONLINE' | 'PHYSICAL';
+    parentName?: string;
+    parentPhone?: string;
+    guardianName?: string;
+    guardianPhone?: string;
+  };
+  teacherProfile?: {
+    specialization?: string[];
+    bio?: string;
+  };
+  centerManagerProfile?: {
+    centerName?: string;
+    branchCode?: string;
+    contactNumber?: string;
+    address?: string;
+  };
 }
 
 export interface UpdateUserStatusDto {

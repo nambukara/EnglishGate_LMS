@@ -1,162 +1,209 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { formatLKR } from '@/lib/currency';
 import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from '@/components/ui/table';
-import {
-  Video,
   BookOpen,
-  Users,
-  UserCheck,
-  PlusCircle,
-  ExternalLink,
+  Video,
+  ArrowRight,
+  Calendar,
   Clock,
-  FileCheck,
+  GraduationCap,
+  Building,
+  User,
+  ShieldCheck,
 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { useAuth } from '@/hooks/use-auth';
+import { coursesApi } from '@/services/courses';
+import { Course } from '@/types';
+import { ErrorMessage } from '@/components/common/error-message';
 
 function TeacherDashboardContent() {
   const { user } = useAuth();
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const teacherMetrics = [
-    { title: 'My Active Batches', value: '4 Batches', subtitle: 'Hybrid & Physical classes', icon: BookOpen, color: 'text-blue-700 bg-blue-50' },
-    { title: 'Zoom Live Sessions', value: '6 Scheduled', subtitle: 'Next session at 6:00 PM', icon: Video, color: 'text-emerald-700 bg-emerald-50' },
-    { title: 'Assigned Learners', value: '68 Students', subtitle: 'Attendance rate 95%', icon: Users, color: 'text-purple-700 bg-purple-50' },
-    { title: 'Study Materials', value: '18 Lessons', subtitle: 'PDFs, Worksheets, Audio', icon: FileCheck, color: 'text-amber-700 bg-amber-50' },
-  ];
+  const loadTeacherData = async () => {
+    setLoading(true);
+    setErrorMessage(null);
+    try {
+      const res = await coursesApi.getMyAssignedCourses();
+      if (res?.data) {
+        setCourses(res.data);
+      } else {
+        setCourses([]);
+      }
+    } catch (err: any) {
+      setErrorMessage(err?.response?.data?.message || err?.message || 'Failed to load your assigned courses.');
+      setCourses([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const upcomingZoomClasses = [
-    {
-      id: 'zm-01',
-      topic: 'IELTS Speaking Section 2 & 3 Interactive Drill',
-      course: 'IELTS Academic Masterclass',
-      time: 'Today, 6:00 PM - 7:30 PM',
-      meetingId: '849 2039 1192',
-      passcode: 'EG2026',
-      status: 'Ready to Start',
-    },
-    {
-      id: 'zm-02',
-      topic: 'Executive Presentation Delivery & Idiomatic Phrases',
-      course: 'Executive Spoken English',
-      time: 'Tomorrow, 7:00 PM - 8:30 PM',
-      meetingId: '822 5543 9012',
-      passcode: 'EG2026',
-      status: 'Scheduled',
-    },
-  ];
+  useEffect(() => {
+    loadTeacherData();
+  }, []);
 
   return (
     <DashboardLayout
       currentRole="TEACHER"
-      breadcrumbs={[{ label: 'Teacher Portal' }]}
-      title={`Welcome, ${user ? user.firstName : 'Teacher'}`}
-      subtitle="Manage your hybrid lectures, live Zoom rooms, student inquiries, and materials."
-      action={
-        <div className="flex gap-2">
-          <Link href="/teacher/profile">
-            <Button variant="outline" size="sm">
-              <UserCheck className="h-4 w-4 mr-1.5" />
-              My Profile
-            </Button>
-          </Link>
-          <Button size="sm">
-            <PlusCircle className="h-4 w-4 mr-1.5" />
-            Schedule Zoom Lecture
-          </Button>
-        </div>
-      }
+      breadcrumbs={[{ label: 'Assigned Courses' }]}
+      title="My Teaching Courses"
+      subtitle="Access your assigned academic courses, curriculum materials, and lecture classrooms."
+      isLoading={loading}
+      loadingMessage="Loading your assigned teaching courses..."
     >
-      {/* Metric Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {teacherMetrics.map((m) => {
-          const Icon = m.icon;
-          return (
-            <Card key={m.title}>
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500">{m.title}</span>
-                  <div className={`p-2 rounded-md ${m.color}`}>
-                    <Icon className="h-4 w-4" />
+      <div className="space-y-6">
+        {errorMessage && <ErrorMessage message={errorMessage} />}
+
+        {!loading && courses.length === 0 ? (
+          <div className="rounded-[2rem] border-2 border-dashed border-slate-200 bg-white p-14 text-center space-y-3">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
+              <GraduationCap className="h-8 w-8" />
+            </div>
+            <h3 className="text-base font-bold text-slate-800">No Assigned Courses Found</h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+              You are not currently assigned to any active teaching courses. When administration assigns you to a curriculum or batch, it will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {courses.map((course, idx) => {
+              const courseId = course.id || (course as any)._id || `tc-crs-${idx}`;
+
+              return (
+                <div
+                  key={courseId}
+                  className="rounded-[2rem] border border-slate-200/80 bg-white shadow-xs hover:border-blue-300 hover:shadow-md transition-all overflow-hidden flex flex-col justify-between group"
+                >
+                  {course.thumbnailUrl && (
+                    <div className="relative w-full aspect-video bg-slate-900 border-b border-slate-100">
+                      <Image
+                        src={course.thumbnailUrl}
+                        alt={course.title}
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 768px) 100vw, 400px"
+                      />
+                    </div>
+                  )}
+                  <div className="p-6 pb-4 bg-slate-50/60 border-b border-slate-100">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="font-mono text-xs font-bold text-[#2563eb] bg-white px-2.5 py-0.5 rounded-full border border-blue-200/70">
+                        {course.code}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        {course.status || 'ACTIVE'}
+                      </span>
+                    </div>
+                    <h4 className="text-base font-extrabold text-slate-900 leading-snug group-hover:text-[#2563eb] transition-colors">
+                      {course.title}
+                    </h4>
+                  </div>
+
+                  <div className="p-6 pt-4 space-y-4 flex-1 flex flex-col justify-between">
+                    <div>
+                      {/* Learning Mode & Delivery Badges */}
+                      <div className="flex flex-wrap gap-1.5 mb-3">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
+                            course.deliveryMode === 'PHYSICAL'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : course.deliveryMode === 'ONLINE'
+                              ? 'bg-purple-50 text-purple-700 border-purple-200'
+                              : 'bg-blue-50 text-[#2563eb] border-blue-200'
+                          }`}
+                        >
+                          {course.deliveryMode === 'PHYSICAL' ? (
+                            <Building className="h-3 w-3" />
+                          ) : (
+                            <Video className="h-3 w-3" />
+                          )}
+                          Mode:{' '}
+                          {course.deliveryMode === 'PHYSICAL'
+                            ? 'Physical'
+                            : course.deliveryMode === 'ONLINE'
+                            ? 'Online'
+                            : 'Hybrid'}
+                        </span>
+
+                        {(course.classDate || course.classTime) && (
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+                            {course.classDate && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[#2563eb] border border-blue-200/70">
+                                <Calendar className="h-3 w-3" />
+                                <span>{course.classDate}</span>
+                              </span>
+                            )}
+                            {course.classTime && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700 border border-slate-200">
+                                <Clock className="h-3 w-3 text-slate-500" />
+                                <span>{course.classTime}</span>
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <User className="h-3.5 w-3.5 text-blue-500" />
+                            Lecturer Name
+                          </span>
+                          <span className="font-bold text-slate-900">
+                            {course.assignedTeacher
+                              ? `${course.assignedTeacher.firstName} ${course.assignedTeacher.lastName}`
+                              : user
+                              ? `${user.firstName} ${user.lastName}`
+                              : 'Assigned Lecturer'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <Calendar className="h-3.5 w-3.5 text-blue-500" />
+                            Academic Year
+                          </span>
+                          <span className="font-medium text-slate-700">
+                            {new Date(course.createdAt).getFullYear()}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                            Tuition Fee
+                          </span>
+                          <span className="font-extrabold text-emerald-600 font-mono">
+                            {formatLKR(course.feeLKR || 0)} / mo
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-2">
+                      <Link href={`/teacher/courses/${courseId}/content`} className="block w-full">
+                        <button className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-full h-10 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                          <BookOpen className="h-3.5 w-3.5" />
+                          <span>Enter Course Classroom</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      </Link>
+                    </div>
                   </div>
                 </div>
-                <div className="mt-3">
-                  <p className="text-2xl font-bold text-slate-900">{m.value}</p>
-                  <p className="mt-1 text-xs text-slate-500">{m.subtitle}</p>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      {/* Upcoming Zoom Live Sessions */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>Upcoming Zoom Live Lectures</CardTitle>
-            <CardDescription>Direct integration with EnglishGate Zoom classroom sessions</CardDescription>
+              );
+            })}
           </div>
-          <Badge variant="default">Zoom Integration Ready</Badge>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Lecture Topic</TableHead>
-                <TableHead>Course</TableHead>
-                <TableHead>Schedule & Duration</TableHead>
-                <TableHead>Meeting ID & Passcode</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {upcomingZoomClasses.map((z) => (
-                <TableRow key={z.id}>
-                  <TableCell className="font-semibold text-slate-900">{z.topic}</TableCell>
-                  <TableCell>{z.course}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                      <Clock className="h-3.5 w-3.5 text-blue-600" />
-                      {z.time}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-xs font-mono">
-                      <span>{z.meetingId}</span>
-                      <span className="text-slate-400 ml-1">({z.passcode})</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={z.status === 'Ready to Start' ? 'success' : 'secondary'}>
-                      {z.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button size="sm" variant={z.status === 'Ready to Start' ? 'primary' : 'outline'}>
-                      <ExternalLink className="h-3.5 w-3.5 mr-1" />
-                      Start Class
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+        )}
+      </div>
     </DashboardLayout>
   );
 }
@@ -168,4 +215,3 @@ export default function TeacherDashboardPage() {
     </ProtectedRoute>
   );
 }
-
