@@ -33,7 +33,8 @@ export class Database {
 
       const options: mongoose.ConnectOptions = {
         autoIndex: config.NODE_ENV !== 'production',
-        maxPoolSize: 10,
+        maxPoolSize: config.NODE_ENV === 'production' ? 50 : 10,
+        minPoolSize: config.NODE_ENV === 'production' ? 10 : 2,
         serverSelectionTimeoutMS: 8000,
         socketTimeoutMS: 30000,
         connectTimeoutMS: 15000,
