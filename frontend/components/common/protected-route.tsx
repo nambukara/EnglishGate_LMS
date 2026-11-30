@@ -18,7 +18,16 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push('/login');
+      if (typeof window !== 'undefined') {
+        const currentPath = window.location.pathname;
+        const redirectParam =
+          currentPath && !currentPath.startsWith('/login')
+            ? `?redirect=${encodeURIComponent(currentPath + window.location.search)}`
+            : '';
+        window.location.href = `/login${redirectParam}`;
+      } else {
+        router.push('/login');
+      }
     }
   }, [isLoading, isAuthenticated, router]);
 

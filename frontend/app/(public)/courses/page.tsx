@@ -115,10 +115,7 @@ export default function PublicCoursesDirectoryPage() {
         <div className="absolute -top-10 left-1/3 w-[500px] h-[300px] bg-indigo-500/10 blur-[130px] rounded-full pointer-events-none" />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4 z-10 text-center sm:text-left">
-          <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-indigo-50 border border-indigo-200/80 text-[#2563eb] text-xs font-bold shadow-xs">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Official Academic Curriculum • Sri Lanka</span>
-          </div>
+          
 
           <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 break-words">
             Explore All Institute Courses

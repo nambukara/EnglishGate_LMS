@@ -265,7 +265,7 @@ export default function CenterManagerCoursesPage() {
             <Info className="h-4 w-4 text-blue-700 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               Course syllabus and faculty assignments are centrally maintained by EnglishGate Academic Administration.
-              As Center Manager, you can enroll registered students directly into course batches, select their learning mode (Physical, Online, or Hybrid), and inspect real-time student rosters.
+              As Center Manager, you can enroll registered students directly into course batches, select their learning mode (Physical, Online), and inspect real-time student rosters.
             </p>
           </div>
 
@@ -401,11 +401,10 @@ export default function CenterManagerCoursesPage() {
                           </TableCell>
                           <TableCell>
                             <span
-                              className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold border ${
-                                course.deliveryMode === 'ONLINE'
-                                  ? 'bg-purple-50 text-purple-700 border-purple-200'
-                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              }`}
+                              className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold border ${course.deliveryMode === 'ONLINE'
+                                ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                }`}
                             >
                               {course.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical'}
                             </span>
@@ -431,8 +430,8 @@ export default function CenterManagerCoursesPage() {
                                 course.status === 'ACTIVE'
                                   ? 'success'
                                   : course.status === 'DRAFT'
-                                  ? 'warning'
-                                  : 'secondary'
+                                    ? 'warning'
+                                    : 'secondary'
                               }
                               className="text-[10px]"
                             >
@@ -629,19 +628,18 @@ export default function CenterManagerCoursesPage() {
                             </TableCell>
                             <TableCell>
                               <span
-                                className={`inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold border ${
-                                  enrollment.learningMode === 'physical'
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                    : enrollment.learningMode === 'online'
+                                className={`inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold border ${enrollment.learningMode === 'physical'
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : enrollment.learningMode === 'online'
                                     ? 'bg-purple-50 text-purple-700 border-purple-200'
                                     : 'bg-blue-50 text-blue-700 border-blue-200'
-                                }`}
+                                  }`}
                               >
                                 {enrollment.learningMode === 'physical'
                                   ? 'Physical Classroom'
                                   : enrollment.learningMode === 'online'
-                                  ? 'Online Virtual'
-                                  : 'Hybrid'}
+                                    ? 'Online Virtual'
+                                    : 'Hybrid'}
                               </span>
                             </TableCell>
                             <TableCell className="text-xs text-slate-500">

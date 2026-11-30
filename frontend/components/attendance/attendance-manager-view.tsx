@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   ClipboardCheck,
@@ -21,6 +22,7 @@ import {
   UserCheck,
   ArrowRight,
   Filter,
+  CreditCard,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -923,13 +925,27 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                                   </span>
                                 )}
                                 {student.paymentStatus === 'NOT_PAID' && (
-                                  <span
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300 shadow-2xs"
-                                    title="Tuition fee unpaid for this billing cycle"
-                                  >
-                                    <AlertCircle className="h-3 w-3 text-rose-600" />
-                                    NOT PAID
-                                  </span>
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <span
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300 shadow-2xs"
+                                      title="Tuition fee unpaid for this billing cycle"
+                                    >
+                                      <AlertCircle className="h-3 w-3 text-rose-600" />
+                                      NOT PAID
+                                    </span>
+                                    {isManagerOrAdmin && (
+                                      <Link
+                                        href={`/${role === 'ADMIN' ? 'admin' : 'center-manager'}/payments?action=record&studentId=${student.studentId}&studentCode=${encodeURIComponent(student.userCode)}&courseId=${selectedCourseId}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-2xs transition-all cursor-pointer"
+                                        title="Open payments to record tuition for this student"
+                                      >
+                                        <CreditCard className="h-3 w-3" />
+                                        <span>Pay</span>
+                                      </Link>
+                                    )}
+                                  </div>
                                 )}
                                 {student.paymentStatus === 'PENDING' && (
                                   <span
@@ -961,7 +977,27 @@ export function AttendanceManagerView({ role }: AttendanceManagerViewProps) {
                           </div>
 
                           {/* Status Selector & Notes input */}
-                          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 shrink-0">
+                          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 shrink-0">
+                            {/* If student has not paid tuition, show dedicated Payment button on Admin & Manager sides */}
+                            {isManagerOrAdmin && student.paymentStatus === 'NOT_PAID' && (
+                              <Link
+                                href={`/${role === 'ADMIN' ? 'admin' : 'center-manager'}/payments?action=record&studentId=${student.studentId}&studentCode=${encodeURIComponent(student.userCode)}&courseId=${selectedCourseId}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="shrink-0"
+                              >
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  className="h-8.5 px-3 rounded-lg text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-xs hover:shadow gap-1.5 cursor-pointer"
+                                  title={`Record payment for ${student.firstName} ${student.lastName} (${student.userCode})`}
+                                >
+                                  <CreditCard className="h-3.5 w-3.5" />
+                                  <span>Payment</span>
+                                </Button>
+                              </Link>
+                            )}
+
                             {/* Status Buttons: Present & Absent only with auto-save */}
                             <div className="flex items-center gap-1.5">
                               <div className="flex items-center rounded-lg border border-slate-200 p-0.5 bg-slate-50">

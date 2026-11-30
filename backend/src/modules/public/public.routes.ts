@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { publicController } from './public.controller';
+import { welcomePopupController } from '../welcome-popup/welcome-popup.controller';
 import { validateRequest } from '../../middleware/validate';
 import { contactInquirySchema, publicCourseQuerySchema } from './public.validation';
 import { inquiryRateLimiter } from '../../middleware/rateLimiter';
@@ -14,6 +15,9 @@ router.get('/courses/:id', publicController.getCourseById);
 
 // GET /api/v1/public/institute
 router.get('/institute', publicController.getInstitute);
+
+// GET /api/v1/public/welcome-popup
+router.get('/welcome-popup', welcomePopupController.getActiveSlides);
 
 // POST /api/v1/public/contact-inquiries
 router.post(

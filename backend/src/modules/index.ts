@@ -20,6 +20,7 @@ import zoomRoutes from './zoom/zoom.routes';
 import smsRoutes from './sms/sms.routes';
 import reportsRoutes from './reports/reports.routes';
 import publicRoutes from './public/public.routes';
+import welcomePopupRoutes from './welcome-popup/welcome-popup.routes';
 import { zoomController } from './zoom/zoom.controller';
 import { authenticate, authorize } from '../middleware/auth';
 
@@ -48,6 +49,7 @@ router.use('/zoom', zoomRoutes);
 router.use('/sms', smsRoutes);
 router.use('/reports', reportsRoutes);
 router.use('/public', publicRoutes);
+router.use('/welcome-popup', welcomePopupRoutes);
 router.post('/webhooks/zoom', zoomController.handleWebhook);
 router.get('/admin/integrations/zoom/status', authenticate, authorize('ADMIN'), zoomController.getStatus);
 
