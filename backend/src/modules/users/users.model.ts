@@ -18,6 +18,10 @@ export interface IUserDocument extends Document {
   lastLoginAt?: Date;
   passwordResetToken?: string;
   passwordResetExpires?: Date;
+  failedLoginAttempts?: number;
+  lockoutUntil?: Date | null;
+  passwordChangedAt?: Date | null;
+  mfaEnabled?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -105,6 +109,24 @@ const userSchema = new Schema<IUserDocument>(
       type: Date,
       select: false,
     },
+    failedLoginAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    lockoutUntil: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+    passwordChangedAt: {
+      type: Date,
+      default: null,
+    },
+    mfaEnabled: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,
@@ -116,6 +138,8 @@ const userSchema = new Schema<IUserDocument>(
         delete ret.passwordHash;
         delete ret.passwordResetToken;
         delete ret.passwordResetExpires;
+        delete ret.failedLoginAttempts;
+        delete ret.lockoutUntil;
         return ret;
       },
     },
@@ -127,6 +151,8 @@ const userSchema = new Schema<IUserDocument>(
         delete ret.passwordHash;
         delete ret.passwordResetToken;
         delete ret.passwordResetExpires;
+        delete ret.failedLoginAttempts;
+        delete ret.lockoutUntil;
         return ret;
       },
     },

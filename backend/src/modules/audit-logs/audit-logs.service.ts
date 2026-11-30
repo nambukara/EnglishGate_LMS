@@ -13,11 +13,22 @@ export class AuditLogService {
         return; // Skip logging if MongoDB is offline or in disconnected unit test
       }
       const sanitizedMeta = params.metadata ? { ...params.metadata } : {};
-      delete sanitizedMeta.password;
-      delete sanitizedMeta.passwordHash;
-      delete sanitizedMeta.token;
-      delete sanitizedMeta.refreshToken;
-      delete sanitizedMeta.resetToken;
+      const sensitiveKeys = [
+        'password',
+        'passwordHash',
+        'token',
+        'refreshToken',
+        'resetToken',
+        'mfaToken',
+        'otp',
+        'secret',
+        'apiKey',
+        'clientSecret',
+        'passcode',
+      ];
+      for (const key of sensitiveKeys) {
+        delete sanitizedMeta[key];
+      }
 
       await AuditLogModel.create({
         actorId: params.actorId ? new mongoose.Types.ObjectId(params.actorId) : undefined,

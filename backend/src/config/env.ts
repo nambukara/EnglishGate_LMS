@@ -23,6 +23,8 @@ const envSchema = z.object({
   EMAIL_FROM: z.string().default('EnglishGate LMS <noreply@englishgate.lk>'),
   ADMIN_INITIAL_EMAIL: z.string().email().default('admin@englishgate.lk'),
   ADMIN_INITIAL_PASSWORD: z.string().default('Admin@EG2026!'),
+  ADMIN_MFA_ENFORCED: z.string().transform((val) => val === 'true').default('false'),
+  ALLOWED_ORIGINS: z.string().optional().default(''),
   // Zoom Server-to-Server OAuth & Webhooks
   ZOOM_ACCOUNT_ID: z.string().optional().default(''),
   ZOOM_CLIENT_ID: z.string().optional().default(''),

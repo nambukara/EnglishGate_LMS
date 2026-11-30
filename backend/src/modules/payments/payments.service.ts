@@ -193,14 +193,15 @@ export class PaymentService {
     // 8. Audit log
     await auditLogService.log({
       actorId: actorUser.id,
-      action: 'ADMIN_ACTION',
+      action: 'PAYMENT_RECORDED',
+      targetUserId: studentDoc.userId?.toString(),
       metadata: {
-        type: 'TUITION_PAYMENT_RECORDED',
         receiptNumber,
         amountLKR: dto.amountLKR,
         method: dto.paymentMethod,
         studentId: studentDoc._id.toString(),
         courseId: course._id.toString(),
+        status,
       },
     });
 
@@ -429,6 +430,20 @@ export class PaymentService {
       console.warn('[Tuition Verification SMS lookup error]', err);
     }
 
+    // Audit log payment verification
+    await auditLogService.log({
+      actorId: actorUser.id,
+      action: 'PAYMENT_VERIFIED',
+      targetUserId: payment.userId ? payment.userId.toString() : undefined,
+      metadata: {
+        paymentId: payment._id.toString(),
+        receiptNumber: payment.receiptNumber,
+        amountLKR: payment.amountLKR,
+        billingMonth: payment.billingMonth,
+        notes,
+      },
+    });
+
     return this.paymentRepo.findByIdWithPopulated(payment._id.toString());
   }
 
@@ -453,11 +468,12 @@ export class PaymentService {
 
     await auditLogService.log({
       actorId: actorUser.id,
-      action: 'ADMIN_ACTION',
+      action: 'PAYMENT_REFUNDED',
+      targetUserId: payment.userId ? payment.userId.toString() : undefined,
       metadata: {
-        type: 'PAYMENT_REFUNDED',
         paymentId: payment._id.toString(),
         receiptNumber: payment.receiptNumber,
+        reason,
       },
     });
 

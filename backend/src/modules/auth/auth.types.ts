@@ -82,3 +82,17 @@ export interface AuthResult {
   user: UserAuthProfile;
   tokens: AuthTokens;
 }
+
+export interface MfaVerifyPayload {
+  mfaToken: string;
+  otp: string;
+}
+
+export interface MfaChallengeResult {
+  mfaRequired: true;
+  mfaToken: string;
+  message: string;
+  maskedDestination: string;
+}
+
+export type LoginResult = AuthResult | MfaChallengeResult;

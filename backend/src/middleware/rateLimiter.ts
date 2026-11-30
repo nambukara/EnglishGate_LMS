@@ -39,4 +39,16 @@ export const inquiryRateLimiter = rateLimit({
   },
 });
 
+export const globalRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: isTest ? 10000 : 300, // 300 requests per IP per 15 minutes
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many requests from this IP. Please try again later.',
+    errors: null,
+  },
+});
+
 

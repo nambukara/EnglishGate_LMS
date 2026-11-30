@@ -9,20 +9,51 @@ import publicRoutes from './modules/public/public.routes';
 import { zoomController } from './modules/zoom/zoom.controller';
 import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFoundHandler';
+import { sanitizeNoSql } from './middleware/sanitize';
+import { globalRateLimiter } from './middleware/rateLimiter';
 
 const createApp = (): Application => {
   const app = express();
+  const isProduction = config.NODE_ENV === 'production';
 
-  // Security Middleware
-  app.use(helmet());
+  // Security Headers via Helmet
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      hsts: isProduction
+        ? {
+            maxAge: 31536000,
+            includeSubDomains: true,
+            preload: true,
+          }
+        : false,
+    })
+  );
 
-  // CORS Middleware
+  // Global Rate Limiting
+  app.use(globalRateLimiter);
+
+  // Strict CORS Middleware
+  const extraOrigins = config.ALLOWED_ORIGINS
+    ? config.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+    : [];
+  const allowedOrigins = isProduction
+    ? [config.CLIENT_URL, ...extraOrigins]
+    : [config.CLIENT_URL, 'http://localhost:3000', 'http://127.0.0.1:3000', ...extraOrigins];
+
   app.use(
     cors({
-      origin: [config.CLIENT_URL, 'http://localhost:3000', 'http://127.0.0.1:3000'],
+      origin: (origin, callback) => {
+        // Allow requests with no origin (e.g. mobile apps, curl, or same-server requests)
+        if (!origin) return callback(null, true);
+        if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+          return callback(null, true);
+        }
+        return callback(new Error('Blocked by CORS policy: Origin not allowed'));
+      },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
     })
   );
 
@@ -37,6 +68,9 @@ const createApp = (): Application => {
   );
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
   app.use(cookieParser(config.COOKIE_SECRET));
+
+  // NoSQL query injection prevention
+  app.use(sanitizeNoSql);
 
   // Request logger middleware
   if (config.NODE_ENV !== 'test') {

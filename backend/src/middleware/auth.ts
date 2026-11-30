@@ -55,6 +55,14 @@ export const authenticate = async (
         throw ApiError.forbidden('Your account is pending verification.');
       }
 
+      // Invalidate session if password was changed after token issuance
+      if (user.passwordChangedAt && decoded.iat) {
+        const tokenIssuedMs = decoded.iat * 1000;
+        if (tokenIssuedMs < user.passwordChangedAt.getTime() - 1000) {
+          throw ApiError.unauthorized('Session has expired due to a recent password change. Please sign in again.');
+        }
+      }
+
       userRole = user.role;
       userStatus = user.status;
       userFirstName = user.firstName;
