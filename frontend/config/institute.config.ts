@@ -76,9 +76,9 @@ export interface InstituteConfig {
 export const instituteConfig: InstituteConfig = {
   brand: {
     name: 'EnglishGate',
-    legalName: 'EnglishGate Educational Institute (Pvt) Ltd',
-    shortName: 'EnglishGate',
-    tagline: 'Premier Hybrid English Language Institute Sri Lanka',
+    legalName: 'English Gate (Pvt) Ltd',
+    shortName: 'English Gate',
+    tagline: 'Premier Hybrid Language Institute Sri Lanka',
     slogan: 'Learn Today. Build Your Future.',
     primaryColor: '#2563eb', // Primary Blue
     secondaryColor: '#0f172a', // Slate 900
@@ -86,7 +86,7 @@ export const instituteConfig: InstituteConfig = {
   },
 
   hero: {
-    badge: "Sri Lanka's Modern Hybrid LMS Platform",
+    badge: "Sri Lanka's Modern LMS Platform",
     headline: 'Learn Today. Build Your Future.',
     subheadline:
       'Discover quality English education through expert teachers, interactive learning experiences, and flexible online and physical classes across Sri Lanka.',
@@ -142,68 +142,14 @@ export const instituteConfig: InstituteConfig = {
     ],
   },
 
-  campuses: [
-    {
-      id: 'colombo',
-      name: 'Colombo 03 Main Campus',
-      city: 'Colombo',
-      badge: 'Headquarters & Language Lab',
-      tagline: 'Main Academic Campus & Multimedia Language Laboratory',
-      address: '240 Galle Road, Kollupitiya, Colombo 03, Western Province',
-      phone: '+94 11 234 5678',
-      email: 'colombo@englishgate.lk',
-      operatingHours: 'Monday - Sunday: 8:00 AM - 8:00 PM',
-      features: [
-        'Central lecture auditorium',
-        'Advanced multimedia audio language lab',
-        'Weekday evening & weekend batches',
-        'Cash & card counter payment desk',
-      ],
-    },
-    {
-      id: 'kandy',
-      name: 'Kandy City Academic Hub',
-      city: 'Kandy',
-      badge: 'Central Province Branch',
-      tagline: 'Central Province Regional Learning Center',
-      address: '58 Dalada Veediya, Kandy City Centre, Central Province',
-      phone: '+94 81 234 5678',
-      email: 'kandy@englishgate.lk',
-      operatingHours: 'Monday - Saturday: 8:30 AM - 6:30 PM',
-      features: [
-        'IELTS intensive coaching halls',
-        'Interactive weekend speaking clubs',
-        'Digital study materials kiosk',
-        'Student counseling & registration center',
-      ],
-    },
-    {
-      id: 'gampaha',
-      name: 'Gampaha Regional Center',
-      city: 'Gampaha',
-      badge: 'Western Province Hub',
-      tagline: 'Western Province Regional Academic Branch',
-      address: '112 Colombo Road, Gampaha City, Western Province',
-      phone: '+94 33 234 5678',
-      email: 'gampaha@englishgate.lk',
-      operatingHours: 'Monday - Saturday: 8:30 AM - 6:00 PM',
-      features: [
-        'School-leaver foundational English classes',
-        'Morning & afternoon batch schedules',
-        'Spoken English presentation stages',
-        'On-site admission guidance desk',
-      ],
-    },
-  ],
-
   contact: {
-    headquartersAddress: '240 Galle Road, Kollupitiya, Colombo 03, Sri Lanka',
-    generalPhone: '+94 11 234 5678',
-    hotline: '+94 77 123 4567',
-    whatsApp: '+94 77 123 4567',
-    generalEmail: 'info@englishgate.lk',
-    admissionsEmail: 'admissions@englishgate.lk',
-    businessHours: 'Monday - Sunday: 8:00 AM - 8:00 PM (Asia/Colombo)',
+    headquartersAddress: 'No 24, Rawathawattha, Godagama, Matara Sri Lanka',
+    generalPhone: '+94 41 224 2620 ',
+    hotline: '+94 41 224 2620',
+    whatsApp: '+94 77 525 5623',
+    generalEmail: ' englishgatesrilanka@gmail.com',
+    admissionsEmail: 'englishgatesrilanka@gmail.com',
+    businessHours: 'Monday - Sunday: 8:00 AM - 8:00 PM',
     timeZone: 'Asia/Colombo (UTC+05:30)',
     socialLinks: [
       { platform: 'Facebook', url: 'https://facebook.com/englishgate.lk' },

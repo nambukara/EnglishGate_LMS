@@ -37,8 +37,6 @@ import {
   Instagram,
   Facebook,
   Twitter,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -50,7 +48,6 @@ import { authApi } from '@/services/auth';
 import { Course, User } from '@/types';
 import { instituteConfig } from '@/config/institute.config';
 import { LoadingScreen } from '@/components/common/loading-screen';
-import { WelcomePopupModal } from '@/components/public/welcome-popup-modal';
 
 export default function ProfessionalPublicLandingPage() {
   const [courses, setCourses] = useState<Course[]>([]);
@@ -186,9 +183,6 @@ export default function ProfessionalPublicLandingPage() {
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 scroll-smooth selection:bg-[#2563eb] selection:text-white overflow-x-clip">
-      {/* Interactive Multi-Slide Welcome Popup */}
-      <WelcomePopupModal />
-
       {/* ========================================================
           1. HEADER AND RESPONSIVE NAVIGATION
       ======================================================== */}
@@ -407,7 +401,7 @@ export default function ProfessionalPublicLandingPage() {
               </div>
 
               <p className="text-slate-500 text-sm sm:text-base leading-relaxed max-w-md">
-                Empowering Sri Lankan students with interactive English mastery, expert faculty guidance, and flexible online sessions from the comfort of your home.
+                Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam.
               </p>
 
               {/* Action Buttons */}
