@@ -154,6 +154,7 @@ export const instituteConfig: InstituteConfig = {
     socialLinks: [
       { platform: 'Facebook', url: 'https://facebook.com/englishgate.lk' },
       { platform: 'YouTube', url: 'https://youtube.com/@englishgate_lk' },
+      { platform: 'X', url: 'https://x.com/englishgate_lk' },
       { platform: 'LinkedIn', url: 'https://linkedin.com/company/englishgate-lms' },
       { platform: 'Instagram', url: 'https://instagram.com/englishgate.lk' },
     ],

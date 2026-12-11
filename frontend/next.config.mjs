@@ -20,17 +20,30 @@ const configuredApiOrigin = (() => {
   }
 })();
 
+const hasGA = Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim());
+const hasPixel = Boolean(process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim());
+
 const connectSources = [
   "'self'",
   configuredApiOrigin,
+  ...(hasGA ? ['https://www.google-analytics.com', 'https://analytics.google.com', 'https://*.google-analytics.com'] : []),
+  ...(hasPixel ? ['https://www.facebook.com', 'https://connect.facebook.net'] : []),
   ...(!isProduction ? ['http://localhost:5000', 'http://127.0.0.1:5000', 'ws://localhost:3000'] : []),
 ]
   .filter(Boolean)
   .join(' ');
 
+const scriptSources = [
+  "'self'",
+  "'unsafe-inline'",
+  ...(hasGA ? ['https://www.googletagmanager.com'] : []),
+  ...(hasPixel ? ['https://connect.facebook.net'] : []),
+  ...(!isProduction ? ["'unsafe-eval'"] : []),
+].join(' ');
+
 const cspDirectives = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${!isProduction ? " 'unsafe-eval'" : ''}`,
+  `script-src ${scriptSources}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
@@ -83,6 +96,12 @@ const nextConfig = {
         source: '/images/(.*)',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
+        source: '/llms.txt',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
         ],
       },
     ];

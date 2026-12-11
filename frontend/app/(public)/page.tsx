@@ -36,20 +36,38 @@ export default async function ProfessionalPublicLandingPage() {
     '@context': 'https://schema.org',
     '@graph': [
       {
-        '@type': 'EducationalOrganization',
+        '@type': ['EducationalOrganization', 'LocalBusiness'],
         name: instituteConfig.brand.legalName,
         alternateName: instituteConfig.brand.name,
         url: APP_URL,
         logo: `${APP_URL}/images/logo.png`,
+        image: `${APP_URL}/images/hero-student-hd.jpg`,
         description: instituteConfig.about.leadParagraph,
         foundingDate: String(instituteConfig.brand.establishedYear),
         telephone: instituteConfig.contact.generalPhone.trim(),
-        email: instituteConfig.contact.generalEmail.trim(),
+        priceRange: 'LKR',
         address: {
           '@type': 'PostalAddress',
           streetAddress: instituteConfig.contact.headquartersAddress,
+          addressLocality: 'Matara',
           addressCountry: 'LK',
         },
+        openingHoursSpecification: [
+          {
+            '@type': 'OpeningHoursSpecification',
+            dayOfWeek: [
+              'Monday',
+              'Tuesday',
+              'Wednesday',
+              'Thursday',
+              'Friday',
+              'Saturday',
+              'Sunday',
+            ],
+            opens: '08:00',
+            closes: '20:00',
+          },
+        ],
         sameAs: instituteConfig.contact.socialLinks.map((s) => s.url),
       },
       {

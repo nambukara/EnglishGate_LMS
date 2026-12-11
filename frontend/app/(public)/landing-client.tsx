@@ -38,6 +38,7 @@ import {
   Instagram,
   Facebook,
   Twitter,
+  Youtube,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -432,18 +433,18 @@ export function LandingClient({
             <div className="lg:col-span-7 space-y-6 max-w-2xl">
               <div>
                 <span className="text-xl sm:text-3xl lg:text-4xl font-semibold text-slate-700 tracking-tight block">
-                  Lets
+                  EnglishGate Sri Lanka
                 </span>
                 <h1 className="text-4xl sm:text-6xl lg:text-7xl xl:text-8xl font-black text-[#2563eb] tracking-tight leading-none my-1 sm:my-2 break-words">
-                  E-learning
+                  Master English
                 </h1>
                 <span className="text-3xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold text-slate-800 tracking-tight leading-tight block">
-                  at your home
+                  {instituteConfig.hero.headline}
                 </span>
               </div>
 
               <p className="text-slate-500 text-sm sm:text-base leading-relaxed max-w-md">
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam.
+                {instituteConfig.hero.subheadline}
               </p>
 
               {/* Action Buttons */}
@@ -463,38 +464,47 @@ export function LandingClient({
               {/* Social Media Row at Bottom Left */}
               <div className="pt-6 sm:pt-10 flex items-center gap-2.5">
                 <a
-                  href="https://instagram.com"
+                  href="https://instagram.com/englishgate.lk"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="w-8 h-8 rounded-full border border-indigo-200 text-indigo-400 hover:text-[#2563eb] hover:border-indigo-400 hover:bg-white flex items-center justify-center transition-colors"
-                  aria-label="Instagram"
+                  aria-label="EnglishGate Instagram"
                 >
                   <Instagram className="h-4 w-4" />
                 </a>
                 <a
-                  href="https://facebook.com"
+                  href="https://facebook.com/englishgate.lk"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="w-8 h-8 rounded-full border border-indigo-200 text-indigo-400 hover:text-[#2563eb] hover:border-indigo-400 hover:bg-white flex items-center justify-center transition-colors"
-                  aria-label="Facebook"
+                  aria-label="EnglishGate Facebook"
                 >
                   <Facebook className="h-4 w-4" />
                 </a>
                 <a
-                  href="https://twitter.com"
+                  href="https://x.com/englishgate_lk"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="w-8 h-8 rounded-full border border-indigo-200 text-indigo-400 hover:text-[#2563eb] hover:border-indigo-400 hover:bg-white flex items-center justify-center transition-colors"
-                  aria-label="Twitter"
+                  aria-label="EnglishGate X Profile"
                 >
                   <Twitter className="h-4 w-4" />
                 </a>
                 <a
-                  href="https://wa.me/94770000000"
+                  href="https://youtube.com/@englishgate_lk"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="w-8 h-8 rounded-full border border-indigo-200 text-indigo-400 hover:text-[#2563eb] hover:border-indigo-400 hover:bg-white flex items-center justify-center transition-colors"
-                  aria-label="WhatsApp"
+                  aria-label="EnglishGate YouTube Channel"
+                >
+                  <Youtube className="h-4 w-4" />
+                </a>
+                <a
+                  href={`https://wa.me/${instituteConfig.contact.whatsApp.replace(/\D/g, '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-8 h-8 rounded-full border border-indigo-200 text-indigo-400 hover:text-[#2563eb] hover:border-indigo-400 hover:bg-white flex items-center justify-center transition-colors"
+                  aria-label="EnglishGate WhatsApp"
                 >
                   <Phone className="h-3.5 w-3.5" />
                 </a>
@@ -507,14 +517,14 @@ export function LandingClient({
               <div className="absolute -top-6 -right-2 sm:-top-8 sm:right-4 w-60 h-60 sm:w-72 sm:h-72 lg:w-84 lg:h-84 bg-gradient-to-tr from-[#dcfce7] via-[#ecfdf5] to-[#f0fdf4] rounded-[52px] rotate-[26deg] shadow-lg shadow-emerald-500/10 pointer-events-none z-0" />
 
               {/* Asymmetrical Organic Blob Container */}
-              <div
-                className="relative z-10 w-full max-w-[300px] xs:max-w-[360px] sm:max-w-[430px] lg:max-w-[480px] aspect-[1.12/1] overflow-hidden shadow-2xl shadow-indigo-900/10 bg-white border border-white/60"
-                style={{ borderRadius: '38% 62% 68% 32% / 42% 42% 58% 58%' }}
-              >
-                <img
+              <div className="relative z-10 w-full max-w-[300px] xs:max-w-[360px] sm:max-w-[430px] lg:max-w-[480px] aspect-[1.12/1] overflow-hidden shadow-2xl shadow-indigo-900/10 bg-white border border-white/60 rounded-[38%_62%_68%_32%/42%_42%_58%_58%]">
+                <Image
                   src="/images/hero-student-hd.jpg"
-                  alt="Student e-learning with headphones at home"
-                  className="w-full h-full object-cover object-center transform hover:scale-105 transition-transform duration-700"
+                  alt="Sri Lankan student learning English online via EnglishGate LMS"
+                  fill
+                  priority
+                  sizes="(max-width: 768px) 360px, 480px"
+                  className="object-cover object-center transform hover:scale-105 transition-transform duration-700"
                 />
               </div>
 
@@ -1350,8 +1360,22 @@ export function LandingClient({
                   <div className="flex items-start gap-3">
                     <Mail className="h-5 w-5 text-[#2563eb] shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-bold text-slate-900">Admissions Email</p>
-                      <p className="text-xs text-[#2563eb] font-mono mt-0.5">{instituteConfig.contact.admissionsEmail}</p>
+                      <p className="font-bold text-slate-900">Admissions Support</p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Submit an inquiry via the form or{' '}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const [user, domain] = instituteConfig.contact.admissionsEmail.trim().split('@');
+                            if (user && domain) {
+                              window.location.href = `mailto:${user}@${domain}`;
+                            }
+                          }}
+                          className="text-[#2563eb] font-semibold underline hover:text-[#1d4ed8]"
+                        >
+                          email our admissions desk
+                        </button>
+                      </p>
                     </div>
                   </div>
 

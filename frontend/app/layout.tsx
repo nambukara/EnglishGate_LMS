@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Poppins } from 'next/font/google';
+import Script from 'next/script';
 import './globals.css';
 import { AuthProvider } from '@/hooks/use-auth';
 
@@ -11,15 +12,17 @@ const poppins = Poppins({
 });
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://englishgate.lk';
+const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
+const metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim();
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: 'EnglishGate Institute - Premier Hybrid English Language LMS Sri Lanka',
-    template: '%s | EnglishGate Institute Sri Lanka',
+    default: 'EnglishGate | Hybrid English LMS Sri Lanka',
+    template: '%s | EnglishGate',
   },
   description:
-    'Premier English language higher educational institute in Sri Lanka blending physical campus excellence in Colombo, Kandy, and Gampaha with interactive Zoom virtual live lectures and cloud archives.',
+    'Learn English in Sri Lanka with EnglishGate. Hybrid physical classes & live Zoom lectures for Spoken English, IELTS, and Business English.',
   keywords: [
     'EnglishGate',
     'English Language Institute Sri Lanka',
@@ -83,6 +86,22 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={`scroll-smooth ${poppins.variable}`}>
       <body className="min-h-screen antialiased bg-slate-50 text-slate-900 font-sans selection:bg-blue-900 selection:text-white" suppressHydrationWarning>
+        {gaMeasurementId && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}`}
+              strategy="afterInteractive"
+            />
+            <Script id="google-analytics" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${gaMeasurementId}');`}
+            </Script>
+          </>
+        )}
+        {metaPixelId && (
+          <Script id="meta-pixel" strategy="afterInteractive">
+            {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init', '${metaPixelId}');fbq('track', 'PageView');`}
+          </Script>
+        )}
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
