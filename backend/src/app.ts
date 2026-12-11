@@ -6,6 +6,8 @@ import cookieParser from 'cookie-parser';
 import { config } from './config/env';
 import apiRouter from './modules';
 import publicRoutes from './modules/public/public.routes';
+import teacherRoutes from './modules/teachers/teachers.routes';
+import { authenticate, authorize } from './middleware/auth';
 import { zoomController } from './modules/zoom/zoom.controller';
 import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFoundHandler';
@@ -82,6 +84,9 @@ const createApp = (): Application => {
 
   // Direct public alias (/api/public)
   app.use('/api/public', publicRoutes);
+
+  // Direct admin teachers alias (/api/admin/teachers)
+  app.use('/api/admin/teachers', authenticate, authorize('ADMIN'), teacherRoutes);
 
   // API Version 1 prefix
   app.use(config.API_PREFIX, apiRouter);

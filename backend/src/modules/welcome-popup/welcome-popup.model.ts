@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IWelcomePopupSlideDocument extends Document {
-  title: string;
+  title?: string;
   imageUrl: string;
   targetUrl: string;
   description?: string;
@@ -16,7 +16,7 @@ const welcomePopupSlideSchema = new Schema<IWelcomePopupSlideDocument>(
   {
     title: {
       type: String,
-      required: [true, 'Slide title is required'],
+      default: '',
       trim: true,
       maxlength: [150, 'Title cannot exceed 150 characters'],
     },

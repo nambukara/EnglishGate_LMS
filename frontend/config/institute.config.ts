@@ -56,7 +56,7 @@ export interface InstituteConfig {
     onlineTitle: string;
     onlinePoints: string[];
   };
-  campuses: InstituteCampus[];
+  campuses?: InstituteCampus[];
   contact: {
     headquartersAddress: string;
     generalPhone: string;

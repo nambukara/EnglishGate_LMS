@@ -9,8 +9,6 @@ import {
   Sparkles,
   ArrowRight,
   ExternalLink,
-  Volume2,
-  Calendar,
 } from 'lucide-react';
 import { welcomePopupApi, WelcomePopupSlide } from '@/services/welcome-popup';
 
@@ -112,7 +110,7 @@ export function WelcomePopupModal() {
 
     autoSlideTimerRef.current = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % slides.length);
-    }, 6500);
+    }, 6000);
 
     return () => {
       if (autoSlideTimerRef.current) clearInterval(autoSlideTimerRef.current);
@@ -168,7 +166,7 @@ export function WelcomePopupModal() {
 
   return (
     <>
-      {/* Floating Re-open Badge at Bottom Corner (Visible when popup is minimized/closed) */}
+      {/* Floating Re-open Badge at Bottom Corner (Visible when popup is dismissed/closed) */}
       {!isOpen && hasInteracted && slides.length > 0 && (
         <button
           type="button"
@@ -192,14 +190,13 @@ export function WelcomePopupModal() {
       {/* Main Modal Backdrop & Dialog */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200"
           onClick={handleClose}
           role="dialog"
           aria-modal="true"
-          aria-labelledby="welcome-popup-title"
         >
           <div
-            className="relative w-full max-w-lg sm:max-w-xl rounded-[2rem] bg-white shadow-2xl border border-slate-100 overflow-hidden transform animate-in zoom-in-95 duration-200 max-h-[90dvh] flex flex-col"
+            className="relative w-full max-w-lg sm:max-w-xl md:max-w-2xl rounded-[2rem] bg-white shadow-2xl border border-slate-100 overflow-hidden transform animate-in zoom-in-95 duration-200 max-h-[92dvh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
@@ -230,30 +227,35 @@ export function WelcomePopupModal() {
               </button>
             </div>
 
-            {/* Scrollable Modal Content */}
-            <div className="overflow-y-auto flex-1 p-4 sm:p-5 space-y-4">
-              {/* Photo Area: Adaptive container that displays full flyer/photo without clipping text */}
+            {/* Modal Body: Pure Clickable Promotional Image Banner */}
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4">
               <div
-                className="relative w-full rounded-2xl overflow-hidden bg-slate-900 group cursor-pointer shadow-sm select-none border border-slate-200/80 min-h-[220px] max-h-[380px] sm:max-h-[420px] flex items-center justify-center"
+                className="relative w-full rounded-2xl overflow-hidden bg-slate-900 group cursor-pointer shadow-sm select-none border border-slate-200/80 min-h-[240px] max-h-[460px] sm:max-h-[500px] flex items-center justify-center"
                 onClick={() => handleSlideClick(currentSlide.targetUrl)}
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
-                title={`Click to view: ${currentSlide.targetUrl}`}
+                title={`Click to open offer: ${currentSlide.targetUrl}`}
               >
-                {/* Subtle blurred backdrop behind image so transparent/different aspect ratios look rich */}
+                {/* Subtle blurred backdrop behind image for all aspect ratios */}
                 <div
                   className="absolute inset-0 bg-cover bg-center filter blur-lg opacity-35 scale-110 pointer-events-none transition-all duration-500"
                   style={{ backgroundImage: `url(${currentSlide.imageUrl})` }}
                 />
 
-                {/* Main Graphic - object-contain prevents text/contact info on flyers from being cropped! */}
+                {/* Main Graphic Banner - object-contain preserves all visual details & text on promotional images */}
                 <img
                   key={`slide-img-${currentIndex}`}
                   src={currentSlide.imageUrl}
-                  alt={currentSlide.title}
-                  className="relative z-10 max-h-[340px] sm:max-h-[380px] w-auto max-w-full object-contain mx-auto group-hover:scale-[1.01] transition-transform duration-300"
+                  alt="Special Offer"
+                  className="relative z-10 max-h-[440px] sm:max-h-[480px] w-auto max-w-full object-contain mx-auto group-hover:scale-[1.01] transition-transform duration-300"
                 />
+
+                {/* Floating "Click to open" pill badge visible on hover */}
+                <div className="absolute bottom-3 right-3 z-20 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900/85 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-md pointer-events-none">
+                  <span>Click to view offer</span>
+                  <ArrowRight className="h-3 w-3" />
+                </div>
 
                 {/* Previous & Next Slide Arrow Buttons */}
                 {slides.length > 1 && (
@@ -278,27 +280,11 @@ export function WelcomePopupModal() {
                   </>
                 )}
               </div>
-
-              {/* Slide Headline & Description */}
-              <div className="space-y-1.5 pt-1">
-                <h3
-                  id="welcome-popup-title"
-                  onClick={() => handleSlideClick(currentSlide.targetUrl)}
-                  className="text-base sm:text-lg font-black text-slate-900 leading-snug cursor-pointer hover:text-[#2563eb] transition-colors"
-                >
-                  {currentSlide.title}
-                </h3>
-                {currentSlide.description && (
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
-                    {currentSlide.description}
-                  </p>
-                )}
-              </div>
             </div>
 
             {/* Bottom Controls & Action Bar */}
-            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-              {/* Pagination Dots (if multi-slide) or Auto-pause notice */}
+            <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3 shrink-0">
+              {/* Pagination Dots (if multi-slide) or Subtle helper text */}
               {slides.length > 1 ? (
                 <div className="flex items-center gap-1.5">
                   {slides.map((_, idx) => (
@@ -316,13 +302,13 @@ export function WelcomePopupModal() {
                   ))}
                 </div>
               ) : (
-                <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">
+                <span className="text-[11px] text-slate-400 font-medium">
                   Click banner to explore offer
                 </span>
               )}
 
-              {/* Right Side Actions: "Don't show again" + Dismiss + CTA Button */}
-              <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+              {/* Right Side: "Don't show again" + Dismiss Button */}
+              <div className="flex items-center gap-3">
                 <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 cursor-pointer select-none">
                   <input
                     type="checkbox"
@@ -333,24 +319,13 @@ export function WelcomePopupModal() {
                   <span>Don&apos;t show again</span>
                 </label>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleClose}
-                    className="px-3 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 rounded-full hover:bg-slate-200/60 transition-colors cursor-pointer"
-                  >
-                    Dismiss
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSlideClick(currentSlide.targetUrl)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] px-4.5 py-2 text-xs font-bold text-white shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
-                  >
-                    <span>{currentSlide.buttonText || 'Explore Now'}</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="px-3.5 py-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 rounded-full hover:bg-slate-200/60 transition-colors cursor-pointer border border-slate-200/60"
+                >
+                  Dismiss
+                </button>
               </div>
             </div>
           </div>

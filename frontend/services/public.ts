@@ -1,4 +1,9 @@
-import { ApiResponse, Course } from '../types';
+import {
+  ApiResponse,
+  Course,
+  TeacherPublicProfile,
+  TeacherProfileDetailResponse,
+} from '../types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
 
@@ -42,6 +47,14 @@ export interface PublicCourseFilterParams {
   search?: string;
   category?: string;
   deliveryMode?: string;
+}
+
+export interface PublicTeacherFilterParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  specialization?: string;
+  featured?: boolean;
 }
 
 export interface PublicInstituteInfo {
@@ -100,6 +113,35 @@ export const publicApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  },
+
+  /**
+   * Fetch active, publicly accessible teachers with pagination and filters
+   */
+  getTeachers: async (params: PublicTeacherFilterParams = {}) => {
+    const query = new URLSearchParams();
+    if (params.page) query.append('page', params.page.toString());
+    if (params.limit) query.append('limit', params.limit.toString());
+    if (params.search) query.append('search', params.search);
+    if (params.specialization) query.append('specialization', params.specialization);
+    if (params.featured !== undefined) query.append('featured', String(params.featured));
+
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return fetchPublic<TeacherPublicProfile[]>(`/public/teachers${qs}`);
+  },
+
+  /**
+   * Fetch featured active teachers for landing page
+   */
+  getFeaturedTeachers: async (limit = 3) => {
+    return fetchPublic<TeacherPublicProfile[]>(`/public/teachers/featured?limit=${limit}`);
+  },
+
+  /**
+   * Fetch a single teacher public profile by slug or ID with assigned active courses
+   */
+  getTeacherBySlug: async (slug: string) => {
+    return fetchPublic<TeacherProfileDetailResponse>(`/public/teachers/${encodeURIComponent(slug)}`);
   },
 };
 

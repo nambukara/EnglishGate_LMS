@@ -10,7 +10,6 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  Image as ImageIcon,
   CheckCircle2,
   AlertCircle,
   Upload,
@@ -18,7 +17,7 @@ import {
   RefreshCw,
   X,
   Layers,
-  Check,
+  ArrowRight,
 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
@@ -40,15 +39,11 @@ export default function WelcomePopupManagerPage() {
   const [editingSlide, setEditingSlide] = useState<WelcomePopupSlide | null>(null);
   const [previewModalSlide, setPreviewModalSlide] = useState<WelcomePopupSlide | null>(null);
 
-  // Form State
+  // Simplified Form State: Image + Clickable Target Link URL + Active Status
   const [formData, setFormData] = useState<CreatePopupSlideInput>({
-    title: '',
     imageUrl: '',
     targetUrl: '/courses',
-    description: '',
-    buttonText: 'Explore Now',
     isActive: true,
-    order: 0,
   });
   const [formError, setFormError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -73,13 +68,9 @@ export default function WelcomePopupManagerPage() {
   const handleOpenCreate = () => {
     setEditingSlide(null);
     setFormData({
-      title: '',
       imageUrl: '/images/hero-student-hd.jpg',
       targetUrl: '/courses',
-      description: '',
-      buttonText: 'Explore Now',
       isActive: true,
-      order: slides.length,
     });
     setFormError(null);
     setIsModalOpen(true);
@@ -88,13 +79,9 @@ export default function WelcomePopupManagerPage() {
   const handleOpenEdit = (slide: WelcomePopupSlide) => {
     setEditingSlide(slide);
     setFormData({
-      title: slide.title,
       imageUrl: slide.imageUrl,
       targetUrl: slide.targetUrl,
-      description: slide.description || '',
-      buttonText: slide.buttonText || 'Explore Now',
       isActive: slide.isActive,
-      order: slide.order,
     });
     setFormError(null);
     setIsModalOpen(true);
@@ -104,8 +91,8 @@ export default function WelcomePopupManagerPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 4 * 1024 * 1024) {
-      setFormError('Image size exceeds 4MB. Please upload a compressed image.');
+    if (file.size > 5 * 1024 * 1024) {
+      setFormError('Image size exceeds 5MB. Please upload a compressed image.');
       return;
     }
 
@@ -124,7 +111,7 @@ export default function WelcomePopupManagerPage() {
     setActionLoading(true);
     try {
       await welcomePopupApi.updateSlide(slide.id, { isActive: !slide.isActive });
-      setSuccess(`Slide "${slide.title}" ${!slide.isActive ? 'activated' : 'deactivated'}.`);
+      setSuccess(`Slide ${!slide.isActive ? 'activated' : 'deactivated'}.`);
       await loadSlides();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to toggle slide status');
@@ -134,12 +121,12 @@ export default function WelcomePopupManagerPage() {
   };
 
   const handleDelete = async (slide: WelcomePopupSlide) => {
-    if (!confirm(`Are you sure you want to delete the slide "${slide.title}"?`)) return;
+    if (!confirm('Are you sure you want to delete this welcome slide?')) return;
 
     setActionLoading(true);
     try {
       await welcomePopupApi.deleteSlide(slide.id);
-      setSuccess(`Slide "${slide.title}" deleted.`);
+      setSuccess('Slide deleted.');
       await loadSlides();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to delete slide');
@@ -152,10 +139,6 @@ export default function WelcomePopupManagerPage() {
     e.preventDefault();
     setFormError(null);
 
-    if (!formData.title.trim()) {
-      setFormError('Please provide a slide title.');
-      return;
-    }
     if (!formData.imageUrl.trim()) {
       setFormError('Please provide or upload a photo for the slide.');
       return;
@@ -169,10 +152,10 @@ export default function WelcomePopupManagerPage() {
     try {
       if (editingSlide) {
         await welcomePopupApi.updateSlide(editingSlide.id, formData);
-        setSuccess(`Slide "${formData.title}" updated successfully.`);
+        setSuccess('Slide updated successfully.');
       } else {
         await welcomePopupApi.createSlide(formData);
-        setSuccess(`Slide "${formData.title}" added to welcome popup.`);
+        setSuccess('Slide added to welcome popup.');
       }
       setIsModalOpen(false);
       await loadSlides();
@@ -190,7 +173,7 @@ export default function WelcomePopupManagerPage() {
       <DashboardLayout
         currentRole="ADMIN"
         title="Welcome Popup Manager"
-        subtitle="Manage promotional slides and announcement banners shown in the welcome popup on the landing page."
+        subtitle="Manage promotional images shown in the landing page welcome popup. Visitors click the image to navigate directly to your link."
         action={
           <div className="flex items-center gap-2">
             <Button
@@ -209,7 +192,7 @@ export default function WelcomePopupManagerPage() {
               className="rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white hover:shadow-md hover:shadow-blue-500/20 text-xs font-bold gap-1.5"
             >
               <Plus className="h-4 w-4" />
-              <span>Add New Slide</span>
+              <span>Add New Image Slide</span>
             </Button>
           </div>
         }
@@ -297,7 +280,7 @@ export default function WelcomePopupManagerPage() {
                     Welcome Slides Catalog
                   </CardTitle>
                   <CardDescription className="text-xs text-slate-500">
-                    Each slide appears inside the landing page welcome modal with high-resolution imagery and clickable redirects.
+                    Visitors see these promotional flyers on the landing page. Clicking an image directly navigates to the assigned URL.
                   </CardDescription>
                 </div>
                 <Link
@@ -322,7 +305,7 @@ export default function WelcomePopupManagerPage() {
                   <Sparkles className="h-10 w-10 text-slate-300 mx-auto" />
                   <p className="text-sm font-bold text-slate-700">No Welcome Slides Created Yet</p>
                   <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                    Add your first photo and clickable link to create an interactive welcome popup for visitors.
+                    Add your first image and clickable link to create an interactive promotional popup for visitors.
                   </p>
                   <Button
                     size="sm"
@@ -330,7 +313,7 @@ export default function WelcomePopupManagerPage() {
                     className="rounded-full bg-[#2563eb] text-white text-xs font-bold"
                   >
                     <Plus className="h-3.5 w-3.5 mr-1" />
-                    Create First Slide
+                    Add First Slide
                   </Button>
                 </div>
               ) : (
@@ -340,72 +323,58 @@ export default function WelcomePopupManagerPage() {
                       key={slide.id || index}
                       className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50/60 transition-colors"
                     >
-                      {/* Left: Thumbnail & Content */}
-                      <div className="flex items-start gap-4 min-w-0">
+                      {/* Left: Thumbnail & Link Details */}
+                      <div className="flex items-center gap-4 min-w-0">
                         {/* Slide Thumbnail */}
                         <div
-                          className="relative h-20 w-32 sm:h-24 sm:w-40 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0 shadow-2xs group cursor-pointer"
+                          className="relative h-20 w-32 sm:h-24 sm:w-44 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/80 shrink-0 shadow-2xs group cursor-pointer"
                           onClick={() => setPreviewModalSlide(slide)}
                           title="Click to view full preview"
                         >
                           <img
                             src={slide.imageUrl}
-                            alt={slide.title}
-                            className="h-full w-full object-cover object-center group-hover:scale-105 transition-transform"
+                            alt="Welcome Popup Slide"
+                            className="h-full w-full object-cover object-center group-hover:scale-105 transition-transform duration-200"
                           />
-                          <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-                            <Eye className="h-4 w-4 drop-shadow" />
+                          <div className="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                            <Eye className="h-5 w-5 drop-shadow" />
                           </div>
                         </div>
 
-                        {/* Slide Details */}
+                        {/* Slide Link Info & Active Badge */}
                         <div className="space-y-1.5 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-sm font-extrabold text-slate-900 truncate">
-                              {slide.title}
-                            </h3>
+                          <div className="flex items-center gap-2">
                             <Badge
                               variant="outline"
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                slide.isActive
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : 'bg-slate-100 text-slate-500 border-slate-200'
-                              }`}
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${slide.isActive
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-slate-100 text-slate-500 border-slate-200'
+                                }`}
                             >
                               {slide.isActive ? 'Active' : 'Inactive'}
                             </Badge>
-                            <span className="text-[10px] font-mono text-slate-400">
-                              Order #{slide.order}
-                            </span>
                           </div>
 
-                          {slide.description && (
-                            <p className="text-xs text-slate-500 line-clamp-2 max-w-xl">
-                              {slide.description}
-                            </p>
-                          )}
-
-                          {/* Target Link Preview */}
-                          <div className="flex items-center gap-2 pt-0.5">
-                            <span className="text-[10px] font-semibold text-slate-400 flex items-center gap-1">
-                              <LinkIcon className="h-3 w-3" />
-                              Link:
+                          {/* Target Link */}
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1 shrink-0">
+                              <LinkIcon className="h-3 w-3 text-[#2563eb]" />
+                              Clickable Link:
                             </span>
                             <a
                               href={slide.targetUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-xs font-bold text-[#2563eb] hover:underline flex items-center gap-1 truncate max-w-xs"
+                              className="text-xs font-mono font-bold text-[#2563eb] hover:underline flex items-center gap-1 truncate max-w-xs sm:max-w-md"
                             >
                               <span className="truncate">{slide.targetUrl}</span>
                               <ExternalLink className="h-3 w-3 shrink-0" />
                             </a>
-                            {slide.buttonText && (
-                              <span className="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded font-medium">
-                                Button: &quot;{slide.buttonText}&quot;
-                              </span>
-                            )}
                           </div>
+
+                          <p className="text-[11px] text-slate-400">
+                            Clicking image in modal navigates directly to this destination.
+                          </p>
                         </div>
                       </div>
 
@@ -463,11 +432,11 @@ export default function WelcomePopupManagerPage() {
         </div>
 
         {/* ========================================================
-            MODAL 1: ADD / EDIT WELCOME POPUP SLIDE
+            MODAL 1: ADD / EDIT WELCOME POPUP SLIDE (IMAGE + LINK)
         ======================================================== */}
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150 overflow-y-auto">
-            <div className="relative w-full max-w-xl rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-8">
+            <div className="relative w-full max-w-lg rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-8">
               {/* Modal Header */}
               <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div className="flex items-center gap-2.5">
@@ -479,7 +448,7 @@ export default function WelcomePopupManagerPage() {
                       {editingSlide ? 'Edit Welcome Slide' : 'Add New Welcome Slide'}
                     </h3>
                     <p className="text-[11px] text-slate-500 font-medium">
-                      Configure photo, title, and clickable link for visitors.
+                      Set up the image and clickable URL destination.
                     </p>
                   </div>
                 </div>
@@ -501,23 +470,9 @@ export default function WelcomePopupManagerPage() {
                   </div>
                 )}
 
-                {/* Title */}
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Slide Headline / Title <span className="text-red-500">*</span>
-                  </label>
-                  <Input
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    placeholder="e.g. December Intake Discounts Now Open!"
-                    required
-                    className="text-xs h-10 rounded-xl"
-                  />
-                </div>
-
                 {/* Photo / Image URL & File Upload */}
                 <div>
-                  <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center justify-between mb-1.5">
                     <label className="text-xs font-bold text-slate-700">
                       Photo / Banner Image <span className="text-red-500">*</span>
                     </label>
@@ -542,44 +497,18 @@ export default function WelcomePopupManagerPage() {
                   <Input
                     value={formData.imageUrl}
                     onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                    placeholder="e.g. /images/hero-student-hd.jpg or https://..."
+                    placeholder="Enter image URL or upload photo above..."
                     required
                     className="text-xs h-10 rounded-xl font-mono text-[11px]"
                   />
 
-                  {/* Preset Quick Selectors */}
-                  <div className="flex items-center gap-2 mt-2">
-                    <span className="text-[10px] font-bold text-slate-400">Presets:</span>
-                    <button
-                      type="button"
-                      onClick={() => setFormData({ ...formData, imageUrl: '/images/hero-student-hd.jpg' })}
-                      className="text-[10px] font-semibold text-slate-600 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 px-2 py-0.5 rounded transition-colors"
-                    >
-                      Student HD
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFormData({ ...formData, imageUrl: '/images/hero-illustration.jpg' })}
-                      className="text-[10px] font-semibold text-slate-600 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 px-2 py-0.5 rounded transition-colors"
-                    >
-                      Illustration
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFormData({ ...formData, imageUrl: '/images/hero-reference.jpg' })}
-                      className="text-[10px] font-semibold text-slate-600 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 px-2 py-0.5 rounded transition-colors"
-                    >
-                      Reference
-                    </button>
-                  </div>
-
                   {/* Photo Preview */}
                   {formData.imageUrl && (
-                    <div className="mt-3 relative h-36 w-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                    <div className="mt-3 relative h-48 w-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center">
                       <img
                         src={formData.imageUrl}
                         alt="Preview"
-                        className="w-full h-full object-cover object-center"
+                        className="w-full h-full object-contain"
                         onError={(e) => {
                           (e.target as HTMLElement).style.display = 'none';
                         }}
@@ -600,71 +529,9 @@ export default function WelcomePopupManagerPage() {
                     required
                     className="text-xs h-10 rounded-xl font-mono text-[11px]"
                   />
-                  <div className="flex items-center gap-2 mt-1.5">
-                    <span className="text-[10px] font-bold text-slate-400">Quick Links:</span>
-                    <button
-                      type="button"
-                      onClick={() => setFormData({ ...formData, targetUrl: '/courses' })}
-                      className="text-[10px] font-semibold text-slate-600 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 px-2 py-0.5 rounded"
-                    >
-                      /courses
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFormData({ ...formData, targetUrl: '/register' })}
-                      className="text-[10px] font-semibold text-slate-600 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 px-2 py-0.5 rounded"
-                    >
-                      /register
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFormData({ ...formData, targetUrl: '#contact' })}
-                      className="text-[10px] font-semibold text-slate-600 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 px-2 py-0.5 rounded"
-                    >
-                      #contact
-                    </button>
-                  </div>
-                </div>
-
-                {/* Description */}
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Description / Subtitle (Optional)
-                  </label>
-                  <textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Brief description shown below the headline..."
-                    rows={2}
-                    className="w-full text-xs rounded-xl border border-slate-200 p-2.5 focus:border-[#2563eb] focus:ring-1 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-
-                {/* Button Text & Order */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Button Label
-                    </label>
-                    <Input
-                      value={formData.buttonText}
-                      onChange={(e) => setFormData({ ...formData, buttonText: e.target.value })}
-                      placeholder="e.g. Explore Now"
-                      className="text-xs h-9 rounded-xl"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Display Order
-                    </label>
-                    <Input
-                      type="number"
-                      value={formData.order}
-                      onChange={(e) => setFormData({ ...formData, order: parseInt(e.target.value, 10) || 0 })}
-                      className="text-xs h-9 rounded-xl"
-                    />
-                  </div>
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    When visitors click this image in the welcome popup, they will be navigated to this URL.
+                  </p>
                 </div>
 
                 {/* Active Checkbox */}
@@ -710,7 +577,7 @@ export default function WelcomePopupManagerPage() {
         ======================================================== */}
         {previewModalSlide && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-200"
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200"
             onClick={() => setPreviewModalSlide(null)}
           >
             <div
@@ -719,12 +586,6 @@ export default function WelcomePopupManagerPage() {
             >
               {/* Header */}
               <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 via-white to-blue-50/40 shrink-0">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-100/90 text-[#2563eb] text-[11px] font-extrabold uppercase tracking-wider">
-                    <Sparkles className="h-3 w-3" />
-                    Special Announcement (Preview)
-                  </span>
-                </div>
 
                 <button
                   type="button"
@@ -736,58 +597,32 @@ export default function WelcomePopupManagerPage() {
                 </button>
               </div>
 
-              {/* Body */}
-              <div className="overflow-y-auto flex-1 p-4 sm:p-5 space-y-4">
-                <div className="relative w-full rounded-2xl overflow-hidden bg-slate-900 shadow-sm select-none border border-slate-200/80 min-h-[220px] max-h-[380px] sm:max-h-[420px] flex items-center justify-center">
+              {/* Body: Pure Clickable Image Banner */}
+              <div className="overflow-y-auto flex-1 p-4 sm:p-5">
+                <a
+                  href={previewModalSlide.targetUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group relative block w-full rounded-2xl overflow-hidden bg-slate-900 shadow-sm select-none border border-slate-200/80 min-h-[220px] max-h-[420px] cursor-pointer"
+                  title={`Click to open: ${previewModalSlide.targetUrl}`}
+                >
                   <div
                     className="absolute inset-0 bg-cover bg-center filter blur-lg opacity-35 scale-110 pointer-events-none"
                     style={{ backgroundImage: `url(${previewModalSlide.imageUrl})` }}
                   />
                   <img
                     src={previewModalSlide.imageUrl}
-                    alt={previewModalSlide.title}
-                    className="relative z-10 max-h-[340px] sm:max-h-[380px] w-auto max-w-full object-contain mx-auto"
+                    alt="Welcome Banner Preview"
+                    className="relative z-10 max-h-[380px] w-auto max-w-full object-contain mx-auto group-hover:scale-[1.01] transition-transform duration-200"
                   />
-                </div>
-
-                <div className="space-y-1.5 pt-1">
-                  <h3 className="text-base sm:text-lg font-black text-slate-900 leading-snug">
-                    {previewModalSlide.title}
-                  </h3>
-                  {previewModalSlide.description && (
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
-                      {previewModalSlide.description}
-                    </p>
-                  )}
-                </div>
+                  <div className="absolute bottom-3 right-3 z-20 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900/85 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-md">
+                    <span>Click to open link</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </div>
+                </a>
               </div>
 
-              {/* Footer */}
-              <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3 shrink-0">
-                <span className="text-[11px] text-slate-400 font-medium">
-                  Links to: <span className="font-mono text-slate-600">{previewModalSlide.targetUrl}</span>
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPreviewModalSlide(null)}
-                    className="rounded-full text-xs font-bold"
-                  >
-                    Close Preview
-                  </Button>
-                  <a
-                    href={previewModalSlide.targetUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] px-4.5 py-2 text-xs font-bold text-white shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:scale-[1.02] active:scale-95 transition-all"
-                  >
-                    <span>{previewModalSlide.buttonText || 'Explore Now'}</span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </div>
-              </div>
+
             </div>
           </div>
         )}

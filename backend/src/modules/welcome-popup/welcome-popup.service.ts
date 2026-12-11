@@ -2,7 +2,7 @@ import { WelcomePopupSlideModel, IWelcomePopupSlideDocument } from './welcome-po
 import { ApiError } from '../../utils/apiError';
 
 export interface CreatePopupSlideInput {
-  title: string;
+  title?: string;
   imageUrl: string;
   targetUrl: string;
   description?: string;
@@ -83,9 +83,6 @@ export class WelcomePopupService {
    * Create a new welcome popup slide (Admin)
    */
   public async createSlide(input: CreatePopupSlideInput): Promise<IWelcomePopupSlideDocument> {
-    if (!input.title || !input.title.trim()) {
-      throw ApiError.badRequest('Slide title is required');
-    }
     if (!input.imageUrl || !input.imageUrl.trim()) {
       throw ApiError.badRequest('Slide photo/image is required');
     }
@@ -93,8 +90,9 @@ export class WelcomePopupService {
       throw ApiError.badRequest('Clickable target URL link is required');
     }
 
+    const title = input.title?.trim() || 'Announcement';
     const newSlide = await WelcomePopupSlideModel.create({
-      title: input.title.trim(),
+      title,
       imageUrl: input.imageUrl.trim(),
       targetUrl: input.targetUrl.trim(),
       description: input.description?.trim() || '',

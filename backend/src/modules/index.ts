@@ -50,6 +50,7 @@ router.use('/sms', smsRoutes);
 router.use('/reports', reportsRoutes);
 router.use('/public', publicRoutes);
 router.use('/welcome-popup', welcomePopupRoutes);
+router.use('/admin/teachers', authenticate, authorize('ADMIN'), teacherRoutes);
 router.post('/webhooks/zoom', zoomController.handleWebhook);
 router.get('/admin/integrations/zoom/status', authenticate, authorize('ADMIN'), zoomController.getStatus);
 

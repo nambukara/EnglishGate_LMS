@@ -3,7 +3,7 @@ import { fetchWithCredentials } from './http-client';
 
 export interface WelcomePopupSlide {
   id: string;
-  title: string;
+  title?: string;
   imageUrl: string;
   targetUrl: string;
   description?: string;
@@ -15,7 +15,7 @@ export interface WelcomePopupSlide {
 }
 
 export interface CreatePopupSlideInput {
-  title: string;
+  title?: string;
   imageUrl: string;
   targetUrl: string;
   description?: string;
