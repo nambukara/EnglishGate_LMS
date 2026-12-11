@@ -39,7 +39,6 @@ const createApp = (): Application => {
           }
         : false,
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
-      frameguard: { action: 'deny' },
       hsts: isProduction
         ? {
             maxAge: 31536000,
