@@ -1,5 +1,6 @@
 import { CourseModel } from '../courses/courses.model';
 import { UserModel } from '../users/users.model';
+import { CenterManagerModel } from '../center-managers/center-managers.model';
 import { ContactInquiryModel } from './public.model';
 import { ApiError } from '../../utils/apiError';
 
@@ -23,7 +24,8 @@ export class PublicService {
     const query: any = { status: 'ACTIVE' };
 
     if (filter.search) {
-      const searchRegex = new RegExp(filter.search.trim(), 'i');
+      const escapedSearch = filter.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const searchRegex = new RegExp(escapedSearch, 'i');
       query.$or = [{ title: searchRegex }, { code: searchRegex }, { description: searchRegex }];
     }
 
@@ -99,17 +101,24 @@ export class PublicService {
    * Fetch verified public institute statistics and info
    */
   public async getInstituteInfo() {
-    const [activeCoursesCount, activeTeachersCount, activeStudentsCount] = await Promise.all([
-      CourseModel.countDocuments({ status: 'ACTIVE' }),
-      UserModel.countDocuments({ role: 'TEACHER', status: 'ACTIVE' }),
-      UserModel.countDocuments({ role: 'STUDENT', status: 'ACTIVE' }),
-    ]);
+    const [activeCoursesCount, activeTeachersCount, activeStudentsCount, branchCodes, centerManagerCount] =
+      await Promise.all([
+        CourseModel.countDocuments({ status: 'ACTIVE' }),
+        UserModel.countDocuments({ role: 'TEACHER', status: 'ACTIVE' }),
+        UserModel.countDocuments({ role: 'STUDENT', status: 'ACTIVE' }),
+        CenterManagerModel.distinct('branchCode'),
+        CenterManagerModel.countDocuments(),
+      ]);
+
+    const distinctBranches = branchCodes.filter(
+      (code): code is string => typeof code === 'string' && code.trim().length > 0
+    ).length;
 
     return {
       activeCourses: activeCoursesCount,
       activeTeachers: activeTeachersCount,
       activeStudents: activeStudentsCount,
-      branchesCount: 3,
+      branchesCount: distinctBranches > 0 ? distinctBranches : centerManagerCount,
       establishedYear: 2021,
       currency: 'LKR',
       billingCycle: '8th - 7th monthly',

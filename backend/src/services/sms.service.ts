@@ -154,8 +154,17 @@ export class SmsService {
 
     const effectiveSenderId = senderId || config.OZONESENDER_SENDER_ID || 'oZone Demo';
 
-    // 1. In development or when API key is not configured, log mock SMS
+    // 1. In development or test when API key is not configured, log mock SMS
     if (!this.isConfigured()) {
+      if (config.NODE_ENV === 'production') {
+        console.error('❌ [SMS ERROR] oZoneSender SMS gateway is not configured in production.');
+        return {
+          success: false,
+          error: 'SMS gateway is not configured in production',
+          recipient: formattedPhone,
+        };
+      }
+
       console.log('----------------------------------------------------');
       console.log('📱 [MOCK SMS DISPATCH - oZoneSender]');
       console.log(`To        : ${formattedPhone}`);

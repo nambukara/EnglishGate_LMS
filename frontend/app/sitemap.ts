@@ -1,10 +1,30 @@
 import { MetadataRoute } from 'next';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+
+async function fetchPublicList<T>(endpoint: string): Promise<T[]> {
+  if (!API_BASE_URL.startsWith('http')) return [];
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
+    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+      next: { revalidate: 3600 },
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    if (!res.ok) return [];
+    const json = await res.json();
+    return Array.isArray(json?.data) ? json.data : [];
+  } catch {
+    return [];
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://englishgate.lk';
   const currentDate = new Date().toISOString();
 
-  return [
+  const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${baseUrl}/`,
       lastModified: currentDate,
@@ -48,5 +68,30 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.3,
     },
   ];
+
+  const [courses, teachers] = await Promise.all([
+    fetchPublicList<{ id?: string; _id?: string; updatedAt?: string }>('/public/courses?limit=50'),
+    fetchPublicList<{ id?: string; slug?: string; updatedAt?: string }>('/public/teachers?limit=50'),
+  ]);
+
+  const courseRoutes: MetadataRoute.Sitemap = courses
+    .filter((c) => c.id || c._id)
+    .map((c) => ({
+      url: `${baseUrl}/courses/${c.id || c._id}`,
+      lastModified: c.updatedAt || currentDate,
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    }));
+
+  const teacherRoutes: MetadataRoute.Sitemap = teachers
+    .filter((t) => t.slug || t.id)
+    .map((t) => ({
+      url: `${baseUrl}/teachers/${t.slug || t.id}`,
+      lastModified: t.updatedAt || currentDate,
+      changeFrequency: 'weekly',
+      priority: 0.7,
+    }));
+
+  return [...staticRoutes, ...courseRoutes, ...teacherRoutes];
 }
 

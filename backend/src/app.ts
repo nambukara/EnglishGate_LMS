@@ -18,10 +18,28 @@ const createApp = (): Application => {
   const app = express();
   const isProduction = config.NODE_ENV === 'production';
 
+  app.disable('x-powered-by');
+  if (isProduction) {
+    // Respect reverse proxy headers (X-Forwarded-For, X-Forwarded-Proto) for rate limiting & secure cookies
+    app.set('trust proxy', 1);
+  }
+
   // Security Headers via Helmet
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
+      contentSecurityPolicy: isProduction
+        ? {
+            directives: {
+              defaultSrc: ["'none'"],
+              frameAncestors: ["'none'"],
+              baseUri: ["'none'"],
+              formAction: ["'none'"],
+            },
+          }
+        : false,
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      frameguard: { action: 'deny' },
       hsts: isProduction
         ? {
             maxAge: 31536000,
@@ -40,7 +58,7 @@ const createApp = (): Application => {
     ? config.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
     : [];
   const allowedOrigins = isProduction
-    ? [config.CLIENT_URL, ...extraOrigins]
+    ? [config.CLIENT_URL, ...extraOrigins].filter((o) => o && o !== '*')
     : [config.CLIENT_URL, 'http://localhost:3000', 'http://127.0.0.1:3000', ...extraOrigins];
 
   app.use(
@@ -48,7 +66,7 @@ const createApp = (): Application => {
       origin: (origin, callback) => {
         // Allow requests with no origin (e.g. mobile apps, curl, or same-server requests)
         if (!origin) return callback(null, true);
-        if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+        if (allowedOrigins.includes(origin) || (!isProduction && allowedOrigins.includes('*'))) {
           return callback(null, true);
         }
         return callback(new Error('Blocked by CORS policy: Origin not allowed'));
@@ -56,6 +74,7 @@ const createApp = (): Application => {
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+      maxAge: 86400,
     })
   );
 

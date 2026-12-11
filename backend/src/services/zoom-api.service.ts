@@ -90,6 +90,9 @@ export class ZoomApiService {
    */
   public async getAccessToken(): Promise<string> {
     if (!this.isConfigured() || config.NODE_ENV === 'test') {
+      if (config.NODE_ENV === 'production') {
+        throw new Error('Zoom Server-to-Server OAuth credentials are not configured in production.');
+      }
       // In local dev/test without credentials, return mock token
       return 'mock_zoom_access_token_dev_environment';
     }
@@ -181,6 +184,9 @@ export class ZoomApiService {
     const timezone = payload.timezone || 'Asia/Colombo';
 
     if (!this.isConfigured() || config.NODE_ENV === 'test') {
+      if (config.NODE_ENV === 'production') {
+        throw new Error('Zoom Server-to-Server OAuth credentials are not configured in production.');
+      }
       // Mock generation for local development / testing without live Zoom account
       const mockMeetingId = Math.floor(1000000000 + Math.random() * 9000000000).toString();
       return {
