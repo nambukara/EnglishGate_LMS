@@ -64,6 +64,8 @@ export class EmailService {
       } catch (err) {
         console.error('❌ Failed to dispatch password reset email via SMTP:', err);
       }
+    } else if (config.NODE_ENV === 'production') {
+      console.error('❌ SMTP transporter is not configured in production; password reset email was not sent.');
     } else {
       // In development or test, log to console for debugging
       console.log('----------------------------------------------------');
@@ -113,6 +115,8 @@ export class EmailService {
       } catch (err) {
         console.error('❌ Failed to dispatch OTP verification email via SMTP:', err);
       }
+    } else if (config.NODE_ENV === 'production') {
+      console.error('❌ SMTP transporter is not configured in production; registration OTP email was not sent.');
     } else {
       console.log('----------------------------------------------------');
       console.log(`📧 [MOCK EMAIL] Registration OTP Sent To: ${toEmail}`);

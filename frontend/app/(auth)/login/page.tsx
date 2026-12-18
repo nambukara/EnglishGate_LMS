@@ -1,17 +1,22 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
 import { UserRole } from '@/types';
-import { Eye, EyeOff, User, AlertCircle, ArrowRight, Sparkles, Lock } from 'lucide-react';
+import { Eye, EyeOff, User, AlertCircle, ArrowRight, Lock, Clock } from 'lucide-react';
 import { instituteConfig } from '@/config/institute.config';
+import { LoadingIndicator } from '@/components/common/loading-indicator';
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { login } = useAuth();
+
+  const isSessionExpired = searchParams?.get('expired') === 'true';
+  const redirectUrl = searchParams?.get('redirect');
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -33,7 +38,10 @@ export default function LoginPage() {
 
     try {
       const user = await login({ identifier: identifier.trim(), password });
-      const targetDashboard = roleRedirectMap[user.role] || '/admin/dashboard';
+      const targetDashboard =
+        redirectUrl && redirectUrl.startsWith('/') && !redirectUrl.startsWith('/login')
+          ? redirectUrl
+          : roleRedirectMap[user.role] || '/admin/dashboard';
       router.push(targetDashboard);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Invalid credentials or connection error. Please try again.');
@@ -44,14 +52,28 @@ export default function LoginPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header & Aesthetic Capsule Badge */}
+      {/* Header */}
       <div className="space-y-2">
-
         <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 leading-tight">
           Sign In to Your Account
         </h2>
-
+        <p className="text-xs text-slate-500 font-medium">
+          Enter your credentials to access your {instituteConfig.brand.name} portal.
+        </p>
       </div>
+
+      {/* Session Expired / Token Missing Notification */}
+      {isSessionExpired && (
+        <div className="rounded-2xl bg-amber-50 border border-amber-200/90 p-4 text-xs font-medium text-amber-800 flex items-start gap-3 animate-in fade-in duration-150 shadow-xs">
+          <Clock className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <span className="font-bold">Session Ended</span>
+            <p className="leading-snug text-[11px] text-amber-700">
+              Your authentication token was missing or has expired. Please sign in again to continue.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Error Alert Banner */}
       {error && (
@@ -92,7 +114,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="text-slate-400 hover:text-[#2563eb] transition-colors focus:outline-none p-1"
+                className="text-slate-400 hover:text-[#2563eb] transition-colors focus:outline-none p-1 cursor-pointer"
                 tabIndex={-1}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
@@ -150,5 +172,19 @@ export default function LoginPage() {
         </Link>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center">
+          <LoadingIndicator message="Loading Portal Sign In..." />
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }

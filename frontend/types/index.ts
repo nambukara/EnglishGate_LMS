@@ -399,5 +399,79 @@ export interface MyEnrolledCourseItem {
 
 export * from '@/services/attendance';
 
+export interface TeacherSocialLinks {
+  linkedin?: string;
+  website?: string;
+  twitter?: string;
+  facebook?: string;
+}
+
+export interface TeacherPublicProfile {
+  id: string;
+  userId: string;
+  userCode?: string;
+  slug: string;
+  name: string;
+  firstName: string;
+  lastName: string;
+  specialization: string[];
+  bio: string;
+  qualifications: string[];
+  experienceYears: number;
+  profileImage: string;
+  phoneNumber?: string;
+  showContactNumber: boolean;
+  socialLinks: TeacherSocialLinks;
+  isFeatured: boolean;
+  activeCoursesCount: number;
+}
+
+export interface TeacherProfileDetailResponse {
+  teacher: TeacherPublicProfile;
+  courses: Course[];
+  relatedTeachers: TeacherPublicProfile[];
+}
+
+export interface AdminTeacherProfile {
+  id: string;
+  userId: string;
+  userCode?: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  email: string;
+  phoneNumber?: string;
+  status: string;
+  profileImage: string;
+  specialization: string[];
+  bio: string;
+  qualifications: string[];
+  experienceYears: number;
+  isPublic: boolean;
+  isFeatured: boolean;
+  slug?: string;
+  showContactNumber: boolean;
+  publicContactNumber?: string;
+  socialLinks: TeacherSocialLinks;
+  activeCoursesCount: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface UpdateTeacherProfilePayload {
+  isPublic?: boolean;
+  isFeatured?: boolean;
+  slug?: string;
+  specialization?: string[];
+  bio?: string;
+  qualifications?: string[];
+  experienceYears?: number;
+  showContactNumber?: boolean;
+  publicContactNumber?: string;
+  socialLinks?: TeacherSocialLinks;
+  profileImage?: string;
+}
+
+
 
 

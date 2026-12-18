@@ -37,8 +37,11 @@ services:
       PORT: 5000
       API_PREFIX: /api/v1
       CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
       MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:-root}:${MONGO_INITDB_ROOT_PASSWORD:-admin_secret_password}@mongodb:27017/${MONGO_DATABASE:-englishgate_lms}?authSource=admin
-      JWT_SECRET: ${JWT_SECRET:-super_secret_jwt_access_token_key_change_in_production_min_32_chars}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in production}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET must be set in production}
+      COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set in production}
     networks:
       - englishgate_network
     volumes:
@@ -65,7 +68,8 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      NEXT_PUBLIC_API_URL: http://localhost:5000/api/v1
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:5000/api/v1}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
     networks:
       - englishgate_network
     ports:

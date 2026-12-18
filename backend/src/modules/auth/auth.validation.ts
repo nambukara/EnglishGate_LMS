@@ -154,3 +154,12 @@ export const verifyRegistrationOtpSchema = z.object({
   otp: z.string().length(6, 'Verification code must be exactly 6 digits'),
 });
 
+export const mfaVerifySchema = z.object({
+  mfaToken: z.string().min(10, 'MFA session token is required'),
+  otp: z.string().regex(/^\d{6}$/, 'MFA verification code must be exactly 6 digits'),
+});
+
+export const mfaResendSchema = z.object({
+  mfaToken: z.string().min(10, 'MFA session token is required'),
+});
+

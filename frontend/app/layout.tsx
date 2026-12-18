@@ -1,15 +1,28 @@
 import type { Metadata } from 'next';
+import { Poppins } from 'next/font/google';
+import Script from 'next/script';
 import './globals.css';
 import { AuthProvider } from '@/hooks/use-auth';
 
+const poppins = Poppins({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700', '800', '900'],
+  display: 'swap',
+  variable: '--font-poppins',
+});
+
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://englishgate.lk';
+const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
+const metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim();
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://englishgate.lk'),
+  metadataBase: new URL(appUrl),
   title: {
-    default: 'EnglishGate Institute - Premier Hybrid English Language LMS Sri Lanka',
-    template: '%s | EnglishGate Institute Sri Lanka',
+    default: 'EnglishGate | Hybrid English LMS Sri Lanka',
+    template: '%s | EnglishGate',
   },
   description:
-    'Premier English language higher educational institute in Sri Lanka blending physical campus excellence in Colombo, Kandy, and Gampaha with interactive Zoom virtual live lectures and cloud archives.',
+    'Learn English in Sri Lanka with EnglishGate. Hybrid physical classes & live Zoom lectures for Spoken English, IELTS, and Business English.',
   keywords: [
     'EnglishGate',
     'English Language Institute Sri Lanka',
@@ -21,20 +34,47 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: 'EnglishGate Educational Institute (Pvt) Ltd' }],
   creator: 'EnglishGate Institute',
+  alternates: {
+    canonical: '/',
+  },
+  icons: {
+    icon: '/images/logo.png',
+    apple: '/images/logo.png',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
   openGraph: {
     type: 'website',
     locale: 'en_LK',
-    url: 'https://englishgate.lk',
+    url: appUrl,
     title: 'EnglishGate Institute - Premier Hybrid English Language LMS Sri Lanka',
     description:
       'Learn Today. Build Your Future. Quality English education through expert teachers, interactive Zoom classes, and physical campuses across Sri Lanka.',
     siteName: 'EnglishGate Institute LMS',
+    images: [
+      {
+        url: '/images/hero-student-hd.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'EnglishGate Institute - Premier Hybrid English Language LMS Sri Lanka',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'EnglishGate Institute - Hybrid LMS Sri Lanka',
     description:
       'Empowering English Fluency In Person & Online via Zoom across Colombo, Kandy, and Gampaha.',
+    images: ['/images/hero-student-hd.jpg'],
   },
 };
 
@@ -44,16 +84,24 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning className="scroll-smooth">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,500;1,600;1,700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html lang="en" suppressHydrationWarning className={`scroll-smooth ${poppins.variable}`}>
       <body className="min-h-screen antialiased bg-slate-50 text-slate-900 font-sans selection:bg-blue-900 selection:text-white" suppressHydrationWarning>
+        {gaMeasurementId && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}`}
+              strategy="afterInteractive"
+            />
+            <Script id="google-analytics" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${gaMeasurementId}');`}
+            </Script>
+          </>
+        )}
+        {metaPixelId && (
+          <Script id="meta-pixel" strategy="afterInteractive">
+            {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init', '${metaPixelId}');fbq('track', 'PageView');`}
+          </Script>
+        )}
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

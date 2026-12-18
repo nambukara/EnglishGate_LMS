@@ -959,6 +959,15 @@ export function UnifiedCourseManager({
                 Back to Courses
               </Button>
             </Link>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setIsSmsModalOpen(true)}
+              className="h-9 gap-1.5 text-xs border-blue-200 text-[#2563eb] hover:bg-blue-50 shadow-2xs font-bold cursor-pointer"
+            >
+              <MessageSquare className="h-4 w-4" />
+              <span>Broadcast SMS</span>
+            </Button>
             {activeTab === 'attendance' && (
               <Button
                 size="sm"

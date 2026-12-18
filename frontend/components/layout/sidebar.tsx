@@ -16,6 +16,7 @@ import {
   X,
   LogOut,
   MessageSquare,
+  Sparkles,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { UserRole } from '@/types';
@@ -68,7 +69,7 @@ export function Sidebar({
             setEnrolledCount(res.data.length);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [currentRole]);
 
@@ -83,7 +84,7 @@ export function Sidebar({
         dotColor: 'bg-orange-500',
       },
       {
-        label: 'Calendar',
+        label: 'Attendance',
         href: '/student/attendance',
         icon: Calendar,
         dotColor: 'bg-orange-500',
@@ -104,7 +105,7 @@ export function Sidebar({
       { label: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
       { label: 'Courses', href: '/admin/courses', icon: GraduationCap, badgeType: 'orange', dotColor: 'bg-orange-500' },
       { label: 'Payments', href: '/admin/payments', icon: CreditCard, dotColor: 'bg-cyan-400' },
-      { label: 'Calendar', href: '/admin/attendance', icon: Calendar, dotColor: 'bg-orange-500' },
+      { label: 'Attendance', href: '/admin/attendance', icon: Calendar, dotColor: 'bg-orange-500' },
       {
         label: 'Live Studio',
         href: '/admin/zoom',
@@ -115,12 +116,13 @@ export function Sidebar({
       },
       { label: 'Team', href: '/admin/users', icon: Users, dotColor: 'bg-blue-600' },
       { label: 'SMS Broadcast', href: '/admin/sms', icon: MessageSquare, dotColor: 'bg-emerald-500' },
+      { label: 'Welcome Popup', href: '/admin/welcome-popup', icon: Sparkles, dotColor: 'bg-purple-500' },
       { label: 'Settings', href: '/admin/profile', icon: Settings },
     ],
     TEACHER: [
       { label: 'Dashboard', href: '/teacher/dashboard', icon: LayoutDashboard },
       { label: 'Courses', href: '/teacher/courses', icon: GraduationCap, badgeType: 'orange', dotColor: 'bg-orange-500' },
-      { label: 'Calendar', href: '/teacher/attendance', icon: Calendar, dotColor: 'bg-orange-500' },
+      { label: 'Attendance', href: '/teacher/attendance', icon: Calendar, dotColor: 'bg-orange-500' },
       {
         label: 'Live Studio',
         href: '/teacher/classes',
@@ -136,7 +138,7 @@ export function Sidebar({
       { label: 'Courses', href: '/center-manager/courses', icon: GraduationCap, badgeType: 'orange', dotColor: 'bg-orange-500' },
       { label: 'Payments', href: '/center-manager/payments', icon: CreditCard, dotColor: 'bg-cyan-400' },
       {
-        label: 'Calendar',
+        label: 'Attendance',
         href: '/center-manager/attendance',
         icon: Calendar,
         dotColor: 'bg-orange-500',
@@ -328,10 +330,10 @@ export function Sidebar({
                           isActive
                             ? 'bg-[#2563eb]'
                             : item.badgeType === 'orange'
-                            ? 'bg-orange-500'
-                            : item.badgeType === 'sky'
-                            ? 'bg-cyan-400'
-                            : item.dotColor || 'bg-slate-400'
+                              ? 'bg-orange-500'
+                              : item.badgeType === 'sky'
+                                ? 'bg-cyan-400'
+                                : item.dotColor || 'bg-slate-400'
                         )}
                       />
                     )}
@@ -348,8 +350,8 @@ export function Sidebar({
                       item.badgeType === 'orange'
                         ? 'bg-[#fff4ed] text-[#e04f16]'
                         : item.badgeType === 'sky'
-                        ? 'bg-[#e8f7f9] text-[#0891b2]'
-                        : 'bg-slate-100 text-slate-700'
+                          ? 'bg-[#e8f7f9] text-[#0891b2]'
+                          : 'bg-slate-100 text-slate-700'
                     )}
                   >
                     {item.badge}

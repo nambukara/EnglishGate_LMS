@@ -10,6 +10,8 @@ import {
   resetPasswordSchema,
   changePasswordSchema,
   updateProfilePictureSchema,
+  mfaVerifySchema,
+  mfaResendSchema,
 } from './auth.validation';
 import { authenticate } from '../../middleware/auth';
 import { loginRateLimiter, passwordResetRateLimiter } from '../../middleware/rateLimiter';
@@ -43,6 +45,22 @@ router.post(
   loginRateLimiter,
   validateRequest({ body: loginSchema }),
   authController.login
+);
+
+// Verify MFA code (for Admin 2FA challenge)
+router.post(
+  '/mfa/verify',
+  loginRateLimiter,
+  validateRequest({ body: mfaVerifySchema }),
+  authController.verifyMfa
+);
+
+// Resend MFA verification code
+router.post(
+  '/mfa/resend',
+  loginRateLimiter,
+  validateRequest({ body: mfaResendSchema }),
+  authController.resendMfa
 );
 
 // Logout

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -98,6 +99,14 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
   // Action Loading
   const [actionLoading, setActionLoading] = useState(false);
 
+  // Deep-linking from Attendance / Student views
+  const searchParams = useSearchParams();
+  const paramAction = searchParams?.get('action');
+  const paramStudentId = searchParams?.get('studentId');
+  const paramStudentCode = searchParams?.get('studentCode');
+  const paramCourseId = searchParams?.get('courseId');
+  const hasInitializedFromParams = useRef(false);
+
   // Generate standard billing months list (12 months of current year)
   const currentYear = new Date().getFullYear();
   const monthNames = [
@@ -148,6 +157,36 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
   useEffect(() => {
     loadAllData();
   }, [loadAllData]);
+
+  // Pre-fill payment recording modal if deep-linked with ?action=record
+  useEffect(() => {
+    if (!loading && courses.length > 0 && !hasInitializedFromParams.current) {
+      if (paramAction === 'record') {
+        hasInitializedFromParams.current = true;
+        setFormError(null);
+        const targetCourse = courses.find((c) => c.id === paramCourseId) || courses[0];
+        setFormCourseId(targetCourse ? targetCourse.id : '');
+        setFormAmount(targetCourse && targetCourse.feeLKR ? targetCourse.feeLKR : 0);
+        if (paramStudentId) {
+          setFormStudentId(paramStudentId);
+        }
+        if (paramStudentCode) {
+          setStudentSearchQuery(paramStudentCode);
+          setSearch(paramStudentCode);
+        }
+        setFormMethod('cash_at_center');
+        setFormBillingMonth(currentBillingMonth);
+        setFormReceiptNumber('');
+        setFormStatus('verified');
+        setFormSlipUrl('');
+        setFormNotes('');
+        setIsRecordModalOpen(true);
+      } else if (paramStudentCode) {
+        hasInitializedFromParams.current = true;
+        setSearch(paramStudentCode);
+      }
+    }
+  }, [loading, courses, paramAction, paramStudentId, paramStudentCode, paramCourseId, currentBillingMonth]);
 
   // Open Record Modal
   const handleOpenRecordModal = () => {

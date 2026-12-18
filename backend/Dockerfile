@@ -6,7 +6,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
-COPY tsconfig.json ./
+COPY tsconfig*.json ./
 COPY src/ ./src/
 
 RUN npm run build
@@ -18,10 +18,13 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-COPY package*.json ./
-RUN npm ci --only=production
+# Pre-create storage directory and assign full ownership to unprivileged node user
+RUN mkdir -p /app/storage && chown -R node:node /app
 
-COPY --from=builder /app/dist ./dist
+COPY --chown=node:node package*.json ./
+RUN npm ci --omit=dev
+
+COPY --from=builder --chown=node:node /app/dist ./dist
 
 EXPOSE 5000
 

@@ -3,6 +3,7 @@ import { AuthenticatedRequest } from '../../types';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { ApiResponse } from '../../utils/apiResponse';
 import { contentService } from './content.service';
+import { auditLogService } from '../audit-logs/audit-logs.service';
 
 export class ContentController {
   // ==========================================
@@ -169,12 +170,27 @@ export class ContentController {
       req.user!
     );
 
+    // Audit log protected file access
+    await auditLogService.log({
+      actorId: req.user!.id,
+      action: 'FILE_ACCESSED',
+      metadata: {
+        accessType: 'VIEW',
+        materialId: material.id,
+        courseId: material.courseId,
+        filename: material.originalFilename,
+      },
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
       `inline; filename="${encodeURIComponent(material.originalFilename)}"`
     );
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'");
     res.sendFile(filePath);
   });
 
@@ -184,12 +200,27 @@ export class ContentController {
       req.user!
     );
 
+    // Audit log protected file download
+    await auditLogService.log({
+      actorId: req.user!.id,
+      action: 'FILE_ACCESSED',
+      metadata: {
+        accessType: 'DOWNLOAD',
+        materialId: material.id,
+        courseId: material.courseId,
+        filename: material.originalFilename,
+      },
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="${encodeURIComponent(material.originalFilename)}"`
     );
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'");
     res.download(filePath, material.originalFilename);
   });
 

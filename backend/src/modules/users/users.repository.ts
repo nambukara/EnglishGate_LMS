@@ -22,7 +22,7 @@ export class UserRepository extends BaseRepository<IUserDocument> {
     if (this.model.db.readyState !== 1) return null;
     const query = this.model.findOne({ email: email.toLowerCase().trim() });
     if (includePassword) {
-      query.select('+passwordHash');
+      query.select('+passwordHash +failedLoginAttempts +lockoutUntil');
     }
     return query.exec();
   }
@@ -36,7 +36,7 @@ export class UserRepository extends BaseRepository<IUserDocument> {
     if (this.model.db.readyState !== 1) return null;
     const query = this.model.findOne({ phoneNumber: phoneNumber.trim() });
     if (includePassword) {
-      query.select('+passwordHash');
+      query.select('+passwordHash +failedLoginAttempts +lockoutUntil');
     }
     return query.exec();
   }
@@ -45,7 +45,7 @@ export class UserRepository extends BaseRepository<IUserDocument> {
     if (this.model.db.readyState !== 1) return null;
     const query = this.model.findOne({ userCode: userCode.toUpperCase().trim() });
     if (includePassword) {
-      query.select('+passwordHash');
+      query.select('+passwordHash +failedLoginAttempts +lockoutUntil');
     }
     return query.exec();
   }
@@ -61,7 +61,7 @@ export class UserRepository extends BaseRepository<IUserDocument> {
       ],
     });
     if (includePassword) {
-      query.select('+passwordHash');
+      query.select('+passwordHash +failedLoginAttempts +lockoutUntil');
     }
     return query.exec();
   }
@@ -77,7 +77,7 @@ export class UserRepository extends BaseRepository<IUserDocument> {
       ],
     });
     if (includePassword) {
-      query.select('+passwordHash');
+      query.select('+passwordHash +failedLoginAttempts +lockoutUntil');
     }
     return query.exec();
   }

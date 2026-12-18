@@ -52,11 +52,13 @@ import {
   Users,
   Trash2,
   Loader2,
+  Globe,
 } from 'lucide-react';
 import { calculateAge, isUnder18 } from '@/lib/age';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
 import { ProfilePictureUploader } from '@/components/common/profile-picture-uploader';
+import { TeacherProfileModal } from '@/components/admin/teacher-profile-modal';
 
 interface UserListViewProps {
   fixedRole?: UserRole;
@@ -94,6 +96,9 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // Teacher Public Profile Modal State
+  const [teacherProfileModalUser, setTeacherProfileModalUser] = useState<User | null>(null);
 
   const activeLayoutRole = layoutRole || 'ADMIN';
 
@@ -758,6 +763,20 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
                                 <Edit className="h-3.5 w-3.5 mr-1" />
                                 Edit
                               </Button>
+
+                              {/* Teacher Public Profile Management */}
+                              {(u.role === 'TEACHER' || fixedRole === 'TEACHER') && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-7 text-xs text-indigo-700 border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100/80 px-2 font-bold gap-1"
+                                  onClick={() => setTeacherProfileModalUser(u)}
+                                  title="Manage teacher public profile on website"
+                                >
+                                  <Globe className="h-3 w-3 text-indigo-600" />
+                                  <span>Public Profile</span>
+                                </Button>
+                              )}
 
                               {/* Direct Detail Page */}
                               <Link href={`/admin/users/${u.id || (u as any)._id}`}>
@@ -1886,6 +1905,21 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
             </div>
           </div>
         </div>
+      )}
+
+      {/* ========================================================
+          MODAL 4: TEACHER PUBLIC PROFILE MANAGEMENT MODAL
+      ======================================================== */}
+      {teacherProfileModalUser && (
+        <TeacherProfileModal
+          isOpen={!!teacherProfileModalUser}
+          onClose={() => setTeacherProfileModalUser(null)}
+          teacherUserId={teacherProfileModalUser.id || (teacherProfileModalUser as any)._id}
+          teacherName={`${teacherProfileModalUser.firstName} ${teacherProfileModalUser.lastName}`}
+          onSuccess={() => {
+            fetchUsers();
+          }}
+        />
       )}
     </DashboardLayout>
   );

@@ -41,6 +41,12 @@ export class AuthController {
 
     const result = await authService.login(req.body, meta);
 
+    // Check if MFA challenge is required for Admin account
+    if ('mfaRequired' in result) {
+      ApiResponse.success(res, result.message, result);
+      return;
+    }
+
     // Set secure HTTP-only cookies
     setAuthCookies(res, result.tokens.accessToken, result.tokens.refreshToken);
 
@@ -48,6 +54,27 @@ export class AuthController {
       user: result.user,
       accessToken: result.tokens.accessToken,
     });
+  });
+
+  public verifyMfa = asyncHandler(async (req: Request, res: Response) => {
+    const meta = {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    };
+
+    const result = await authService.verifyMfa(req.body, meta);
+
+    setAuthCookies(res, result.tokens.accessToken, result.tokens.refreshToken);
+
+    ApiResponse.success(res, 'Two-factor authentication verified successfully', {
+      user: result.user,
+      accessToken: result.tokens.accessToken,
+    });
+  });
+
+  public resendMfa = asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.resendMfa(req.body.mfaToken);
+    ApiResponse.success(res, result.message, result);
   });
 
   public logout = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

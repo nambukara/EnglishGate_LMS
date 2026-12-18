@@ -271,7 +271,7 @@ export default function StudentRegisterPage() {
         address: formData.address.trim() || undefined,
         birthday: formData.birthday,
         isidNumber: formData.isidNumber.trim() || undefined,
-        learningMode: formData.learningMode,
+        learningMode: formData.learningMode || 'online',
         parentName: formData.parentName.trim() || undefined,
         parentPhone: formData.parentPhone.trim() || undefined,
         password: formData.password,
@@ -431,11 +431,10 @@ export default function StudentRegisterPage() {
               type="button"
               onClick={handleResendOtp}
               disabled={resendCooldown > 0 || resendLoading}
-              className={`flex items-center gap-1 font-bold transition-colors ${
-                resendCooldown > 0 || resendLoading
-                  ? 'text-slate-400 cursor-not-allowed'
-                  : 'text-[#2563eb] hover:text-[#4b54dc] hover:underline cursor-pointer'
-              }`}
+              className={`flex items-center gap-1 font-bold transition-colors ${resendCooldown > 0 || resendLoading
+                ? 'text-slate-400 cursor-not-allowed'
+                : 'text-[#2563eb] hover:text-[#4b54dc] hover:underline cursor-pointer'
+                }`}
             >
               <RotateCw className={`h-3 w-3 ${resendLoading ? 'animate-spin' : ''}`} />
               {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
@@ -490,10 +489,7 @@ export default function StudentRegisterPage() {
       <div className="border-b border-indigo-50 pb-3.5 space-y-1.5">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-[#2563eb] text-[11px] font-bold shadow-2xs">
-              <Sparkles className="h-3 w-3" />
-              <span>New Student Enrollment</span>
-            </div>
+
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 block">
               Student Registration
             </h2>
@@ -574,19 +570,6 @@ export default function StudentRegisterPage() {
             />
           </div>
 
-          <Select
-            label="Learning Mode"
-            name="learningMode"
-            value={formData.learningMode}
-            onChange={handleChange}
-            options={[
-              { value: 'online', label: 'Online (Zoom Virtual Classrooms)' },
-              { value: 'physical', label: 'Physical (On-Premise Institute Center)' },
-              { value: 'hybrid', label: 'Hybrid (Both Online & On-Premise)' },
-            ]}
-            className="h-10.5 rounded-xl bg-[#f9faff] border-indigo-200/80 focus:border-[#2563eb] text-xs font-medium"
-          />
-
           {/* Birthday Field with Live Age Indicator */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
@@ -595,11 +578,10 @@ export default function StudentRegisterPage() {
               </label>
               {studentAge !== null && (
                 <span
-                  className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                    isMinor
-                      ? 'bg-amber-50 text-amber-800 border-amber-300 animate-pulse'
-                      : 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                  }`}
+                  className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${isMinor
+                    ? 'bg-amber-50 text-amber-800 border-amber-300 animate-pulse'
+                    : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                    }`}
                 >
                   {isMinor
                     ? `Age: ${studentAge} yrs • Minor (Under 18)`

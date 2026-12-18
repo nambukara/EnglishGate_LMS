@@ -40,6 +40,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser();
   }, [refreshUser]);
 
+  // Listen for global 401 Unauthorized events (token missing or expired)
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setUser(null);
+      setIsLoading(false);
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('englishgate:unauthorized', handleUnauthorized);
+      return () => {
+        window.removeEventListener('englishgate:unauthorized', handleUnauthorized);
+      };
+    }
+  }, []);
+
   const login = async (credentials: LoginCredentials) => {
     setIsLoading(true);
     try {

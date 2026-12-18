@@ -1,41 +1,5 @@
 import { ApiResponse, User, UserRole } from '../types';
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
-
-async function fetchWithCredentials<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
-  const url = `${API_BASE_URL}${endpoint}`;
-  const response = await fetch(url, {
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-    ...options,
-  });
-
-  const data: ApiResponse<T> = await response.json();
-
-  if (!response.ok) {
-    let errorMsg = data.message || `Request failed with status ${response.status}`;
-    if (data.errors) {
-      if (Array.isArray(data.errors) && data.errors.length > 0) {
-        const details = data.errors
-          .map((e: any) => (typeof e === 'string' ? e : e.message || (e.field ? `${e.field}: ${e.message}` : '')))
-          .filter(Boolean);
-        if (details.length > 0) {
-          errorMsg = details.join('. ');
-        }
-      } else if (typeof data.errors === 'string') {
-        errorMsg = data.errors;
-      }
-    }
-    const error = new Error(errorMsg);
-    (error as unknown as { errors?: unknown }).errors = data.errors;
-    throw error;
-  }
-
-  return data;
-}
+import { fetchWithCredentials, API_BASE_URL, handleUnauthorized } from './http-client';
 
 export interface UserFilterParams {
   page?: number;
@@ -156,6 +120,9 @@ export const usersApi = {
       credentials: 'include',
       body: formData,
     });
+    if (response.status === 401) {
+      handleUnauthorized();
+    }
     const data = await response.json();
     if (!response.ok) {
       throw new Error(data.message || 'Failed to upload profile picture');

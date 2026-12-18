@@ -1,6 +1,7 @@
 import { publicService } from './public.service';
 import { CourseModel } from '../courses/courses.model';
 import { UserModel } from '../users/users.model';
+import { CenterManagerModel } from '../center-managers/center-managers.model';
 import { ContactInquiryModel } from './public.model';
 
 describe('Public Module - Service & Endpoints', () => {
@@ -76,9 +77,11 @@ describe('Public Module - Service & Endpoints', () => {
   });
 
   describe('getInstituteInfo', () => {
-    it('should return real active course and teacher counts', async () => {
+    it('should return real active course, teacher, and branch counts', async () => {
       jest.spyOn(CourseModel, 'countDocuments').mockResolvedValue(5 as any);
       jest.spyOn(UserModel, 'countDocuments').mockResolvedValue(8 as any);
+      jest.spyOn(CenterManagerModel, 'distinct').mockResolvedValue(['COL', 'KDY', 'GMP'] as any);
+      jest.spyOn(CenterManagerModel, 'countDocuments').mockResolvedValue(3 as any);
 
       const info = await publicService.getInstituteInfo();
       expect(info.activeCourses).toBe(5);

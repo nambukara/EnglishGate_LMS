@@ -20,6 +20,7 @@ import {
 import { AuthenticatedUser } from '../../types';
 import { ApiError } from '../../utils/apiError';
 import { smsService } from '../../services/sms.service';
+import { auditLogService } from '../audit-logs/audit-logs.service';
 import { isUnder18 } from '../../utils/age';
 
 export class AttendanceService {
@@ -214,6 +215,18 @@ export class AttendanceService {
     if (bulkOps.length > 0) {
       await AttendanceModel.bulkWrite(bulkOps);
     }
+
+    await auditLogService.log({
+      actorId: actorUser.id,
+      action: 'ATTENDANCE_MARKED',
+      metadata: {
+        type: 'COURSE_ATTENDANCE_SHEET',
+        courseId: dto.courseId,
+        date: dateNormalized,
+        sessionType,
+        recordsCount: dto.records.length,
+      },
+    });
 
     // Return the updated sheet for immediate feedback
     return this.getCourseAttendanceSheet(dto.courseId, dateNormalized, actorUser);
@@ -423,6 +436,20 @@ export class AttendanceService {
       },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
+
+    await auditLogService.log({
+      actorId: actorUser.id,
+      action: 'ATTENDANCE_MARKED',
+      targetUserId: userDoc._id.toString(),
+      metadata: {
+        type: 'QUICK_SCAN',
+        courseId: course._id.toString(),
+        studentId: studentDoc._id.toString(),
+        status,
+        date: dateNormalized,
+        sessionType,
+      },
+    });
 
     // 5. Notify parent if minor student and status changed or newly marked
     if (prevStatus !== status) {

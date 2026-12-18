@@ -208,15 +208,15 @@ function CreateUserContent() {
       breadcrumbs={
         isCenterManager
           ? [
-              { label: 'Branch Operations', href: '/center-manager/dashboard' },
-              { label: 'Branch Student Learners', href: '/center-manager/students' },
-              { label: 'Register Student' },
-            ]
+            { label: 'Branch Operations', href: '/center-manager/dashboard' },
+            { label: 'Branch Student Learners', href: '/center-manager/students' },
+            { label: 'Register Student' },
+          ]
           : [
-              { label: 'Admin Dashboard', href: '/admin/dashboard' },
-              { label: 'User Directory', href: '/admin/users' },
-              { label: 'Create Account' },
-            ]
+            { label: 'Admin Dashboard', href: '/admin/dashboard' },
+            { label: 'User Directory', href: '/admin/users' },
+            { label: 'Create Account' },
+          ]
       }
       title={isCenterManager ? 'Register New Student' : 'Create New User Account'}
       subtitle={
@@ -398,11 +398,10 @@ function CreateUserContent() {
                     </label>
                     {calculateAge(formData.birthday) !== null && (
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                          isUnder18(formData.birthday)
-                            ? 'bg-amber-50 text-amber-800 border-amber-300'
-                            : 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                        }`}
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${isUnder18(formData.birthday)
+                          ? 'bg-amber-50 text-amber-800 border-amber-300'
+                          : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                          }`}
                       >
                         {isUnder18(formData.birthday)
                           ? `Age: ${calculateAge(formData.birthday)} yrs (Minor < 18)`
@@ -471,17 +470,16 @@ function CreateUserContent() {
                         value={formData.learningMode}
                         onChange={handleChange}
                         options={[
-                          { value: 'physical', label: 'Physical (On-Premise Branch Attendance)' },
-                          { value: 'online', label: 'Online (Zoom Virtual Classrooms)' },
-                          { value: 'hybrid', label: 'Hybrid (Both Physical & Online)' },
+                          { value: 'physical', label: 'Physical' },
+                          { value: 'online', label: 'Online' },
+
                         ]}
                       />
                     </div>
 
                     {/* Parent details: Required if under 18, optional if adult */}
-                    <div className={`pt-2 border-t border-slate-200 space-y-3 ${
-                      isUnder18(formData.birthday) ? 'bg-amber-50/60 p-3 rounded-lg border border-amber-200' : ''
-                    }`}>
+                    <div className={`pt-2 border-t border-slate-200 space-y-3 ${isUnder18(formData.birthday) ? 'bg-amber-50/60 p-3 rounded-lg border border-amber-200' : ''
+                      }`}>
                       <div className="space-y-0.5">
                         <label className="text-xs font-bold text-slate-800 flex items-center gap-1">
                           <span>Parent / Guardian Information</span>

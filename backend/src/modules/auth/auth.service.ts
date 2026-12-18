@@ -15,6 +15,8 @@ import {
   ChangePasswordPayload,
   AuthResult,
   UserAuthProfile,
+  LoginResult,
+  MfaVerifyPayload,
 } from './auth.types';
 import { ApiError } from '../../utils/apiError';
 import { hashPassword, comparePassword } from '../../utils/password';
@@ -23,7 +25,9 @@ import { generateUniqueUserCode } from '../../utils/userCode';
 import {
   generateAccessToken,
   generateRefreshToken,
+  generateMfaToken,
   verifyRefreshToken,
+  verifyMfaToken,
 } from '../../utils/token';
 import { hashToken } from '../../utils/crypto';
 import { emailService } from '../../services/email.service';
@@ -312,7 +316,7 @@ export class AuthService {
   public async login(
     payload: LoginPayload,
     meta?: { ip?: string; userAgent?: string }
-  ): Promise<AuthResult> {
+  ): Promise<LoginResult> {
     const rawId = payload.identifier.trim();
     // Allow login by unique User ID (e.g. ADM-0001, STU-260001) or Sri Lankan phone number (Email login removed)
     const user = await this.userRepo.findByIdentifier(rawId, true);
@@ -327,18 +331,60 @@ export class AuthService {
       throw ApiError.unauthorized('Invalid login credentials');
     }
 
+    // Check account-level brute-force lockout
+    if (user.lockoutUntil && new Date(user.lockoutUntil) > new Date()) {
+      const remainingMinutes = Math.max(
+        1,
+        Math.ceil((new Date(user.lockoutUntil).getTime() - Date.now()) / (60 * 1000))
+      );
+      await auditLogService.log({
+        actorId: user.id,
+        action: 'UNAUTHORIZED_ACCESS_BLOCKED',
+        targetUserId: user.id,
+        metadata: { reason: 'Login attempt on locked account', remainingMinutes },
+        ipAddress: meta?.ip,
+        userAgent: meta?.userAgent,
+      });
+      throw ApiError.forbidden(
+        `Account temporarily locked due to multiple failed login attempts. Please try again in ${remainingMinutes} minute(s).`
+      );
+    }
+
     // Verify password
     const isPasswordValid = await comparePassword(payload.password, user.passwordHash);
     if (!isPasswordValid) {
+      const attempts = (user.failedLoginAttempts || 0) + 1;
+      const updateData: Record<string, any> = { failedLoginAttempts: attempts };
+
+      if (attempts >= 5) {
+        updateData.lockoutUntil = new Date(Date.now() + 15 * 60 * 1000); // 15 min lockout
+        updateData.failedLoginAttempts = 0;
+        await auditLogService.log({
+          actorId: user.id,
+          action: 'UNAUTHORIZED_ACCESS_BLOCKED',
+          targetUserId: user.id,
+          metadata: { reason: 'Account locked due to 5 consecutive failed login attempts' },
+          ipAddress: meta?.ip,
+          userAgent: meta?.userAgent,
+        });
+      }
+
+      await this.userRepo.update(user.id, updateData);
+
       await auditLogService.log({
         actorId: user.id,
         action: 'LOGIN_FAILED',
         targetUserId: user.id,
-        metadata: { reason: 'Incorrect password' },
+        metadata: { reason: 'Incorrect password', failedAttempts: attempts },
         ipAddress: meta?.ip,
         userAgent: meta?.userAgent,
       });
       throw ApiError.unauthorized('Invalid login credentials');
+    }
+
+    // Password is valid -> reset failed attempts and lockout
+    if (user.failedLoginAttempts || user.lockoutUntil) {
+      await this.userRepo.update(user.id, { failedLoginAttempts: 0, lockoutUntil: null });
     }
 
     // Check account status
@@ -350,6 +396,64 @@ export class AuthService {
     }
     if (user.status === 'PENDING_VERIFICATION') {
       throw ApiError.forbidden('Your account is pending verification.');
+    }
+
+    // MFA Challenge for ADMIN accounts
+    const isMfaEnforcedForAdmin =
+      user.role === 'ADMIN' && (user.mfaEnabled || config.ADMIN_MFA_ENFORCED);
+
+    if (isMfaEnforcedForAdmin) {
+      const mfaOtp = Math.floor(100000 + Math.random() * 900000).toString();
+      const otpHash = crypto.createHash('sha256').update(mfaOtp).digest('hex');
+      const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+
+      await OtpVerificationModel.findOneAndUpdate(
+        { email: user.email, purpose: 'ADMIN_MFA' },
+        {
+          email: user.email,
+          phoneNumber: user.phoneNumber,
+          otpHash,
+          purpose: 'ADMIN_MFA',
+          attempts: 0,
+          verified: false,
+          expiresAt,
+        },
+        { upsert: true, new: true }
+      );
+
+      const mfaToken = generateMfaToken(user.id);
+
+      // Dispatch via email and SMS
+      emailService
+        .sendRegistrationOtpEmail({
+          toEmail: user.email,
+          recipientName: user.firstName,
+          otp: mfaOtp,
+        })
+        .catch((err) => console.error('Failed to dispatch Admin MFA email:', err));
+
+      if (user.phoneNumber) {
+        smsService
+          .sendPasswordResetOtpSms({
+            recipientPhone: user.phoneNumber,
+            recipientName: user.firstName,
+            otp: mfaOtp,
+          })
+          .catch((err) => console.error('Failed to dispatch Admin MFA SMS:', err));
+      }
+
+      const maskedPhone =
+        user.phoneNumber && user.phoneNumber.length >= 7
+          ? `${user.phoneNumber.slice(0, 3)}••••${user.phoneNumber.slice(-3)}`
+          : user.email;
+
+      return {
+        mfaRequired: true,
+        mfaToken,
+        message: `Two-factor authentication required. A 6-digit verification code has been dispatched to ${maskedPhone}.`,
+        maskedDestination: maskedPhone,
+        ...(config.NODE_ENV !== 'production' ? { devOtp: mfaOtp } : {}),
+      };
     }
 
     // Update last login timestamp
@@ -419,6 +523,166 @@ export class AuthService {
         accessToken,
         refreshToken,
       },
+    };
+  }
+
+  public async verifyMfa(
+    payload: MfaVerifyPayload,
+    meta?: { ip?: string; userAgent?: string }
+  ): Promise<AuthResult> {
+    let decoded;
+    try {
+      decoded = verifyMfaToken(payload.mfaToken);
+    } catch {
+      throw ApiError.unauthorized('MFA session token is invalid or has expired. Please sign in again.');
+    }
+
+    const user = await this.userRepo.findById(decoded.userId);
+    if (!user) {
+      throw ApiError.unauthorized('User associated with this MFA session was not found');
+    }
+
+    const otpRecord = await OtpVerificationModel.findOne({
+      email: user.email,
+      purpose: 'ADMIN_MFA',
+    });
+
+    if (!otpRecord) {
+      throw ApiError.badRequest('No active MFA verification request found. Please sign in again.');
+    }
+
+    if (new Date() > otpRecord.expiresAt) {
+      await OtpVerificationModel.deleteOne({ _id: otpRecord._id });
+      throw ApiError.badRequest('MFA verification code has expired. Please sign in again.');
+    }
+
+    if (otpRecord.attempts >= 5) {
+      await OtpVerificationModel.deleteOne({ _id: otpRecord._id });
+      throw ApiError.badRequest('Maximum MFA verification attempts exceeded. Please sign in again.');
+    }
+
+    const inputHash = crypto.createHash('sha256').update(payload.otp.trim()).digest('hex');
+    if (inputHash !== otpRecord.otpHash) {
+      otpRecord.attempts += 1;
+      await otpRecord.save();
+      const remaining = 5 - otpRecord.attempts;
+      throw ApiError.badRequest(
+        `Invalid MFA verification code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`
+      );
+    }
+
+    // Clean up verified OTP record
+    await OtpVerificationModel.deleteOne({ _id: otpRecord._id });
+
+    // Update last login
+    await this.userRepo.updateLastLogin(user.id);
+
+    const tokenPayload = {
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+    };
+
+    const accessToken = generateAccessToken(tokenPayload);
+    const refreshToken = generateRefreshToken(tokenPayload);
+
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    await this.authRepo.create({
+      userId: user._id,
+      token: refreshToken,
+      expiresAt,
+      ipAddress: meta?.ip,
+      userAgent: meta?.userAgent,
+    });
+
+    await auditLogService.log({
+      actorId: user.id,
+      action: 'LOGIN_SUCCESS',
+      targetUserId: user.id,
+      metadata: { role: user.role, mfaVerified: true },
+      ipAddress: meta?.ip,
+      userAgent: meta?.userAgent,
+    });
+
+    return {
+      user: {
+        id: user.id,
+        userCode: user.userCode,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        phoneNumber: user.phoneNumber,
+        role: user.role,
+        status: user.status,
+        profileImage: user.profileImage,
+        gender: user.gender,
+        address: user.address,
+        birthday: user.birthday,
+        lastLoginAt: new Date(),
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+      },
+      tokens: {
+        accessToken,
+        refreshToken,
+      },
+    };
+  }
+
+  public async resendMfa(mfaToken: string): Promise<{ message: string; expiresInSeconds: number; devOtp?: string }> {
+    let decoded;
+    try {
+      decoded = verifyMfaToken(mfaToken);
+    } catch {
+      throw ApiError.unauthorized('MFA session token is invalid or has expired. Please sign in again.');
+    }
+
+    const user = await this.userRepo.findById(decoded.userId);
+    if (!user) {
+      throw ApiError.unauthorized('User not found');
+    }
+
+    const mfaOtp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otpHash = crypto.createHash('sha256').update(mfaOtp).digest('hex');
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+
+    await OtpVerificationModel.findOneAndUpdate(
+      { email: user.email, purpose: 'ADMIN_MFA' },
+      {
+        email: user.email,
+        phoneNumber: user.phoneNumber,
+        otpHash,
+        purpose: 'ADMIN_MFA',
+        attempts: 0,
+        verified: false,
+        expiresAt,
+      },
+      { upsert: true, new: true }
+    );
+
+    emailService
+      .sendRegistrationOtpEmail({
+        toEmail: user.email,
+        recipientName: user.firstName,
+        otp: mfaOtp,
+      })
+      .catch((err) => console.error('Failed to resend Admin MFA email:', err));
+
+    if (user.phoneNumber) {
+      smsService
+        .sendPasswordResetOtpSms({
+          recipientPhone: user.phoneNumber,
+          recipientName: user.firstName,
+          otp: mfaOtp,
+        })
+        .catch((err) => console.error('Failed to resend Admin MFA SMS:', err));
+    }
+
+    return {
+      message: 'A new 6-digit verification code has been dispatched to your email and phone.',
+      expiresInSeconds: 300,
+      ...(config.NODE_ENV !== 'production' ? { devOtp: mfaOtp } : {}),
     };
   }
 
@@ -644,6 +908,9 @@ export class AuthService {
       passwordHash: newPasswordHash,
       passwordResetToken: undefined,
       passwordResetExpires: undefined,
+      passwordChangedAt: new Date(),
+      failedLoginAttempts: 0,
+      lockoutUntil: null,
     });
 
     // Revoke all existing sessions for security
@@ -683,7 +950,11 @@ export class AuthService {
 
     await this.userRepo.update(user.id, {
       passwordHash: newPasswordHash,
+      passwordChangedAt: new Date(),
     });
+
+    // Invalidate all active refresh tokens for security
+    await this.authRepo.revokeAllUserTokens(user.id);
 
     // Record audit event
     await auditLogService.log({

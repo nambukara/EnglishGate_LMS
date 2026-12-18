@@ -4,6 +4,7 @@ import { verifyAccessToken } from '../utils/token';
 import { ACCESS_TOKEN_COOKIE } from '../utils/cookie';
 import { ApiError } from '../utils/apiError';
 import { UserModel } from '../modules/users/users.model';
+import { config } from '../config/env';
 
 export const authenticate = async (
   req: AuthenticatedRequest,
@@ -55,11 +56,22 @@ export const authenticate = async (
         throw ApiError.forbidden('Your account is pending verification.');
       }
 
+      // Invalidate session if password was changed after token issuance
+      if (user.passwordChangedAt && decoded.iat) {
+        const tokenIssuedMs = decoded.iat * 1000;
+        if (tokenIssuedMs < user.passwordChangedAt.getTime() - 1000) {
+          throw ApiError.unauthorized('Session has expired due to a recent password change. Please sign in again.');
+        }
+      }
+
       userRole = user.role;
       userStatus = user.status;
       userFirstName = user.firstName;
       userLastName = user.lastName;
       userPhoneNumber = user.phoneNumber;
+    } else if (config.NODE_ENV === 'production') {
+      // Fail closed in production when the database is unavailable
+      throw new ApiError(503, 'Authentication service temporarily unavailable. Please try again shortly.');
     } else {
       // In offline / test environments, enforce claims from verified cryptographic token
       if (decoded.status === 'SUSPENDED') {

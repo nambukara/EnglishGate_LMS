@@ -8,34 +8,7 @@ import {
   LessonType,
   ResourceType,
 } from '../types';
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
-
-async function fetchWithCredentials<T>(
-  endpoint: string,
-  options: RequestInit = {}
-): Promise<ApiResponse<T>> {
-  const url = `${API_BASE_URL}${endpoint}`;
-  const response = await fetch(url, {
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-    ...options,
-  });
-
-  const data: ApiResponse<T> = await response.json();
-
-  if (!response.ok) {
-    const errorMsg = data.message || `Request failed with status ${response.status}`;
-    const error = new Error(errorMsg);
-    (error as unknown as { errors?: unknown }).errors = data.errors;
-    throw error;
-  }
-
-  return data;
-}
+import { fetchWithCredentials, API_BASE_URL, handleUnauthorized } from './http-client';
 
 export interface CreateModulePayload {
   title: string;
@@ -172,6 +145,10 @@ export const contentApi = {
       body: formData,
     });
 
+    if (response.status === 401) {
+      handleUnauthorized();
+    }
+
     const data: ApiResponse<Material> = await response.json();
     if (!response.ok) {
       throw new Error(data.message || 'Failed to upload PDF material');
@@ -189,6 +166,10 @@ export const contentApi = {
       credentials: 'include',
       body: formData,
     });
+
+    if (response.status === 401) {
+      handleUnauthorized();
+    }
 
     const data: ApiResponse<Material> = await response.json();
     if (!response.ok) {

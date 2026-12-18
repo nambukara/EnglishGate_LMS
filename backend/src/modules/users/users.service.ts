@@ -10,6 +10,7 @@ import { CenterManagerModel } from '../center-managers/center-managers.model';
 import { EnrollmentModel } from '../enrollments/enrollments.model';
 import { AttendanceModel } from '../attendance/attendance.model';
 import { auditLogService } from '../audit-logs/audit-logs.service';
+import { authRepository } from '../auth/auth.repository';
 import { smsService } from '../../services/sms.service';
 import { AccountStatus, UserRole } from '../../types';
 
@@ -380,6 +381,11 @@ export class UserService {
     const previousStatus = user.status;
     const updated = await this.userRepo.updateStatus(id, status);
 
+    // If account was suspended or deactivated, immediately revoke all active authentication sessions
+    if (status === 'SUSPENDED' || status === 'INACTIVE') {
+      await authRepository.revokeAllUserTokens(id);
+    }
+
     await auditLogService.log({
       actorId,
       action: 'STATUS_UPDATED',
@@ -427,6 +433,8 @@ export class UserService {
       EnrollmentModel.deleteMany({ userId: id }).exec(),
       AttendanceModel.deleteMany({ userId: id }).exec(),
     ]);
+
+    await authRepository.revokeAllUserTokens(id);
 
     const deleted = await this.userRepo.delete(id);
 
