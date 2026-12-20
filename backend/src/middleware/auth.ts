@@ -33,9 +33,9 @@ export const authenticate = async (
 
     let userRole = decoded.role;
     let userStatus = decoded.status;
-    let userFirstName = 'User';
-    let userLastName = 'Account';
-    let userPhoneNumber = '+94770000000';
+    let userFirstName = '';
+    let userLastName = '';
+    let userPhoneNumber = '';
 
     // When MongoDB is connected, verify user against live database
     if (UserModel.db.readyState === 1) {
@@ -69,11 +69,11 @@ export const authenticate = async (
       userFirstName = user.firstName;
       userLastName = user.lastName;
       userPhoneNumber = user.phoneNumber;
-    } else if (config.NODE_ENV === 'production') {
-      // Fail closed in production when the database is unavailable
+    } else if (config.NODE_ENV !== 'test') {
+      // Fail closed outside unit tests whenever the database is unavailable
       throw new ApiError(503, 'Authentication service temporarily unavailable. Please try again shortly.');
     } else {
-      // In offline / test environments, enforce claims from verified cryptographic token
+      // In disconnected unit test mode, enforce claims from verified cryptographic token
       if (decoded.status === 'SUSPENDED') {
         throw ApiError.forbidden('Your account has been suspended. Please contact EnglishGate administration.');
       }

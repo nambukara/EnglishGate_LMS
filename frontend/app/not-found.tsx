@@ -113,7 +113,7 @@ export default function NotFound() {
             </div>
 
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Oops! We couldn't find the page you're looking for.
+              Oops! We couldn&apos;t find the page you&apos;re looking for.
             </h2>
             <p className="max-w-lg mx-auto text-sm text-slate-600 leading-relaxed">
               The address might be misspelled, the page may have been relocated, or it is temporarily offline. Let us help you find your way back.

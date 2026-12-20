@@ -4,6 +4,8 @@ import { Request, Response, NextFunction } from 'express';
  * Recursively sanitizes an object or array to prevent NoSQL injection attacks.
  * Strips any property keys starting with '$' or containing '.' (MongoDB operators).
  */
+const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 export function sanitizeObject<T>(obj: T): T {
   if (!obj || typeof obj !== 'object') {
     return obj;
@@ -15,8 +17,8 @@ export function sanitizeObject<T>(obj: T): T {
 
   const clean: Record<string, any> = {};
   for (const [key, value] of Object.entries(obj)) {
-    // Drop keys starting with '$' (e.g. $gt, $ne, $where, $regex) or containing '.' (subdocument traversal injection)
-    if (key.startsWith('$') || key.includes('.')) {
+    // Drop MongoDB operator keys ('$'), dot-path traversal keys ('.'), and prototype pollution keys
+    if (key.startsWith('$') || key.includes('.') || BLOCKED_KEYS.has(key)) {
       continue;
     }
 

@@ -121,25 +121,12 @@ describe('Teachers Module - Public & Admin Profile Tests', () => {
 
   describe('getPublicTeacherBySlug', () => {
     it('should throw 404 when teacher profile is not public', async () => {
-      const mockTeacher = {
-        _id: new Types.ObjectId(),
-        userId: new Types.ObjectId(),
-        isPublic: false, // Unpublished!
-        slug: 'private-teacher',
-      };
-      const mockUser = {
-        _id: mockTeacher.userId,
-        status: 'ACTIVE',
-        role: 'TEACHER',
-      };
-
-      jest.spyOn(teacherService, 'resolveTeacherAndUser').mockResolvedValue({
-        teacher: mockTeacher as any,
-        user: mockUser as any,
-      });
+      jest.spyOn(TeacherModel, 'findOne').mockReturnValueOnce({
+        exec: jest.fn().mockResolvedValueOnce(null),
+      } as any);
 
       await expect(teacherService.getPublicTeacherBySlug('private-teacher')).rejects.toThrow(
-        /not publicly available/i
+        /not found/i
       );
     });
 
@@ -172,10 +159,14 @@ describe('Teachers Module - Public & Admin Profile Tests', () => {
         role: 'TEACHER',
       };
 
-      jest.spyOn(teacherService, 'resolveTeacherAndUser').mockResolvedValue({
-        teacher: mockTeacher as any,
-        user: mockUser as any,
-      });
+      jest.spyOn(TeacherModel, 'findOne').mockReturnValueOnce({
+        exec: jest.fn().mockResolvedValueOnce(mockTeacher),
+      } as any);
+      jest.spyOn(UserModel, 'findOne').mockReturnValueOnce({
+        select: jest.fn().mockReturnValueOnce({
+          exec: jest.fn().mockResolvedValueOnce(mockUser),
+        }),
+      } as any);
 
       // Mock assigned active courses
       const mockCourse = {

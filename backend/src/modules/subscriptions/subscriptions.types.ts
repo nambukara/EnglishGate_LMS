@@ -13,6 +13,7 @@ export interface ISubscription {
 
 export interface CreateSubscriptionDto {
   userId: string;
+  courseId: string;
   plan: SubscriptionPlan;
   priceLKR: number;
   durationMonths: number;

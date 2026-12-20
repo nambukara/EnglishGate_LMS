@@ -199,7 +199,11 @@ export function CourseDetailsClient({ initialCourse }: CourseDetailsClientProps)
                       ) : (
                         <Building className="h-4 w-4 text-[#2563eb]" />
                       )}
-                      {course.deliveryMode === 'ONLINE' ? 'Online Virtual' : 'Physical Classroom'}
+                      {course.deliveryMode === 'ONLINE'
+                        ? 'Online Virtual'
+                        : course.deliveryMode === 'HYBRID'
+                          ? 'Hybrid (Online & Physical)'
+                          : 'Physical Classroom'}
                     </span>
                   </div>
 
@@ -236,44 +240,21 @@ export function CourseDetailsClient({ initialCourse }: CourseDetailsClientProps)
               </CardContent>
             </Card>
 
-            <Card className="border-indigo-100/80 bg-white shadow-xl shadow-blue-500/5 rounded-3xl p-6 sm:p-8">
-              <CardHeader className="space-y-1 p-0 pb-4">
-                <CardTitle className="text-lg font-bold text-slate-900">What is Included</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-xs sm:text-sm text-slate-600 p-0">
-                {course.whatIsIncluded && course.whatIsIncluded.length > 0 ? (
-                  course.whatIsIncluded.map((item, idx) => (
+            {course.whatIsIncluded && course.whatIsIncluded.length > 0 && (
+              <Card className="border-indigo-100/80 bg-white shadow-xl shadow-blue-500/5 rounded-3xl p-6 sm:p-8">
+                <CardHeader className="space-y-1 p-0 pb-4">
+                  <CardTitle className="text-lg font-bold text-slate-900">What is Included</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 text-xs sm:text-sm text-slate-600 p-0">
+                  {course.whatIsIncluded.map((item, idx) => (
                     <div key={idx} className="flex items-start gap-2.5">
                       <CheckCircle2 className="h-4 w-4 text-[#2563eb] shrink-0 mt-0.5" />
                       <span className="font-medium text-slate-700">{item}</span>
                     </div>
-                  ))
-                ) : (
-                  <>
-                    <div className="flex items-start gap-2.5">
-                      <CheckCircle2 className="h-4 w-4 text-[#2563eb] shrink-0 mt-0.5" />
-                      <span>Interactive Live Zoom Virtual Lectures with direct teacher audio and video.</span>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <CheckCircle2 className="h-4 w-4 text-[#2563eb] shrink-0 mt-0.5" />
-                      <span>Physical in-person workshops at Colombo, Kandy, or Gampaha branches.</span>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <CheckCircle2 className="h-4 w-4 text-[#2563eb] shrink-0 mt-0.5" />
-                      <span>Digital PDF lesson handouts and grammar revision study kits.</span>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <CheckCircle2 className="h-4 w-4 text-[#2563eb] shrink-0 mt-0.5" />
-                      <span>Access to published lecture cloud recordings for convenient revision.</span>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <CheckCircle2 className="h-4 w-4 text-[#2563eb] shrink-0 mt-0.5" />
-                      <span>Official Certificate of Completion awarded upon meeting course requirements.</span>
-                    </div>
-                  </>
-                )}
-              </CardContent>
-            </Card>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
 
             <div className="rounded-2xl border border-indigo-100 bg-white p-4 flex items-center gap-3 text-xs text-slate-500 shadow-xs">
               <Lock className="h-4 w-4 text-[#2563eb] shrink-0" />

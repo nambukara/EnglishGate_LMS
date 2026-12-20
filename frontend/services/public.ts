@@ -10,14 +10,33 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/a
 async function fetchPublic<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
   const url = `${API_BASE_URL}${endpoint}`;
   const response = await fetch(url, {
+    ...options,
     headers: {
       'Content-Type': 'application/json',
-      ...options.headers,
+      ...(options.headers as Record<string, string> | undefined),
     },
-    ...options,
   });
 
-  const data: ApiResponse<T> = await response.json();
+  let data: ApiResponse<T>;
+  const contentType = response.headers.get('content-type') || '';
+  if (response.status === 204) {
+    data = { success: true, message: 'No content', data: null as unknown as T };
+  } else if (contentType.includes('application/json')) {
+    data = await response.json();
+  } else {
+    const text = await response.text();
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = {
+        success: response.ok,
+        message: response.ok
+          ? 'OK'
+          : `Request failed with status ${response.status}`,
+        data: null as unknown as T,
+      };
+    }
+  }
 
   if (!response.ok) {
     let errorMsg = data.message || `Request failed with status ${response.status}`;
@@ -95,7 +114,7 @@ export const publicApi = {
    * Fetch a single active course by ID (safe public fields only)
    */
   getCourseById: async (id: string) => {
-    return fetchPublic<Course>(`/public/courses/${id}`);
+    return fetchPublic<Course>(`/public/courses/${encodeURIComponent(id)}`);
   },
 
   /**

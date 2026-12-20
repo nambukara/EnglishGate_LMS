@@ -4,6 +4,9 @@ import { validateRequest } from '../../middleware/validate';
 import {
   createPaymentSchema,
   paymentIdParamSchema,
+  paymentQuerySchema,
+  verifyPaymentBodySchema,
+  refundPaymentBodySchema,
 } from './payments.validation';
 import { authenticate, authorize } from '../../middleware/auth';
 
@@ -15,7 +18,12 @@ router.use(authenticate);
 router.get('/stats', authorize('ADMIN', 'CENTER_MANAGER'), paymentController.getStats);
 
 // 2. List payments with RBAC (Admin & Center Manager sees all; Student sees own)
-router.get('/', authorize('ADMIN', 'CENTER_MANAGER', 'STUDENT'), paymentController.getAll);
+router.get(
+  '/',
+  authorize('ADMIN', 'CENTER_MANAGER', 'STUDENT'),
+  validateRequest({ query: paymentQuerySchema }),
+  paymentController.getAll
+);
 
 // 3. Record tuition payment (Admin & Center Manager for any student; Student for own course enrollment)
 router.post(
@@ -37,7 +45,7 @@ router.get(
 router.patch(
   '/:id/verify',
   authorize('ADMIN', 'CENTER_MANAGER'),
-  validateRequest({ params: paymentIdParamSchema }),
+  validateRequest({ params: paymentIdParamSchema, body: verifyPaymentBodySchema }),
   paymentController.verify
 );
 
@@ -45,7 +53,7 @@ router.patch(
 router.patch(
   '/:id/refund',
   authorize('ADMIN', 'CENTER_MANAGER'),
-  validateRequest({ params: paymentIdParamSchema }),
+  validateRequest({ params: paymentIdParamSchema, body: refundPaymentBodySchema }),
   paymentController.refund
 );
 

@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { welcomePopupApi, WelcomePopupSlide, CreatePopupSlideInput } from '@/services/welcome-popup';
+import { sanitizeUrl } from '@/lib/utils';
 
 export default function WelcomePopupManagerPage() {
   const [slides, setSlides] = useState<WelcomePopupSlide[]>([]);
@@ -68,7 +69,7 @@ export default function WelcomePopupManagerPage() {
   const handleOpenCreate = () => {
     setEditingSlide(null);
     setFormData({
-      imageUrl: '/images/hero-student-hd.jpg',
+      imageUrl: '',
       targetUrl: '/courses',
       isActive: true,
     });
@@ -90,6 +91,12 @@ export default function WelcomePopupManagerPage() {
   const handleImageFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      setFormError('Invalid image format. Only PNG, JPEG, and WebP images are permitted.');
+      return;
+    }
 
     if (file.size > 5 * 1024 * 1024) {
       setFormError('Image size exceeds 5MB. Please upload a compressed image.');
@@ -139,12 +146,12 @@ export default function WelcomePopupManagerPage() {
     e.preventDefault();
     setFormError(null);
 
-    if (!formData.imageUrl.trim()) {
-      setFormError('Please provide or upload a photo for the slide.');
+    if (!formData.imageUrl.trim() || !sanitizeUrl(formData.imageUrl.trim(), { allowRelative: true, allowDataImage: true })) {
+      setFormError('Please provide a valid image URL (https://, /path, or uploaded PNG/JPEG/WebP).');
       return;
     }
-    if (!formData.targetUrl.trim()) {
-      setFormError('Please provide a clickable target link URL (e.g. /courses or /register).');
+    if (!formData.targetUrl.trim() || !sanitizeUrl(formData.targetUrl.trim(), { allowRelative: true })) {
+      setFormError('Please provide a valid target link URL (e.g. /courses or https://yourlink.com).');
       return;
     }
 
@@ -489,7 +496,7 @@ export default function WelcomePopupManagerPage() {
                   <input
                     type="file"
                     ref={fileInputRef}
-                    accept="image/*"
+                    accept="image/png,image/jpeg,image/webp"
                     onChange={handleImageFileUpload}
                     className="hidden"
                   />
@@ -600,18 +607,22 @@ export default function WelcomePopupManagerPage() {
               {/* Body: Pure Clickable Image Banner */}
               <div className="overflow-y-auto flex-1 p-4 sm:p-5">
                 <a
-                  href={previewModalSlide.targetUrl}
+                  href={sanitizeUrl(previewModalSlide.targetUrl, { allowRelative: true }) || '#'}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="group relative block w-full rounded-2xl overflow-hidden bg-slate-900 shadow-sm select-none border border-slate-200/80 min-h-[220px] max-h-[420px] cursor-pointer"
                   title={`Click to open: ${previewModalSlide.targetUrl}`}
                 >
-                  <div
-                    className="absolute inset-0 bg-cover bg-center filter blur-lg opacity-35 scale-110 pointer-events-none"
-                    style={{ backgroundImage: `url(${previewModalSlide.imageUrl})` }}
-                  />
+                  {sanitizeUrl(previewModalSlide.imageUrl, { allowRelative: true, allowDataImage: true }) && (
+                    <img
+                      src={sanitizeUrl(previewModalSlide.imageUrl, { allowRelative: true, allowDataImage: true })!}
+                      alt=""
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover filter blur-lg opacity-35 scale-110 pointer-events-none"
+                    />
+                  )}
                   <img
-                    src={previewModalSlide.imageUrl}
+                    src={sanitizeUrl(previewModalSlide.imageUrl, { allowRelative: true, allowDataImage: true }) || ''}
                     alt="Welcome Banner Preview"
                     className="relative z-10 max-h-[380px] w-auto max-w-full object-contain mx-auto group-hover:scale-[1.01] transition-transform duration-200"
                   />

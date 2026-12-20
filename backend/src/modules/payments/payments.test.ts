@@ -78,7 +78,7 @@ describe('Payments Module - Unit Tests', () => {
     });
 
     it('should throw badRequest if student already has a pending payment for that course and month', async () => {
-      jest.spyOn(CourseModel, 'findById').mockResolvedValueOnce({ _id: 'course1', title: 'English A1' } as any);
+      jest.spyOn(CourseModel, 'findById').mockResolvedValueOnce({ _id: 'course1', title: 'English A1', feeLKR: 4500 } as any);
       jest.spyOn(StudentModel, 'findById').mockResolvedValueOnce({ _id: 'stu1', userId: 'user1' } as any);
       jest.spyOn(PaymentModel, 'findOne').mockResolvedValueOnce({
         _id: 'pay2',

@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { coursesApi } from '@/services/courses';
+import { sanitizeUrl } from '@/lib/utils';
 import { contentApi, CreateModulePayload, CreateLessonPayload, CreateResourcePayload } from '@/services/content';
 import { zoomService } from '@/services/zoom';
 import { enrollmentsApi } from '@/services/enrollments';
@@ -127,7 +128,7 @@ export function CourseContentManager({
   const [zoomStartDate, setZoomStartDate] = useState('');
   const [zoomStartTime, setZoomStartTime] = useState('');
   const [zoomDurationMinutes, setZoomDurationMinutes] = useState('60');
-  const [zoomPasscode, setZoomPasscode] = useState('EG2026');
+  const [zoomPasscode, setZoomPasscode] = useState('');
   const [zoomSubmitting, setZoomSubmitting] = useState(false);
 
   // Delete Confirmation Modal
@@ -913,27 +914,35 @@ export function CourseContentManager({
                                                   {res.resourceType}
                                                 </span>
                                               </div>
-                                              <a
-                                                href={res.url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="text-[10px] text-blue-700 hover:underline truncate block mt-0.5"
-                                              >
-                                                {res.url}
-                                              </a>
+                                              {sanitizeUrl(res.url) ? (
+                                                <a
+                                                  href={sanitizeUrl(res.url)!}
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                  className="text-[10px] text-blue-700 hover:underline truncate block mt-0.5"
+                                                >
+                                                  {res.url}
+                                                </a>
+                                              ) : (
+                                                <span className="text-[10px] text-slate-400 truncate block mt-0.5">
+                                                  Invalid URL
+                                                </span>
+                                              )}
                                             </div>
                                           </div>
 
                                           <div className="flex items-center gap-1 shrink-0">
-                                            <a
-                                              href={res.url}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              className="inline-flex items-center gap-1 h-7 px-2 text-[10px] font-semibold text-blue-800 bg-white border border-blue-200 rounded-md hover:bg-blue-100"
-                                            >
-                                              <ExternalLink className="h-3 w-3" />
-                                              Open
-                                            </a>
+                                            {sanitizeUrl(res.url) && (
+                                              <a
+                                                href={sanitizeUrl(res.url)!}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 h-7 px-2 text-[10px] font-semibold text-blue-800 bg-white border border-blue-200 rounded-md hover:bg-blue-100"
+                                              >
+                                                <ExternalLink className="h-3 w-3" />
+                                                Open
+                                              </a>
+                                            )}
                                             <button
                                               onClick={() =>
                                                 setDeleteConfirmation({

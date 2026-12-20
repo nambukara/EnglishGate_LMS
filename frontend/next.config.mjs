@@ -49,7 +49,7 @@ const cspDirectives = [
   "font-src 'self' data:",
   `connect-src ${connectSources}`,
   "media-src 'self' blob: https:",
-  "frame-src 'self' https://zoom.us https://*.zoom.us",
+  "frame-src 'self' blob: https://zoom.us https://*.zoom.us",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -66,14 +66,21 @@ const nextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
     dangerouslyAllowSVG: false,
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**',
-      },
-    ],
+    remotePatterns: configuredApiOrigin
+      ? [
+          {
+            protocol: configuredApiOrigin.startsWith('https://') ? 'https' : 'http',
+            hostname: new URL(configuredApiOrigin).hostname,
+          },
+        ]
+      : [],
   },
-  ...(isNetlify && { env: { NEXT_PUBLIC_API_URL: apiPath } }),
+  ...(isNetlify && {
+    env: {
+      NEXT_PUBLIC_API_URL: apiPath,
+      ...(upstreamApiUrl ? { INTERNAL_API_URL: upstreamApiUrl } : {}),
+    },
+  }),
   async headers() {
     const securityHeaders = [
       { key: 'X-Frame-Options', value: 'DENY' },

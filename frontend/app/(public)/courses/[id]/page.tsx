@@ -3,26 +3,27 @@ import type { Metadata } from 'next';
 import { CourseDetailsClient } from './course-details-client';
 import { Course } from '@/types';
 import { instituteConfig } from '@/config/institute.config';
+import { getServerApiBaseUrl, safeJsonLd } from '@/lib/utils';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+const API_BASE_URL = getServerApiBaseUrl();
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://englishgate.lk';
 
 async function fetchCourseSSR(id: string): Promise<Course | null> {
   if (!API_BASE_URL.startsWith('http')) return null;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3000);
     const res = await fetch(`${API_BASE_URL}/public/courses/${encodeURIComponent(id)}`, {
       next: { revalidate: 60 },
       signal: controller.signal,
     });
-    clearTimeout(timeout);
-
     if (!res.ok) return null;
     const json = await res.json();
     return json?.data || null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -114,7 +115,7 @@ export default async function PublicCourseDetailsPage({
       {jsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
         />
       )}
       <CourseDetailsClient initialCourse={initialCourse} />

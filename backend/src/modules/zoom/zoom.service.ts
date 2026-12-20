@@ -136,6 +136,9 @@ export class ZoomService {
         return [];
       }
       if (filters.courseId) {
+        if (!mongoose.Types.ObjectId.isValid(filters.courseId)) {
+          throw ApiError.badRequest('Invalid courseId format.');
+        }
         if (!authorizedCourses.includes(filters.courseId)) {
           throw ApiError.forbidden('You do not have authorization to view classes for this course.');
         }
@@ -144,10 +147,16 @@ export class ZoomService {
         query.courseId = { $in: authorizedCourses.map((id) => new mongoose.Types.ObjectId(id)) };
       }
     } else if (filters.courseId) {
+      if (!mongoose.Types.ObjectId.isValid(filters.courseId)) {
+        throw ApiError.badRequest('Invalid courseId format.');
+      }
       query.courseId = new mongoose.Types.ObjectId(filters.courseId);
     }
 
     if (filters.teacherId) {
+      if (!mongoose.Types.ObjectId.isValid(filters.teacherId)) {
+        throw ApiError.badRequest('Invalid teacherId format.');
+      }
       query.teacherId = new mongoose.Types.ObjectId(filters.teacherId);
     }
 
@@ -164,16 +173,18 @@ export class ZoomService {
 
     const meetings = await this.zoomRepo.findMeetings(query, { startTime: 1 });
 
-    // 2. CRITICAL SECURITY: Sanitize startUrl for students
-    if (user.role === 'STUDENT') {
-      return meetings.map((m) => {
-        const obj = m.toObject ? m.toObject() : { ...m };
+    // 2. CRITICAL SECURITY: Strip host startUrl (ZAK host token) for everyone except ADMIN and the meeting's own host
+    return meetings.map((m) => {
+      const obj = m.toObject ? m.toObject() : { ...m };
+      const hostId =
+        (obj.teacherId as any)?._id?.toString() ||
+        (obj.teacherId as any)?.id?.toString() ||
+        obj.teacherId?.toString();
+      if (user.role !== 'ADMIN' && hostId !== user.id) {
         delete obj.startUrl;
-        return obj;
-      });
-    }
-
-    return meetings;
+      }
+      return obj;
+    });
   }
 
   /**
@@ -192,8 +203,12 @@ export class ZoomService {
     }
 
     const obj = meeting.toObject ? meeting.toObject() : { ...meeting };
-    // Strip host startUrl for students
-    if (user.role === 'STUDENT') {
+    // Strip host startUrl for everyone except ADMIN and the meeting's own host
+    const hostId =
+      (obj.teacherId as any)?._id?.toString() ||
+      (obj.teacherId as any)?.id?.toString() ||
+      obj.teacherId?.toString();
+    if (user.role !== 'ADMIN' && hostId !== user.id) {
       delete obj.startUrl;
     }
 
@@ -213,10 +228,17 @@ export class ZoomService {
       throw ApiError.notFound('Zoom meeting record not found.');
     }
 
-    // Role check: Only ADMIN or creator TEACHER
+    // Role check: Only ADMIN or actively assigned creator TEACHER
     if (user.role !== 'ADMIN') {
       if (user.role !== 'TEACHER' || meeting.teacherId.toString() !== user.id) {
         throw ApiError.forbidden('You do not have permission to modify this online class.');
+      }
+      const stillAssigned = await this.accessService.canTeacherManageCourse(
+        user.id,
+        meeting.courseId.toString()
+      );
+      if (!stillAssigned) {
+        throw ApiError.forbidden('You are no longer actively assigned to this course.');
       }
     }
 
@@ -261,6 +283,13 @@ export class ZoomService {
       if (user.role !== 'TEACHER' || meeting.teacherId.toString() !== user.id) {
         throw ApiError.forbidden('You do not have permission to cancel this class.');
       }
+      const stillAssigned = await this.accessService.canTeacherManageCourse(
+        user.id,
+        meeting.courseId.toString()
+      );
+      if (!stillAssigned) {
+        throw ApiError.forbidden('You are no longer actively assigned to this course.');
+      }
     }
 
     // Cancel in Zoom
@@ -288,8 +317,17 @@ export class ZoomService {
       throw ApiError.notFound('Zoom meeting record not found.');
     }
 
-    if (user.role !== 'ADMIN' && meeting.teacherId.toString() !== user.id) {
-      throw ApiError.forbidden('You do not have permission to delete this class.');
+    if (user.role !== 'ADMIN') {
+      if (user.role !== 'TEACHER' || meeting.teacherId.toString() !== user.id) {
+        throw ApiError.forbidden('You do not have permission to delete this class.');
+      }
+      const stillAssigned = await this.accessService.canTeacherManageCourse(
+        user.id,
+        meeting.courseId.toString()
+      );
+      if (!stillAssigned) {
+        throw ApiError.forbidden('You are no longer actively assigned to this course.');
+      }
     }
 
     try {
@@ -448,6 +486,9 @@ export class ZoomService {
       if (authorizedCourses.length === 0) return [];
 
       if (filters.courseId) {
+        if (!mongoose.Types.ObjectId.isValid(filters.courseId)) {
+          throw ApiError.badRequest('Invalid courseId format.');
+        }
         if (!authorizedCourses.includes(filters.courseId)) {
           throw ApiError.forbidden('You are not authorized to view recordings for this course.');
         }
@@ -456,6 +497,9 @@ export class ZoomService {
         query.courseId = { $in: authorizedCourses.map((id) => new mongoose.Types.ObjectId(id)) };
       }
     } else if (filters.courseId) {
+      if (!mongoose.Types.ObjectId.isValid(filters.courseId)) {
+        throw ApiError.badRequest('Invalid courseId format.');
+      }
       query.courseId = new mongoose.Types.ObjectId(filters.courseId);
     }
 
@@ -522,16 +566,16 @@ export class ZoomService {
       throw ApiError.notFound('Recording record not found.');
     }
 
-    if (user.role === 'STUDENT') {
-      if (!recording.published) {
-        throw ApiError.forbidden('This recording has not been published by the instructor yet.');
-      }
+    if (user.role === 'STUDENT' && !recording.published) {
+      throw ApiError.forbidden('This recording has not been published by the instructor yet.');
+    }
 
+    if (user.role !== 'ADMIN') {
       const access = await this.accessService.verifyAccess(user, recording.courseId.toString());
       if (!access.allowed) {
         throw ApiError.forbidden(
           access.reason ||
-          'Your monthly tuition subscription is inactive or expired. Please renew to watch recordings.'
+          'You are not authorized to access recordings for this course.'
         );
       }
     }
@@ -600,12 +644,19 @@ export class ZoomService {
     }
 
     if (!existingEvent) {
-      await this.zoomRepo.createWebhookEvent({
-        eventId,
-        eventType: eventType || 'unknown',
-        payloadHash,
-        processingStatus: 'PENDING',
-      });
+      try {
+        await this.zoomRepo.createWebhookEvent({
+          eventId,
+          eventType: eventType || 'unknown',
+          payloadHash,
+          processingStatus: 'PENDING',
+        });
+      } catch (err: any) {
+        if (err?.code === 11000) {
+          return { status: 'ALREADY_PROCESSED' };
+        }
+        throw err;
+      }
     }
 
     try {

@@ -14,13 +14,20 @@ import {
   mfaResendSchema,
 } from './auth.validation';
 import { authenticate } from '../../middleware/auth';
-import { loginRateLimiter, passwordResetRateLimiter } from '../../middleware/rateLimiter';
+import {
+  loginRateLimiter,
+  passwordResetRateLimiter,
+  otpRateLimiter,
+  registerRateLimiter,
+  refreshRateLimiter,
+} from '../../middleware/rateLimiter';
 
 const router = Router();
 
 // Send registration OTP for public student registration
 router.post(
   '/register/send-otp',
+  otpRateLimiter,
   validateRequest({ body: sendRegistrationOtpSchema }),
   authController.sendRegistrationOtp
 );
@@ -28,13 +35,15 @@ router.post(
 // Verify registration OTP code
 router.post(
   '/register/verify-otp',
+  otpRateLimiter,
   validateRequest({ body: verifyRegistrationOtpSchema }),
   authController.verifyRegistrationOtp
 );
 
-// Public student registration (with verified OTP)
+// Public student registration (requires verified OTP)
 router.post(
   '/register',
+  registerRateLimiter,
   validateRequest({ body: studentRegisterSchema }),
   authController.register
 );
@@ -102,6 +111,6 @@ router.post(
 );
 
 // Refresh access token
-router.post('/refresh', authController.refresh);
+router.post('/refresh', refreshRateLimiter, authController.refresh);
 
 export default router;

@@ -77,7 +77,7 @@ export class TeacherController {
   });
 
   public getById = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const teacher = await teacherService.getTeacherById(req.params.id as string);
+    const teacher = await teacherService.getTeacherById(req.params.id as string, req.user);
     ApiResponse.success(res, 'Teacher fetched successfully', teacher);
   });
 

@@ -1,5 +1,39 @@
+import mongoose from 'mongoose';
 import { Request, Response, NextFunction } from 'express';
 import { smsService, formatPhoneForOzone } from '../../services/sms.service';
+
+const ALLOWED_SMS_ROLES = new Set(['ALL', 'STUDENT', 'TEACHER', 'CENTER_MANAGER', 'ADMIN']);
+const MAX_SMS_LENGTH = 480;
+const SMS_BATCH_SIZE = 15;
+
+async function dispatchSmsInBatches(
+  recipients: Array<{ phone: string; name: string }>,
+  message: string,
+  senderId?: string
+): Promise<{ sentCount: number; failedCount: number }> {
+  let sentCount = 0;
+  let failedCount = 0;
+  for (let i = 0; i < recipients.length; i += SMS_BATCH_SIZE) {
+    const batch = recipients.slice(i, i + SMS_BATCH_SIZE);
+    const results = await Promise.allSettled(
+      batch.map((r) =>
+        smsService.sendSms({
+          recipientPhone: r.phone,
+          message,
+          senderId,
+        })
+      )
+    );
+    for (const resItem of results) {
+      if (resItem.status === 'fulfilled' && resItem.value.success) {
+        sentCount++;
+      } else {
+        failedCount++;
+      }
+    }
+  }
+  return { sentCount, failedCount };
+}
 import { isValidSriLankanPhone } from '../../utils/phone';
 import { UserModel } from '../users/users.model';
 import { StudentModel } from '../students/students.model';
@@ -169,10 +203,16 @@ export class SmsController {
       if (!message || typeof message !== 'string' || message.trim().length === 0) {
         throw ApiError.badRequest('SMS message content is required.');
       }
+      if (message.trim().length > MAX_SMS_LENGTH) {
+        throw ApiError.badRequest(`SMS message cannot exceed ${MAX_SMS_LENGTH} characters.`);
+      }
 
-      const roleFilter = targetRole ? targetRole.trim().toUpperCase() : 'ALL';
+      const roleFilter = targetRole ? String(targetRole).trim().toUpperCase() : 'ALL';
+      if (!ALLOWED_SMS_ROLES.has(roleFilter)) {
+        throw ApiError.badRequest('Invalid targetRole filter.');
+      }
       const userQuery: Record<string, any> = {
-        status: { $nin: ['DELETED', 'SUSPENDED'] },
+        status: 'ACTIVE',
       };
 
       if (roleFilter !== 'ALL') {
@@ -205,27 +245,9 @@ export class SmsController {
         throw ApiError.badRequest(`No valid Sri Lankan mobile numbers found for audience (${roleFilter}).`);
       }
 
-      // Concurrently dispatch SMS to recipients with error safety
-      let sentCount = 0;
-      let failedCount = 0;
-
-      const results = await Promise.allSettled(
-        recipients.map(async (r) => {
-          return smsService.sendSms({
-            recipientPhone: r.phone,
-            message: message.trim(),
-            senderId,
-          });
-        })
-      );
-
-      for (const resItem of results) {
-        if (resItem.status === 'fulfilled' && resItem.value.success) {
-          sentCount++;
-        } else {
-          failedCount++;
-        }
-      }
+      // Concurrently dispatch SMS to recipients in bounded batches
+      const safeSenderId = typeof senderId === 'string' ? senderId.trim().slice(0, 11) || undefined : undefined;
+      const { sentCount, failedCount } = await dispatchSmsInBatches(recipients, message.trim(), safeSenderId);
 
       // Log to audit trail
       await auditLogService.log({
@@ -268,8 +290,15 @@ export class SmsController {
       const { courseId } = req.params;
       const { message, senderId } = req.body;
 
+      if (!courseId || !mongoose.Types.ObjectId.isValid(String(courseId))) {
+        throw ApiError.badRequest('Invalid course ID format.');
+      }
+
       if (!message || typeof message !== 'string' || message.trim().length === 0) {
         throw ApiError.badRequest('SMS message content is required.');
+      }
+      if (message.trim().length > MAX_SMS_LENGTH) {
+        throw ApiError.badRequest(`SMS message cannot exceed ${MAX_SMS_LENGTH} characters.`);
       }
 
       // 1. Verify course exists
@@ -278,11 +307,15 @@ export class SmsController {
         throw ApiError.notFound('Course not found');
       }
 
-      // 2. Permission check: If TEACHER, verify assignment
+      // 2. Permission check: If TEACHER, verify ACTIVE assignment
       if (actorUser.role === 'TEACHER') {
         const isAssigned =
           course.teacherId?.toString() === actorUser.id ||
-          (await CourseAssignmentModel.exists({ courseId: course._id, teacherId: actorUser.id }));
+          (await CourseAssignmentModel.exists({
+            courseId: course._id,
+            teacherId: actorUser.id,
+            status: 'ACTIVE',
+          }));
 
         if (!isAssigned) {
           throw ApiError.forbidden('You are not authorized to broadcast SMS for this course.');
@@ -318,7 +351,7 @@ export class SmsController {
 
       const users = await UserModel.find({
         _id: { $in: studentUserIds },
-        status: { $ne: 'DELETED' },
+        status: 'ACTIVE',
       })
         .select('firstName lastName phoneNumber')
         .lean()
@@ -352,29 +385,10 @@ export class SmsController {
         throw ApiError.badRequest('None of the enrolled students have a valid registered mobile number.');
       }
 
-      // 5. Dispatch SMS
-      let sentCount = 0;
-      let failedCount = 0;
-
+      // 5. Dispatch SMS in bounded batches
       const formattedMessage = message.trim();
-
-      const results = await Promise.allSettled(
-        recipients.map(async (r) => {
-          return smsService.sendSms({
-            recipientPhone: r.phone,
-            message: formattedMessage,
-            senderId,
-          });
-        })
-      );
-
-      for (const resItem of results) {
-        if (resItem.status === 'fulfilled' && resItem.value.success) {
-          sentCount++;
-        } else {
-          failedCount++;
-        }
-      }
+      const safeSenderId = typeof senderId === 'string' ? senderId.trim().slice(0, 11) || undefined : undefined;
+      const { sentCount, failedCount } = await dispatchSmsInBatches(recipients, formattedMessage, safeSenderId);
 
       // 6. Record audit log
       await auditLogService.log({

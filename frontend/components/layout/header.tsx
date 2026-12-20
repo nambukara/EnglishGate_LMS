@@ -251,7 +251,7 @@ export function Header({
             </div>
 
             <span className="hidden sm:inline-block text-xs font-bold text-slate-800 max-w-[120px] truncate">
-              {user?.firstName || 'Student'}
+              {user?.firstName || 'Account'}
             </span>
             <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
           </button>
@@ -279,12 +279,20 @@ export function Header({
                 </Link>
 
                 <Link
-                  href="/student/dashboard"
+                  href={
+                    currentRole === 'ADMIN'
+                      ? '/admin/courses'
+                      : currentRole === 'TEACHER'
+                        ? '/teacher/courses'
+                        : currentRole === 'CENTER_MANAGER'
+                          ? '/center-manager/courses'
+                          : '/student/dashboard'
+                  }
                   onClick={() => setProfileOpen(false)}
                   className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-[#2563eb] rounded-xl transition-colors"
                 >
                   <BookOpen className="h-4 w-4" />
-                  <span>My Courses</span>
+                  <span>{currentRole === 'STUDENT' ? 'My Courses' : 'Courses'}</span>
                 </Link>
 
                 <Link

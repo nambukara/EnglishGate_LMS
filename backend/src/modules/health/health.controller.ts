@@ -15,7 +15,11 @@ export class HealthController {
     const statusCode = isHealthy ? 200 : 503;
     const message = isHealthy ? 'Database is healthy and connected' : 'Database connection is not healthy';
 
-    ApiResponse.success(res, message, data, statusCode);
+    res.status(statusCode).json({
+      success: isHealthy,
+      message,
+      data,
+    });
   });
 }
 

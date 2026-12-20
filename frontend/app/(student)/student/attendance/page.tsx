@@ -179,7 +179,7 @@ export default function StudentAttendancePage() {
       const absentCount = sortedCourseRecords.filter((r) => r.status === 'ABSENT').length;
       const excusedCount = sortedCourseRecords.filter((r) => r.status === 'EXCUSED').length;
       const attendanceRate =
-        totalSessions > 0 ? Math.round(((presentCount + lateCount) / totalSessions) * 100) : 100;
+        totalSessions > 0 ? Math.round(((presentCount + lateCount) / totalSessions) * 100) : 0;
 
       // Group this course's records by month
       const courseMonthsMap: Record<string, AttendanceRecord[]> = {};
@@ -201,7 +201,7 @@ export default function StudentAttendancePage() {
         const mLate = mRecords.filter((r) => r.status === 'LATE').length;
         const mAbsent = mRecords.filter((r) => r.status === 'ABSENT').length;
         const mExcused = mRecords.filter((r) => r.status === 'EXCUSED').length;
-        const mRate = mTotal > 0 ? Math.round(((mPresent + mLate) / mTotal) * 100) : 100;
+        const mRate = mTotal > 0 ? Math.round(((mPresent + mLate) / mTotal) * 100) : 0;
 
         return {
           monthKey: mKey,
@@ -263,7 +263,7 @@ export default function StudentAttendancePage() {
         lateCount: 0,
         absentCount: 0,
         excusedCount: 0,
-        attendanceRate: 100,
+        attendanceRate: 0,
       }
     );
   }, [data, courseGroups, selectedCourseId]);
@@ -478,7 +478,7 @@ export default function StudentAttendancePage() {
               <Calendar className="h-10 w-10 text-slate-300 mx-auto" />
               <p className="text-sm font-bold text-slate-700">No sessions match active filters</p>
               <p className="text-xs text-slate-400">
-                Try switching to "All Months" or selecting a different course.
+                Try switching to &ldquo;All Months&rdquo; or selecting a different course.
               </p>
               <button
                 type="button"

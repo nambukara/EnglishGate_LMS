@@ -37,6 +37,7 @@ import {
   Course,
 } from '@/types';
 import { instituteConfig } from '@/config/institute.config';
+import { sanitizeUrl } from '@/lib/utils';
 import { LoadingScreen } from '@/components/common/loading-screen';
 
 interface TeacherProfileClientProps {
@@ -388,9 +389,9 @@ export function TeacherProfileClient({ initialData = null }: TeacherProfileClien
                       </a>
                     )}
 
-                    {teacher.socialLinks?.linkedin && (
+                    {sanitizeUrl(teacher.socialLinks?.linkedin) && (
                       <a
-                        href={teacher.socialLinks.linkedin}
+                        href={sanitizeUrl(teacher.socialLinks?.linkedin)!}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-700 hover:text-[#2563eb] hover:bg-blue-50 border border-slate-200 text-xs font-bold transition-colors"
@@ -401,9 +402,9 @@ export function TeacherProfileClient({ initialData = null }: TeacherProfileClien
                       </a>
                     )}
 
-                    {teacher.socialLinks?.website && (
+                    {sanitizeUrl(teacher.socialLinks?.website) && (
                       <a
-                        href={teacher.socialLinks.website}
+                        href={sanitizeUrl(teacher.socialLinks?.website)!}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-700 hover:text-[#2563eb] hover:bg-blue-50 border border-slate-200 text-xs font-bold transition-colors"
@@ -414,9 +415,9 @@ export function TeacherProfileClient({ initialData = null }: TeacherProfileClien
                       </a>
                     )}
 
-                    {teacher.socialLinks?.facebook && (
+                    {sanitizeUrl(teacher.socialLinks?.facebook) && (
                       <a
-                        href={teacher.socialLinks.facebook}
+                        href={sanitizeUrl(teacher.socialLinks?.facebook)!}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-700 hover:text-[#2563eb] hover:bg-blue-50 border border-slate-200 text-xs font-bold transition-colors"
@@ -427,9 +428,9 @@ export function TeacherProfileClient({ initialData = null }: TeacherProfileClien
                       </a>
                     )}
 
-                    {teacher.socialLinks?.twitter && (
+                    {sanitizeUrl(teacher.socialLinks?.twitter) && (
                       <a
-                        href={teacher.socialLinks.twitter}
+                        href={sanitizeUrl(teacher.socialLinks?.twitter)!}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-700 hover:text-[#2563eb] hover:bg-blue-50 border border-slate-200 text-xs font-bold transition-colors"

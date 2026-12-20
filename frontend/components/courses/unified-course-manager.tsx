@@ -2505,6 +2505,7 @@ export function UnifiedCourseManager({
                       >
                         <option value="PHYSICAL">Physical Classroom</option>
                         <option value="ONLINE">Virtual Online</option>
+                        <option value="HYBRID">Hybrid (Online &amp; Physical)</option>
                       </Select>
                     </div>
                   </div>

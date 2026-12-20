@@ -40,13 +40,17 @@ export async function fetchWithCredentials<T>(
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
   const url = `${API_BASE_URL}${endpoint}`;
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const mergedHeaders: Record<string, string> = {
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+    'X-Requested-With': 'XMLHttpRequest',
+    ...(options.headers as Record<string, string> | undefined),
+  };
+
   const response = await fetch(url, {
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
     ...options,
+    credentials: 'include',
+    headers: mergedHeaders,
   });
 
   // Check for 401 Unauthorized (token missing, expired, or revoked)
@@ -55,14 +59,36 @@ export async function fetchWithCredentials<T>(
       endpoint.startsWith('/auth/login') ||
       endpoint.startsWith('/auth/register') ||
       endpoint.startsWith('/auth/forgot-password') ||
-      endpoint.startsWith('/auth/reset-password');
+      endpoint.startsWith('/auth/reset-password') ||
+      endpoint.startsWith('/auth/mfa');
 
     if (!isPublicAuthEndpoint) {
       handleUnauthorized(endpoint);
     }
   }
 
-  const data: ApiResponse<T> = await response.json();
+  let data: ApiResponse<T>;
+  const contentType = response.headers.get('content-type') || '';
+  if (response.status === 204) {
+    data = { success: true, message: 'No content', data: null as unknown as T };
+  } else if (contentType.includes('application/json')) {
+    data = await response.json();
+  } else {
+    const text = await response.text();
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = {
+        success: response.ok,
+        message: response.ok
+          ? 'OK'
+          : response.status === 429
+            ? 'Too many requests. Please wait a moment and try again.'
+            : `Server error (${response.status}). Please try again later.`,
+        data: null as unknown as T,
+      };
+    }
+  }
 
   if (!response.ok) {
     let errorMsg = data.message || `Request failed with status ${response.status}`;

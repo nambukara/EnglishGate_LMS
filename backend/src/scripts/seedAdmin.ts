@@ -1,7 +1,7 @@
 import { database } from '../config/database';
-import { config } from '../config/env';
+import { config, DEFAULT_UNSAFE_ADMIN_PASSWORD } from '../config/env';
 import { UserModel } from '../modules/users/users.model';
-import { hashPassword } from '../utils/password';
+import { hashPassword, isStrongPassword } from '../utils/password';
 import { auditLogService } from '../modules/audit-logs/audit-logs.service';
 
 export async function bootstrapAdmin(): Promise<void> {
@@ -18,8 +18,18 @@ export async function bootstrapAdmin(): Promise<void> {
       return;
     }
 
-    const adminEmail = config.ADMIN_INITIAL_EMAIL || 'admin@englishgate.lk';
-    const adminPassword = config.ADMIN_INITIAL_PASSWORD || 'Admin@EG2026!';
+    const adminEmail = config.ADMIN_INITIAL_EMAIL;
+    const adminPassword = config.ADMIN_INITIAL_PASSWORD;
+
+    if (config.NODE_ENV === 'production' && (!adminPassword || adminPassword === DEFAULT_UNSAFE_ADMIN_PASSWORD)) {
+      throw new Error(
+        'Refusing to seed production Admin with default password. Set a strong ADMIN_INITIAL_PASSWORD environment variable.'
+      );
+    }
+    if (!isStrongPassword(adminPassword)) {
+      throw new Error('ADMIN_INITIAL_PASSWORD does not meet minimum password strength requirements.');
+    }
+
     const passwordHash = await hashPassword(adminPassword);
 
     const newAdmin = await UserModel.create({
@@ -27,7 +37,7 @@ export async function bootstrapAdmin(): Promise<void> {
       firstName: 'EnglishGate',
       lastName: 'Administrator',
       email: adminEmail,
-      phoneNumber: '+94770000001',
+      phoneNumber: config.ADMIN_INITIAL_PHONE || '+94412242620',
       passwordHash,
       role: 'ADMIN',
       status: 'ACTIVE',
@@ -43,9 +53,13 @@ export async function bootstrapAdmin(): Promise<void> {
     console.log('====================================================');
     console.log('🎉 Initial System Administrator Created Successfully!');
     console.log(`🆔 User ID:  ${newAdmin.userCode}`);
-    console.log(`🔑 Password: ${adminPassword}`);
     console.log(`👤 Role:     ${newAdmin.role}`);
     console.log(`📧 Email:    ${newAdmin.email}`);
+    if (config.NODE_ENV !== 'production') {
+      console.log(`🔑 Password: ${adminPassword}`);
+    } else {
+      console.log('🔑 Password: [configured via ADMIN_INITIAL_PASSWORD — hidden in production logs]');
+    }
     console.log('👉 Use User ID (ADM-0001) to log in.');
     console.log('====================================================');
   } catch (error) {

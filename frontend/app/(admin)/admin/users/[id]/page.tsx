@@ -54,6 +54,7 @@ export default function AdminUserDetailPage() {
 
   // Edit form state
   const [formData, setFormData] = useState<UpdateUserPayload>({});
+  const [specializationText, setSpecializationText] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -98,6 +99,9 @@ export default function AdminUserDetailPage() {
             bio: prof.bio || '',
           },
         });
+        setSpecializationText(
+          Array.isArray(prof.specialization) ? prof.specialization.join(', ') : ''
+        );
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : 'Failed to retrieve user details.');
       } finally {
@@ -189,7 +193,7 @@ export default function AdminUserDetailPage() {
     const isSLPhone = /^(?:(?:\+94|0094|94)?7[0-9]{8}|07[0-9]{8}|(?:\+94|0094|94)?(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7}|0(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7})$/.test(cleanPhone);
     if (!cleanPhone) {
       errors.phoneNumber = 'Mobile phone number is required.';
-    } else if (!isSLPhone && cleanPhone.length < 9) {
+    } else if (!isSLPhone) {
       errors.phoneNumber = 'Please enter a valid Sri Lankan mobile number (e.g. 077 123 4567).';
     }
 
@@ -219,7 +223,7 @@ export default function AdminUserDetailPage() {
       const isSLParentPhone = /^(?:(?:\+94|0094|94)?7[0-9]{8}|07[0-9]{8}|(?:\+94|0094|94)?(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7}|0(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7})$/.test(cleanParentPhone);
       if (!cleanParentPhone) {
         errors.parentPhone = 'Parent contact number is required for students under 18 years.';
-      } else if (!isSLParentPhone && cleanParentPhone.length < 9) {
+      } else if (!isSLParentPhone) {
         errors.parentPhone = 'Please provide a valid Sri Lankan contact number for parent (e.g. 077 123 4567).';
       }
     }
@@ -267,9 +271,10 @@ export default function AdminUserDetailPage() {
         };
       } else if (formData.role === 'TEACHER') {
         payload.teacherProfile = {
-          specialization: Array.isArray(formData.teacherProfile?.specialization)
-            ? formData.teacherProfile?.specialization
-            : [],
+          specialization: specializationText
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
           bio: formData.teacherProfile?.bio?.trim() || '',
         };
       }
@@ -1160,20 +1165,8 @@ export default function AdminUserDetailPage() {
                         <div className="space-y-1.5">
                           <label className="text-xs font-bold text-slate-700">Specializations (comma-separated)</label>
                           <Input
-                            value={
-                              Array.isArray(formData.teacherProfile?.specialization)
-                                ? formData.teacherProfile?.specialization.join(', ')
-                                : ''
-                            }
-                            onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                teacherProfile: {
-                                  ...formData.teacherProfile,
-                                  specialization: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
-                                },
-                              })
-                            }
+                            value={specializationText}
+                            onChange={(e) => setSpecializationText(e.target.value)}
                             placeholder="Spoken English, IELTS, Grammar"
                             className="text-xs h-10"
                           />

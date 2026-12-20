@@ -144,10 +144,10 @@ export const instituteConfig: InstituteConfig = {
 
   contact: {
     headquartersAddress: 'No 24, Rawathawattha, Godagama, Matara Sri Lanka',
-    generalPhone: '+94 41 224 2620 ',
+    generalPhone: '+94 41 224 2620',
     hotline: '+94 41 224 2620',
     whatsApp: '+94 77 525 5623',
-    generalEmail: ' englishgatesrilanka@gmail.com',
+    generalEmail: 'englishgatesrilanka@gmail.com',
     admissionsEmail: 'englishgatesrilanka@gmail.com',
     businessHours: 'Monday - Sunday: 8:00 AM - 8:00 PM',
     timeZone: 'Asia/Colombo (UTC+05:30)',

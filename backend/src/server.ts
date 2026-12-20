@@ -4,6 +4,7 @@ import { config } from './config/env';
 import { database } from './config/database';
 
 let server: http.Server;
+let isShuttingDown = false;
 
 const startServer = async () => {
   try {
@@ -11,7 +12,11 @@ const startServer = async () => {
     try {
       await database.connect();
     } catch (dbErr) {
-      console.warn('⚠️ Warning: MongoDB connection failed on initial boot. Server starting in degraded mode.');
+      if (config.NODE_ENV === 'production') {
+        console.error('❌ Fatal: MongoDB connection failed on production boot. Exiting so orchestrator can restart.', dbErr);
+        process.exit(1);
+      }
+      console.warn('⚠️ Warning: MongoDB connection failed on initial boot. Server starting in degraded development mode.');
       console.warn('Database health check will report disconnected until MongoDB is available.');
     }
 
@@ -34,6 +39,10 @@ const startServer = async () => {
 };
 
 const handleGracefulShutdown = async (signal: string) => {
+  if (isShuttingDown) {
+    return;
+  }
+  isShuttingDown = true;
   console.log(`\n🛑 Received ${signal}. Initiating graceful shutdown...`);
 
   if (server) {
@@ -50,10 +59,11 @@ const handleGracefulShutdown = async (signal: string) => {
     });
 
     // Force close if it takes longer than 10s
-    setTimeout(() => {
+    const forceTimer = setTimeout(() => {
       console.error('Could not close connections in time, forcefully shutting down');
       process.exit(1);
     }, 10000);
+    forceTimer.unref();
   } else {
     process.exit(0);
   }
@@ -64,6 +74,9 @@ process.on('SIGINT', () => handleGracefulShutdown('SIGINT'));
 
 process.on('unhandledRejection', (reason: unknown) => {
   console.error('💥 Unhandled Promise Rejection:', reason);
+  if (config.NODE_ENV === 'production') {
+    handleGracefulShutdown('unhandledRejection');
+  }
 });
 
 process.on('uncaughtException', (err: Error) => {

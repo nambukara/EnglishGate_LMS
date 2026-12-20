@@ -31,8 +31,8 @@ export function ProfilePictureUploader({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate strictly PNG file type
-    const isPng = file.type === 'image/png' || file.name.toLowerCase().endsWith('.png');
+    // Validate strictly PNG MIME type
+    const isPng = file.type === 'image/png' && file.name.toLowerCase().endsWith('.png');
     if (!isPng) {
       setError('Invalid file format: Please select a valid PNG image (.png) only.');
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -77,8 +77,8 @@ export function ProfilePictureUploader({
         }
       };
       img.onerror = () => {
-        setPreview(rawResult);
-        onImageChange(rawResult);
+        setError('Invalid or corrupted PNG image file. Please select a valid PNG.');
+        if (fileInputRef.current) fileInputRef.current.value = '';
       };
       img.src = rawResult;
     };

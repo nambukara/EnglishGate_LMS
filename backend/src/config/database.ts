@@ -12,6 +12,7 @@ interface DatabaseHealth {
 export class Database {
   private static instance: Database;
   private isConnected = false;
+  private listenersAttached = false;
 
   private constructor() {}
 
@@ -22,6 +23,26 @@ export class Database {
     return Database.instance;
   }
 
+  private attachListeners(): void {
+    if (this.listenersAttached) return;
+    this.listenersAttached = true;
+
+    mongoose.connection.on('connected', () => {
+      this.isConnected = true;
+      console.log(`✅ MongoDB successfully connected to: ${mongoose.connection.name}`);
+    });
+
+    mongoose.connection.on('error', (err) => {
+      this.isConnected = false;
+      console.error('❌ MongoDB connection error:', err);
+    });
+
+    mongoose.connection.on('disconnected', () => {
+      this.isConnected = false;
+      console.warn('⚠️ MongoDB disconnected.');
+    });
+  }
+
   public async connect(): Promise<void> {
     if (this.isConnected || mongoose.connection.readyState === 1) {
       console.log('MongoDB is already connected.');
@@ -30,6 +51,7 @@ export class Database {
 
     try {
       mongoose.set('strictQuery', true);
+      this.attachListeners();
 
       const options: mongoose.ConnectOptions = {
         autoIndex: config.NODE_ENV !== 'production',
@@ -40,21 +62,6 @@ export class Database {
         connectTimeoutMS: 15000,
         wtimeoutMS: 10000,
       };
-
-      mongoose.connection.on('connected', () => {
-        this.isConnected = true;
-        console.log(`✅ MongoDB successfully connected to: ${mongoose.connection.name}`);
-      });
-
-      mongoose.connection.on('error', (err) => {
-        this.isConnected = false;
-        console.error('❌ MongoDB connection error:', err);
-      });
-
-      mongoose.connection.on('disconnected', () => {
-        this.isConnected = false;
-        console.warn('⚠️ MongoDB disconnected.');
-      });
 
       await mongoose.connect(config.MONGODB_URI, options);
     } catch (error) {
@@ -105,8 +112,10 @@ export class Database {
     return {
       status,
       readyState,
-      host: mongoose.connection.host,
-      name: mongoose.connection.name,
+      ...(config.NODE_ENV !== 'production' && {
+        host: mongoose.connection.host,
+        name: mongoose.connection.name,
+      }),
       pingMs,
     };
   }

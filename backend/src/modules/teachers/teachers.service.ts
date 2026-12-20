@@ -11,6 +11,7 @@ import { CourseModel } from '../courses/courses.model';
 import { CourseAssignmentModel } from '../courses/courses.model';
 import { courseAssignmentRepository } from '../courses/courses.repository';
 import { ApiError } from '../../utils/apiError';
+import { escapeRegex } from '../../utils/regex';
 import { AuthenticatedUser } from '../../types';
 
 export function generateSlug(text: string): string {
@@ -94,11 +95,11 @@ export class TeacherService {
       }
     }
 
-    if (!userDoc) {
+    if (!userDoc || userDoc.role !== 'TEACHER') {
       throw ApiError.notFound(`Teacher account not found for identifier "${identifier}"`);
     }
 
-    // Auto-create teacher profile record if missing
+    // Auto-create teacher profile record if missing (only for verified TEACHER accounts)
     if (!teacherDoc) {
       const defaultSlug = await this.ensureUniqueSlug(
         `${userDoc.firstName || 'teacher'}-${userDoc.lastName || ''}`
@@ -170,7 +171,7 @@ export class TeacherService {
     const profileImage =
       teacherDoc.profileImage ||
       userDoc.profileImage ||
-      '/images/default-avatar.png';
+      '';
 
     return {
       id: teacherDoc._id ? teacherDoc._id.toString() : teacherDoc.id,
@@ -220,7 +221,9 @@ export class TeacherService {
     }
 
     if (params.specialization && params.specialization.trim() && params.specialization !== 'ALL') {
-      teacherQuery.specialization = { $in: [new RegExp(params.specialization.trim(), 'i')] };
+      teacherQuery.specialization = {
+        $in: [new RegExp(escapeRegex(params.specialization.trim().slice(0, 100)), 'i')],
+      };
     }
 
     // Populate user to filter only active teacher accounts
@@ -277,10 +280,11 @@ export class TeacherService {
    * Fetch featured active teachers for landing page (up to limit, backfilling with active public teachers)
    */
   public async getFeaturedPublicTeachers(limit = 3): Promise<PublicTeacherSummary[]> {
+    const safeLimit = Math.max(1, Math.min(20, Number.isFinite(Number(limit)) ? Math.floor(Number(limit)) : 3));
     const featuredDocs = await TeacherModel.find({ isPublic: true, isFeatured: true })
-      .populate('userId', 'firstName lastName email phoneNumber userCode status profileImage')
+      .populate('userId', 'firstName lastName phoneNumber userCode status profileImage')
       .sort({ createdAt: -1 })
-      .limit(limit)
+      .limit(safeLimit)
       .exec();
 
     let validDocs = featuredDocs.filter((t) => {
@@ -289,15 +293,15 @@ export class TeacherService {
     });
 
     // If fewer than requested, backfill with other active public teachers
-    if (validDocs.length < limit) {
+    if (validDocs.length < safeLimit) {
       const existingIds = validDocs.map((d) => d._id);
       const backfill = await TeacherModel.find({
         isPublic: true,
         _id: { $nin: existingIds },
       })
-        .populate('userId', 'firstName lastName email phoneNumber userCode status profileImage')
+        .populate('userId', 'firstName lastName phoneNumber userCode status profileImage')
         .sort({ createdAt: -1 })
-        .limit(limit - validDocs.length)
+        .limit(safeLimit - validDocs.length)
         .exec();
 
       const validBackfill = backfill.filter((t) => {
@@ -318,13 +322,41 @@ export class TeacherService {
   }
 
   /**
-   * Fetch a single teacher public profile by slug or ID with their active assigned courses and related teachers
+   * Fetch a single teacher public profile by slug or ID (strictly read-only, no DB writes)
    */
   public async getPublicTeacherBySlug(slugOrId: string) {
-    const { teacher, user } = await this.resolveTeacherAndUser(slugOrId);
+    const cleanId = (slugOrId || '').trim();
+    if (!cleanId) {
+      throw ApiError.notFound('Teacher profile not found');
+    }
 
-    if (!teacher.isPublic || user.status !== 'ACTIVE') {
-      throw ApiError.notFound('Teacher profile is not publicly available or has been unpublished');
+    let teacher: ITeacherDocument | null = await TeacherModel.findOne({
+      slug: cleanId.toLowerCase(),
+      isPublic: true,
+    }).exec();
+
+    if (!teacher && Types.ObjectId.isValid(cleanId)) {
+      const objId = new Types.ObjectId(cleanId);
+      teacher = await TeacherModel.findOne({
+        $or: [{ _id: objId }, { userId: objId }],
+        isPublic: true,
+      }).exec();
+    }
+
+    if (!teacher) {
+      throw ApiError.notFound('Teacher profile not found');
+    }
+
+    const user = await UserModel.findOne({
+      _id: teacher.userId,
+      role: 'TEACHER',
+      status: 'ACTIVE',
+    })
+      .select('firstName lastName phoneNumber userCode status profileImage')
+      .exec();
+
+    if (!user) {
+      throw ApiError.notFound('Teacher profile not found');
     }
 
     const userObjectId = new Types.ObjectId(user._id || user.id);
@@ -368,7 +400,7 @@ export class TeacherService {
           code: c.code,
           description: c.description,
           category: c.category || 'General English',
-          thumbnailUrl: c.thumbnailUrl || '/images/hero-student-hd.jpg',
+          thumbnailUrl: c.thumbnailUrl || '',
           duration: c.duration || (c.durationWeeks ? `${c.durationWeeks} Weeks` : 'Flexible'),
           deliveryMode: c.deliveryMode || 'PHYSICAL',
           feeLKR: c.feeLKR || 0,
@@ -427,7 +459,7 @@ export class TeacherService {
   }) {
     const userQuery: any = { role: 'TEACHER' };
     if (params.search && params.search.trim()) {
-      const searchRegex = new RegExp(params.search.trim(), 'i');
+      const searchRegex = new RegExp(escapeRegex(params.search.trim().slice(0, 100)), 'i');
       userQuery.$or = [
         { firstName: searchRegex },
         { lastName: searchRegex },
@@ -643,7 +675,7 @@ export class TeacherService {
     const query: any = { role: 'TEACHER' };
 
     if (search && search.trim()) {
-      const searchRegex = new RegExp(search.trim(), 'i');
+      const searchRegex = new RegExp(escapeRegex(search.trim().slice(0, 100)), 'i');
       query.$or = [
         { firstName: searchRegex },
         { lastName: searchRegex },
@@ -684,10 +716,18 @@ export class TeacherService {
     return enrichedTeachers;
   }
 
-  public async getTeacherById(id: string) {
+  public async getTeacherById(id: string, actor?: AuthenticatedUser) {
     const teacher = await this.teacherRepo.findById(id);
     if (!teacher) {
       throw ApiError.notFound('Teacher profile not found');
+    }
+    if (actor?.role === 'TEACHER' && teacher.userId.toString() !== actor.id) {
+      throw ApiError.forbidden('You can only access your own teacher profile');
+    }
+    if (actor && actor.role !== 'ADMIN') {
+      const obj = (teacher.toJSON ? teacher.toJSON() : { ...teacher }) as any;
+      delete obj.hourlyRateLKR;
+      return obj;
     }
     return teacher;
   }

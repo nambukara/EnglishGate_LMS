@@ -1,22 +1,24 @@
 import { MetadataRoute } from 'next';
+import { getServerApiBaseUrl } from '@/lib/utils';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+const API_BASE_URL = getServerApiBaseUrl();
 
 async function fetchPublicList<T>(endpoint: string): Promise<T[]> {
   if (!API_BASE_URL.startsWith('http')) return [];
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3000);
     const res = await fetch(`${API_BASE_URL}${endpoint}`, {
       next: { revalidate: 3600 },
       signal: controller.signal,
     });
-    clearTimeout(timeout);
     if (!res.ok) return [];
     const json = await res.json();
     return Array.isArray(json?.data) ? json.data : [];
   } catch {
     return [];
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

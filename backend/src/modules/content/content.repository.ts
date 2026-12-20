@@ -33,7 +33,7 @@ export class ModuleRepository extends BaseRepository<IModuleDocument> {
     return this.model
       .find(filter)
       .sort({ order: 1, createdAt: 1 })
-      .populate('createdBy', 'firstName lastName email userCode')
+      .populate('createdBy', 'firstName lastName userCode')
       .exec();
   }
 
@@ -70,7 +70,7 @@ export class LessonRepository extends BaseRepository<ILessonDocument> {
     return this.model
       .find(filter)
       .sort({ order: 1, createdAt: 1 })
-      .populate('createdBy', 'firstName lastName email userCode')
+      .populate('createdBy', 'firstName lastName userCode')
       .exec();
   }
 

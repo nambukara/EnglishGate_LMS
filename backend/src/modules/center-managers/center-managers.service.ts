@@ -1,18 +1,24 @@
 import { centerManagerRepository } from './center-managers.repository';
 import { CreateCenterManagerDto } from './center-managers.types';
 import { ApiError } from '../../utils/apiError';
+import { AuthenticatedUser } from '../../types';
 
 export class CenterManagerService {
   private centerManagerRepo = centerManagerRepository;
 
-  public async getAllCenterManagers() {
-    return this.centerManagerRepo.find();
+  public async getAllCenterManagers(options?: { page?: number; limit?: number }) {
+    const limit = Math.min(Math.max(options?.limit || 100, 1), 200);
+    const page = Math.max(options?.page || 1, 1);
+    return this.centerManagerRepo.find({}, { limit, skip: (page - 1) * limit, sort: { createdAt: -1 } });
   }
 
-  public async getCenterManagerById(id: string) {
+  public async getCenterManagerById(id: string, actor?: AuthenticatedUser) {
     const manager = await this.centerManagerRepo.findById(id);
     if (!manager) {
       throw ApiError.notFound('Center manager profile not found');
+    }
+    if (actor && actor.role === 'CENTER_MANAGER' && manager.userId.toString() !== actor.id) {
+      throw ApiError.forbidden('You can only access your own center manager profile.');
     }
     return manager;
   }
