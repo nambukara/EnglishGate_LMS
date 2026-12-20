@@ -86,7 +86,13 @@ router.post(
   teacherController.create
 );
 
-// Get teacher profile by ID
-router.get('/:id', authenticate, validateRequest({ params: teacherIdParamSchema }), teacherController.getById);
+// Get teacher profile by ID (Admin, Center Manager, or Teacher viewing own profile)
+router.get(
+  '/:id',
+  authenticate,
+  authorize('ADMIN', 'CENTER_MANAGER', 'TEACHER'),
+  validateRequest({ params: teacherIdParamSchema }),
+  teacherController.getById
+);
 
 export default router;

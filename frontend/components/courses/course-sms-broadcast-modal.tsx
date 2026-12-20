@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { smsApi } from '@/services/sms';
+import { instituteConfig } from '@/config/institute.config';
 import {
   MessageSquare,
   Send,
@@ -43,7 +44,7 @@ const COURSE_TEMPLATES = [
   {
     title: '📝 Assessment / Test Due',
     text: (code: string) =>
-      `EnglishGate (${code}): Reminder that course assessment / homework submission is due this week. Inquiries: 0112345678.`,
+      `EnglishGate (${code}): Reminder that course assessment / homework submission is due this week. Inquiries: ${instituteConfig.contact.hotline.trim()}.`,
   },
 ];
 

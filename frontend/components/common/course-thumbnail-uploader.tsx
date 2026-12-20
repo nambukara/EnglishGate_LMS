@@ -30,8 +30,8 @@ export function CourseThumbnailUploader({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Strictly validate PNG format
-    const isPng = file.type === 'image/png' || file.name.toLowerCase().endsWith('.png');
+    // Strictly validate PNG MIME type and extension
+    const isPng = file.type === 'image/png' && file.name.toLowerCase().endsWith('.png');
     if (!isPng) {
       setError('Invalid format: Only PNG image files (.png) are supported for course thumbnails.');
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -77,8 +77,8 @@ export function CourseThumbnailUploader({
         }
       };
       img.onerror = () => {
-        setPreview(rawResult);
-        onImageChange(rawResult);
+        setError('Invalid or corrupted PNG image file. Please select a valid PNG cover image.');
+        if (fileInputRef.current) fileInputRef.current.value = '';
       };
       img.src = rawResult;
     };

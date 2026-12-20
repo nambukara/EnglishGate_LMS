@@ -251,7 +251,7 @@ export function LandingClient({
             >
               About
             </a>
-            <a
+            <Link
               href="/courses"
               onClick={() => setActiveNav('courses')}
               className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${activeNav === 'courses'
@@ -260,7 +260,7 @@ export function LandingClient({
                 }`}
             >
               Courses
-            </a>
+            </Link>
             <Link
               href="/teachers"
               onClick={() => setActiveNav('teachers')}
@@ -351,13 +351,13 @@ export function LandingClient({
               >
                 About Us
               </a>
-              <a
+              <Link
                 href="/courses"
                 onClick={() => setMobileMenuOpen(false)}
                 className="px-3.5 py-2.5 rounded-xl hover:bg-blue-50 hover:text-[#2563eb] transition-colors"
               >
                 Courses
-              </a>
+              </Link>
               <Link
                 href="/teachers"
                 onClick={() => setMobileMenuOpen(false)}
@@ -552,34 +552,32 @@ export function LandingClient({
         </div>
       </a>
 
-      {/* Dynamic Statistics Ribbon (Transitional card connecting Hero to About) */}
+      {/* Dynamic Statistics Ribbon (Real database metrics only) */}
       <div className="mx-auto max-w-5xl px-4 -mt-7 sm:-mt-9 relative z-20">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 rounded-2xl border border-indigo-100 bg-white/95 p-5 backdrop-blur-md shadow-xl shadow-blue-500/5">
           <div className="p-2 text-center">
             <p className="text-2xl sm:text-3xl font-black text-slate-800">
-              {instituteInfo ? instituteInfo.activeCourses : courses.length > 0 ? courses.length : 'Active'}
+              {instituteInfo ? instituteInfo.activeCourses : '—'}
             </p>
-            <p className="text-xs text-slate-500 font-medium mt-0.5">Courses</p>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">Active Courses</p>
           </div>
           <div className="p-2 text-center border-l border-slate-100">
             <p className="text-2xl sm:text-3xl font-black text-slate-800">
-              {instituteInfo ? instituteInfo.activeTeachers : 'Dedicated'}+
+              {instituteInfo ? instituteInfo.activeTeachers : '—'}
             </p>
             <p className="text-xs text-slate-500 font-medium mt-0.5">Lecturers</p>
           </div>
           <div className="p-2 text-center border-t sm:border-t-0 sm:border-l border-slate-100">
             <p className="text-2xl sm:text-3xl font-black text-slate-800">
-              {instituteInfo?.activeStudents !== undefined
-                ? instituteInfo.activeStudents > 0
-                  ? `${instituteInfo.activeStudents}+`
-                  : instituteInfo.activeStudents
-                : 'Enrolled'}
+              {instituteInfo ? instituteInfo.activeStudents : '—'}
             </p>
             <p className="text-xs text-slate-500 font-medium mt-0.5">Students</p>
           </div>
           <div className="p-2 text-center border-t sm:border-t-0 border-l border-slate-100">
-            <p className="text-2xl sm:text-3xl font-black text-slate-800">100%</p>
-            <p className="text-xs text-slate-500 font-medium mt-0.5">Syllabus Coverage</p>
+            <p className="text-2xl sm:text-3xl font-black text-slate-800">
+              {instituteInfo ? instituteInfo.branchesCount : '—'}
+            </p>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">Learning Centers</p>
           </div>
         </div>
       </div>
@@ -745,15 +743,27 @@ export function LandingClient({
                 >
                   <div className="space-y-4">
                     {/* Teacher Photo */}
-                    <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100 border border-slate-100">
-                      <img
-                        src={teacher.profileImage || '/images/hero-student-hd.jpg'}
-                        alt={teacher.name}
-                        className="h-full w-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = '/images/hero-student-hd.jpg';
-                        }}
-                      />
+                    <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100 border border-slate-100 flex items-center justify-center">
+                      {teacher.profileImage ? (
+                        <img
+                          src={teacher.profileImage}
+                          alt={teacher.name}
+                          className="h-full w-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0c2340] to-blue-700 text-white text-3xl font-black tracking-tight">
+                          {teacher.name
+                            .split(' ')
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map((n) => n[0])
+                            .join('')
+                            .toUpperCase() || 'EG'}
+                        </div>
+                      )}
                       {teacher.isFeatured && (
                         <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-amber-700 font-extrabold text-[10px] flex items-center gap-1 shadow-sm border border-amber-200/60">
                           <Sparkles className="h-3 w-3 text-amber-500" />
@@ -799,11 +809,12 @@ export function LandingClient({
                         </div>
                       )}
 
-                      {/* Academic Bio */}
-                      <p className="text-xs sm:text-sm text-slate-500 line-clamp-3 leading-relaxed font-medium pt-1">
-                        {teacher.bio ||
-                          'Dedicated educator guiding students toward fluent English communication and academic excellence.'}
-                      </p>
+                      {/* Academic Bio (Database only) */}
+                      {teacher.bio && (
+                        <p className="text-xs sm:text-sm text-slate-500 line-clamp-3 leading-relaxed font-medium pt-1">
+                          {teacher.bio}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -1579,16 +1590,11 @@ export function LandingClient({
             </div>
           </div>
 
-          {/* Bottom Copyright & Status Bar */}
+          {/* Bottom Copyright Bar */}
           <div className="border-t border-indigo-950/80 pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
             <p>&copy; {new Date().getFullYear()} {instituteConfig.brand.legalName}. All rights reserved.</p>
             <div className="flex items-center gap-3">
               <span>Sri Lanka Standard Time (UTC+05:30)</span>
-              <span>&bull;</span>
-              <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                LMS Engine Online
-              </span>
             </div>
           </div>
         </div>

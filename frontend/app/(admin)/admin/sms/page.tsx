@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { smsApi, SmsGatewayStatus, AudienceCountData, BroadcastHistoryItem } from '@/services/sms';
+import { instituteConfig } from '@/config/institute.config';
 import { ErrorMessage } from '@/components/common/error-message';
 import {
   MessageSquare,
@@ -36,7 +37,7 @@ const QUICK_TEMPLATES = [
   },
   {
     title: '💳 Tuition Fee Reminder',
-    text: 'EnglishGate Reminder: Kindly ensure your monthly course tuition fee is settled to maintain uninterrupted learning portal and classroom access. Inquiries: 0112345678.',
+    text: `EnglishGate Reminder: Kindly ensure your monthly course tuition fee is settled to maintain uninterrupted learning portal and classroom access. Inquiries: ${instituteConfig.contact.hotline.trim()}.`,
   },
   {
     title: '📢 Term Exam Schedule',

@@ -3,25 +3,27 @@ import { LandingClient } from './landing-client';
 import { PublicInstituteInfo } from '@/services/public';
 import { Course, TeacherPublicProfile } from '@/types';
 import { instituteConfig } from '@/config/institute.config';
+import { getServerApiBaseUrl, safeJsonLd } from '@/lib/utils';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+const API_BASE_URL = getServerApiBaseUrl();
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://englishgate.lk';
 
 async function fetchPublicSSR<T>(endpoint: string): Promise<T | null> {
   if (!API_BASE_URL.startsWith('http')) return null;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3000);
     const res = await fetch(`${API_BASE_URL}${endpoint}`, {
       next: { revalidate: 60 },
       signal: controller.signal,
     });
-    clearTimeout(timeout);
     if (!res.ok) return null;
     const json = await res.json();
     return (json?.data as T) ?? null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -82,7 +84,7 @@ export default async function ProfessionalPublicLandingPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <LandingClient
         initialCourses={courses || []}

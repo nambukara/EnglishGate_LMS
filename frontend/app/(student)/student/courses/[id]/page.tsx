@@ -9,6 +9,7 @@ import { ProtectedRoute } from '@/components/common/protected-route';
 import { coursesApi } from '@/services/courses';
 import { contentApi } from '@/services/content';
 import { zoomService } from '@/services/zoom';
+import { sanitizeUrl } from '@/lib/utils';
 import { Course, CourseModule, Lesson, Material, ExternalResource, ZoomMeeting } from '@/types';
 import {
   ArrowLeft,
@@ -109,11 +110,12 @@ export default function StudentCourseLearningPage() {
     setJoiningSuccessNotice(null);
     try {
       const res = await zoomService.joinMeeting(meetingId);
-      if (res.joinUrl) {
+      const safeJoinUrl = sanitizeUrl(res.joinUrl);
+      if (safeJoinUrl) {
         const idLabel = res.displayName || 'Authorized Student';
         setJoiningSuccessNotice(`Verified: Entering Zoom as "${idLabel}". Opening classroom...`);
         setTimeout(() => setJoiningSuccessNotice(null), 5000);
-        window.open(res.joinUrl, '_blank', 'noopener,noreferrer');
+        window.open(safeJoinUrl, '_blank', 'noopener,noreferrer');
       } else {
         setJoinBlockedError('Unable to generate authorized classroom join credentials.');
       }
@@ -223,7 +225,7 @@ export default function StudentCourseLearningPage() {
   };
 
   const activeClassrooms = useMemo(() => {
-    return zoomMeetings.filter((m) => m.status !== 'CANCELLED');
+    return zoomMeetings.filter((m) => m.status !== 'CANCELLED' && m.status !== 'COMPLETED');
   }, [zoomMeetings]);
 
   const activeLiveMeeting = useMemo(() => {
@@ -872,13 +874,16 @@ export default function StudentCourseLearningPage() {
                               {/* Approved External Resource Links */}
                               {allLinks.length > 0 && (
                                 <div className="space-y-1.5 divide-y divide-slate-100">
-                                  {allLinks.map((res) => (
+                                  {allLinks.map((res) => {
+                                    const safeHref = sanitizeUrl(res.url);
+                                    if (!safeHref) return null;
+                                    return (
                                     <div
                                       key={res.id}
                                       className="flex items-center justify-between py-2.5 px-3 hover:bg-blue-50/30 rounded-2xl group transition-colors"
                                     >
                                       <a
-                                        href={res.url}
+                                        href={safeHref}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="flex items-center gap-3 overflow-hidden flex-1 mr-2"
@@ -899,7 +904,7 @@ export default function StudentCourseLearningPage() {
                                       </a>
 
                                       <a
-                                        href={res.url}
+                                        href={safeHref}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="shrink-0"
@@ -910,7 +915,8 @@ export default function StudentCourseLearningPage() {
                                         </button>
                                       </a>
                                     </div>
-                                  ))}
+                                    );
+                                  })}
                                 </div>
                               )}
 

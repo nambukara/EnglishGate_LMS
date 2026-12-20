@@ -11,7 +11,7 @@ interface AuthContextType {
   login: (credentials: LoginCredentials) => Promise<User>;
   registerStudent: (data: StudentRegistrationData) => Promise<User>;
   logout: () => Promise<void>;
-  refreshUser: () => Promise<void>;
+  refreshUser: () => Promise<User | null>;
   updateProfilePicture: (profileImage: string) => Promise<User>;
 }
 
@@ -21,16 +21,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const refreshUser = useCallback(async () => {
+  const refreshUser = useCallback(async (): Promise<User | null> => {
     try {
       const res = await authApi.getMe();
       if (res.success && res.data) {
         setUser(res.data);
+        return res.data;
       } else {
         setUser(null);
+        return null;
       }
     } catch {
       setUser(null);
+      return null;
     } finally {
       setIsLoading(false);
     }
@@ -96,8 +99,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(res.data);
       return res.data;
     }
-    await refreshUser();
-    return user!;
+    const refreshed = await refreshUser();
+    if (!refreshed) {
+      throw new Error('Unable to refresh user profile after updating picture');
+    }
+    return refreshed;
   };
 
   return (

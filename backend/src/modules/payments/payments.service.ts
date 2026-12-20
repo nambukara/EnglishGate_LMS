@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { paymentRepository } from './payments.repository';
 import { CreatePaymentDto, PaymentStatsResponse } from './payments.types';
 import { PaymentModel } from './payments.model';
@@ -82,12 +83,28 @@ export class PaymentService {
       throw ApiError.notFound('Student profile not found for the given ID');
     }
 
-    // 3. Generate official receipt number if not provided
+    // 3. Enforce server-side tuition fee integrity & generate collision-resistant receipt number
+    const courseFee = Number(course.feeLKR || 0);
+    let effectiveAmountLKR = dto.amountLKR;
+    if (actorUser.role === 'STUDENT') {
+      if (courseFee <= 0) {
+        throw ApiError.badRequest('This course is free and does not require a tuition payment.');
+      }
+      if (Math.abs(dto.amountLKR - courseFee) > 0.01) {
+        throw ApiError.badRequest(
+          `Payment amount must match the official course tuition fee of LKR ${courseFee.toLocaleString()}.`
+        );
+      }
+      effectiveAmountLKR = courseFee;
+    }
+
+    const randomSuffix = crypto.randomBytes(3).toString('hex').toUpperCase();
+    const generatedReceipt = `RCP-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-${randomSuffix}`;
+    // Students cannot spoof custom receipt numbers
     const receiptNumber =
-      dto.receiptNumber?.trim() ||
-      `RCP-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-${Math.floor(
-        1000 + Math.random() * 9000
-      )}`;
+      actorUser.role === 'STUDENT'
+        ? generatedReceipt
+        : dto.receiptNumber?.trim() || generatedReceipt;
 
     // 4. Determine status
     // Students can only submit pending payments; Admin/CenterManager can submit verified or pending
@@ -129,7 +146,7 @@ export class PaymentService {
       studentId: studentDoc._id,
       userId: studentDoc.userId,
       courseId: course._id,
-      amountLKR: dto.amountLKR,
+      amountLKR: effectiveAmountLKR,
       currency: 'LKR',
       paymentMethod: dto.paymentMethod,
       status,
@@ -157,7 +174,7 @@ export class PaymentService {
         billingMonth,
         startDate,
         endDate,
-        priceLKR: dto.amountLKR,
+        priceLKR: effectiveAmountLKR,
         paymentId: payment._id,
         notes: `Monthly tuition payment (${receiptNumber})`,
       });
@@ -197,7 +214,7 @@ export class PaymentService {
       targetUserId: studentDoc.userId?.toString(),
       metadata: {
         receiptNumber,
-        amountLKR: dto.amountLKR,
+        amountLKR: effectiveAmountLKR,
         method: dto.paymentMethod,
         studentId: studentDoc._id.toString(),
         courseId: course._id.toString(),
@@ -219,7 +236,7 @@ export class PaymentService {
                 `${studentUser?.firstName || ''} ${studentUser?.lastName || ''}`.trim() ||
                 'Student',
               receiptNumber,
-              amountLKR: dto.amountLKR,
+              amountLKR: effectiveAmountLKR,
               courseName: course.title,
               billingMonth,
             })
@@ -293,42 +310,68 @@ export class PaymentService {
   }
 
   /**
-   * Aggregate tuition revenue and subscription metrics
+   * Aggregate tuition revenue and subscription metrics via MongoDB aggregation pipeline
    */
   public async getPaymentStats(_actorUser: AuthenticatedUser): Promise<PaymentStatsResponse> {
-    const allPayments = await PaymentModel.find().exec();
+    const [paymentAgg, activeSubscriptionsCount] = await Promise.all([
+      PaymentModel.aggregate([
+        {
+          $group: {
+            _id: null,
+            totalRevenueLKR: {
+              $sum: { $cond: [{ $eq: ['$status', 'verified'] }, { $ifNull: ['$amountLKR', 0] }, 0] },
+            },
+            totalVerifiedCount: {
+              $sum: { $cond: [{ $eq: ['$status', 'verified'] }, 1, 0] },
+            },
+            totalPendingCount: {
+              $sum: { $cond: [{ $eq: ['$status', 'pending'] }, 1, 0] },
+            },
+            cashCollectedLKR: {
+              $sum: {
+                $cond: [
+                  {
+                    $and: [
+                      { $eq: ['$status', 'verified'] },
+                      { $eq: ['$paymentMethod', 'cash_at_center'] },
+                    ],
+                  },
+                  { $ifNull: ['$amountLKR', 0] },
+                  0,
+                ],
+              },
+            },
+            bankTransferLKR: {
+              $sum: {
+                $cond: [
+                  {
+                    $and: [
+                      { $eq: ['$status', 'verified'] },
+                      { $eq: ['$paymentMethod', 'bank_transfer'] },
+                    ],
+                  },
+                  { $ifNull: ['$amountLKR', 0] },
+                  0,
+                ],
+              },
+            },
+          },
+        },
+      ]).exec(),
+      SubscriptionModel.countDocuments({
+        status: 'active',
+        endDate: { $gte: new Date() },
+      }),
+    ]);
 
-    let totalRevenueLKR = 0;
-    let totalVerifiedCount = 0;
-    let totalPendingCount = 0;
-    let cashCollectedLKR = 0;
-    let bankTransferLKR = 0;
-
-    for (const p of allPayments) {
-      if (p.status === 'verified') {
-        totalRevenueLKR += p.amountLKR || 0;
-        totalVerifiedCount += 1;
-        if (p.paymentMethod === 'cash_at_center') {
-          cashCollectedLKR += p.amountLKR || 0;
-        } else if (p.paymentMethod === 'bank_transfer') {
-          bankTransferLKR += p.amountLKR || 0;
-        }
-      } else if (p.status === 'pending') {
-        totalPendingCount += 1;
-      }
-    }
-
-    const activeSubscriptionsCount = await SubscriptionModel.countDocuments({
-      status: 'active',
-      endDate: { $gte: new Date() },
-    });
+    const stats = paymentAgg[0] || {};
 
     return {
-      totalRevenueLKR,
-      totalVerifiedCount,
-      totalPendingCount,
-      cashCollectedLKR,
-      bankTransferLKR,
+      totalRevenueLKR: stats.totalRevenueLKR || 0,
+      totalVerifiedCount: stats.totalVerifiedCount || 0,
+      totalPendingCount: stats.totalPendingCount || 0,
+      cashCollectedLKR: stats.cashCollectedLKR || 0,
+      bankTransferLKR: stats.bankTransferLKR || 0,
       activeSubscriptionsCount,
     };
   }
@@ -344,6 +387,26 @@ export class PaymentService {
 
     if (payment.status === 'verified') {
       return this.paymentRepo.findByIdWithPopulated(payment._id.toString());
+    }
+
+    if (payment.status !== 'pending') {
+      throw ApiError.badRequest(
+        `Cannot verify a payment with status '${payment.status}'. Only pending payments can be verified.`
+      );
+    }
+
+    // Validate payment amount against course tuition fee for non-Admin verifiers
+    if (actorUser.role !== 'ADMIN' && CourseModel.db?.readyState === 1) {
+      const courseForCheck = await CourseModel.findById(payment.courseId).select('feeLKR title').exec();
+      if (
+        courseForCheck &&
+        Number(courseForCheck.feeLKR) > 0 &&
+        payment.amountLKR < Number(courseForCheck.feeLKR)
+      ) {
+        throw ApiError.badRequest(
+          `Payment amount (LKR ${payment.amountLKR}) is below the course fee (LKR ${courseForCheck.feeLKR}). Administrator approval is required for discounted payments.`
+        );
+      }
     }
 
     // Validate: Ensure another payment for this student, course, and billing month is not already verified
@@ -370,11 +433,23 @@ export class PaymentService {
       }
     }
 
-    payment.status = 'verified';
-    payment.verifiedBy = actorUser.id as any;
-    payment.verifiedAt = new Date();
-    if (notes) payment.notes = notes;
-    await payment.save();
+    // Atomic state transition from pending -> verified to prevent concurrent double-verification races
+    const updatedPayment = await PaymentModel.findOneAndUpdate(
+      { _id: payment._id, status: 'pending' },
+      {
+        $set: {
+          status: 'verified',
+          verifiedBy: actorUser.id as any,
+          verifiedAt: new Date(),
+          ...(notes ? { notes } : {}),
+        },
+      },
+      { new: true }
+    );
+
+    if (!updatedPayment) {
+      return this.paymentRepo.findByIdWithPopulated(payment._id.toString());
+    }
 
     // Activate or create subscription
     const startDate = new Date();
@@ -448,12 +523,18 @@ export class PaymentService {
   }
 
   /**
-   * Refund payment & cancel subscription
+   * Refund verified payment & cancel subscription
    */
   public async refundPayment(id: string, actorUser: AuthenticatedUser, reason?: string) {
     const payment = await PaymentModel.findById(id);
     if (!payment) {
       throw ApiError.notFound('Payment record not found');
+    }
+
+    if (payment.status !== 'verified') {
+      throw ApiError.badRequest(
+        `Cannot refund a payment with status '${payment.status}'. Only verified payments can be refunded.`
+      );
     }
 
     payment.status = 'refunded';

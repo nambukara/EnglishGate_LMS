@@ -122,7 +122,7 @@ export default function AdminCoursesPage() {
           { label: 'Admin Dashboard', href: '/admin/dashboard' },
           { label: 'Courses' },
         ]}
-        isLoading={loading}
+        isLoading={loading && courses.length === 0 && !search && !selectedDeliveryMode && !selectedStatus}
         loadingMessage="Loading course directory..."
         action={
           <Link href="/admin/courses/create">

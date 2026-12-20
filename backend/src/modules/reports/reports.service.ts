@@ -5,6 +5,7 @@ import { PaymentModel } from '../payments/payments.model';
 import { SubscriptionModel } from '../subscriptions/subscriptions.model';
 import { AttendanceModel } from '../attendance/attendance.model';
 import { UserModel } from '../users/users.model';
+import { ApiError } from '../../utils/apiError';
 
 export class ReportsService {
   /**
@@ -28,7 +29,7 @@ export class ReportsService {
       CourseModel.countDocuments(),
       CourseModel.countDocuments({ isActive: true }),
       EnrollmentModel.countDocuments({ status: 'active' }),
-      SubscriptionModel.countDocuments({ status: 'active' }),
+      SubscriptionModel.countDocuments({ status: 'active', endDate: { $gte: new Date() } }),
       PaymentModel.aggregate([
         { $match: { status: 'verified' } },
         { $group: { _id: null, totalRevenue: { $sum: '$amountLKR' }, count: { $sum: 1 } } },
@@ -39,7 +40,7 @@ export class ReportsService {
             _id: null,
             totalRecords: { $sum: 1 },
             presentRecords: {
-              $sum: { $cond: [{ $eq: ['$status', 'PRESENT'] }, 1, 0] },
+              $sum: { $cond: [{ $in: ['$status', ['PRESENT', 'LATE']] }, 1, 0] },
             },
             absentRecords: {
               $sum: { $cond: [{ $eq: ['$status', 'ABSENT'] }, 1, 0] },
@@ -56,7 +57,7 @@ export class ReportsService {
     const presentAttendance = attendanceAggregate[0]?.presentRecords || 0;
     const absentAttendance = attendanceAggregate[0]?.absentRecords || 0;
     const attendanceRate =
-      totalAttendance > 0 ? Math.round((presentAttendance / totalAttendance) * 100) : 100;
+      totalAttendance > 0 ? Math.round((presentAttendance / totalAttendance) * 100) : 0;
 
     return {
       students: {
@@ -226,10 +227,12 @@ export class ReportsService {
             _id: '$billingMonth',
             totalLKR: { $sum: '$amountLKR' },
             count: { $sum: 1 },
+            latestDate: { $max: '$createdAt' },
           },
         },
-        { $sort: { _id: -1 } },
+        { $sort: { latestDate: -1 } },
         { $limit: 12 },
+        { $project: { _id: 1, totalLKR: 1, count: 1 } },
       ]),
       PaymentModel.find()
         .sort({ createdAt: -1 })
@@ -264,9 +267,10 @@ export class ReportsService {
   public async getAttendanceReport(courseId?: string) {
     const matchCriteria: any = {};
     if (courseId) {
-      matchCriteria.courseId = CourseModel.base.Types.ObjectId.isValid(courseId)
-        ? new CourseModel.base.Types.ObjectId(courseId)
-        : courseId;
+      if (!CourseModel.base.Types.ObjectId.isValid(courseId)) {
+        throw ApiError.badRequest('Invalid courseId format');
+      }
+      matchCriteria.courseId = new CourseModel.base.Types.ObjectId(courseId);
     }
 
     const [statusSummary, sessionSummary, perCourseAttendance] = await Promise.all([
@@ -340,9 +344,10 @@ export class ReportsService {
 
     const totalRecords = statusSummary.reduce((sum, curr) => sum + curr.count, 0);
     const presentRecords =
-      statusSummary.find((s) => s._id === 'PRESENT')?.count || 0;
+      (statusSummary.find((s) => s._id === 'PRESENT')?.count || 0) +
+      (statusSummary.find((s) => s._id === 'LATE')?.count || 0);
     const overallRate =
-      totalRecords > 0 ? Math.round((presentRecords / totalRecords) * 100) : 100;
+      totalRecords > 0 ? Math.round((presentRecords / totalRecords) * 100) : 0;
 
     return {
       overall: {
@@ -358,7 +363,7 @@ export class ReportsService {
         sessionType: s._id,
         total: s.count,
         present: s.presentCount,
-        ratePercent: s.count > 0 ? Math.round((s.presentCount / s.count) * 100) : 100,
+        ratePercent: s.count > 0 ? Math.round((s.presentCount / s.count) * 100) : 0,
       })),
       byCourse: perCourseAttendance,
     };
@@ -368,17 +373,23 @@ export class ReportsService {
    * Faculty and course assignments operational report
    */
   public async getTeacherOperationsReport() {
-    const teachers = await UserModel.find({ role: 'TEACHER', status: 'ACTIVE' })
-      .select('firstName lastName email phoneNumber userCode')
-      .lean();
-
-    const assignments = await CourseAssignmentModel.find({ status: 'ACTIVE' })
-      .populate('courseId', 'title code deliveryMode feeLKR')
-      .lean();
+    const [teachers, assignments, directCourses] = await Promise.all([
+      UserModel.find({ role: 'TEACHER', status: 'ACTIVE' })
+        .select('firstName lastName email phoneNumber userCode')
+        .lean(),
+      CourseAssignmentModel.find({ status: 'ACTIVE' })
+        .populate('courseId', 'title code deliveryMode feeLKR')
+        .lean(),
+      CourseModel.find({ teacherId: { $exists: true, $ne: null } })
+        .select('title code deliveryMode feeLKR teacherId')
+        .lean(),
+    ]);
 
     const teacherMap: Record<string, any> = {};
+    const teacherCourseSeen: Record<string, Set<string>> = {};
     for (const t of teachers) {
-      teacherMap[t._id.toString()] = {
+      const tid = t._id.toString();
+      teacherMap[tid] = {
         teacherId: t._id,
         userCode: t.userCode,
         name: `${t.firstName} ${t.lastName}`.trim(),
@@ -386,12 +397,31 @@ export class ReportsService {
         phone: t.phoneNumber,
         assignedCourses: [],
       };
+      teacherCourseSeen[tid] = new Set();
     }
 
     for (const a of assignments) {
       const tid = a.teacherId?.toString();
-      if (tid && teacherMap[tid]) {
-        teacherMap[tid].assignedCourses.push(a.courseId);
+      const courseObj = a.courseId as any;
+      const cid = courseObj?._id?.toString();
+      if (tid && teacherMap[tid] && cid && !teacherCourseSeen[tid].has(cid)) {
+        teacherCourseSeen[tid].add(cid);
+        teacherMap[tid].assignedCourses.push(courseObj);
+      }
+    }
+
+    for (const c of directCourses) {
+      const tid = (c as any).teacherId?.toString();
+      const cid = c._id?.toString();
+      if (tid && teacherMap[tid] && cid && !teacherCourseSeen[tid].has(cid)) {
+        teacherCourseSeen[tid].add(cid);
+        teacherMap[tid].assignedCourses.push({
+          _id: c._id,
+          title: c.title,
+          code: c.code,
+          deliveryMode: c.deliveryMode,
+          feeLKR: c.feeLKR,
+        });
       }
     }
 

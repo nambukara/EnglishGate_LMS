@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { userRepository, UserQueryFilters } from './users.repository';
 import { CreateUserDto, UpdateUserDto } from './users.types';
 import { ApiError } from '../../utils/apiError';
@@ -9,16 +10,30 @@ import { TeacherModel } from '../teachers/teachers.model';
 import { CenterManagerModel } from '../center-managers/center-managers.model';
 import { EnrollmentModel } from '../enrollments/enrollments.model';
 import { AttendanceModel } from '../attendance/attendance.model';
+import { SubscriptionModel } from '../subscriptions/subscriptions.model';
+import { CourseAssignmentModel, CourseModel } from '../courses/courses.model';
 import { auditLogService } from '../audit-logs/audit-logs.service';
 import { authRepository } from '../auth/auth.repository';
 import { smsService } from '../../services/sms.service';
 import { AccountStatus, UserRole } from '../../types';
 
+function generateTemporaryPassword(): string {
+  const randomHex = crypto.randomBytes(4).toString('hex');
+  return `Eg@${randomHex.slice(0, 4).toUpperCase()}${randomHex.slice(4)}!`;
+}
+
 export class UserService {
   private userRepo = userRepository;
 
-  public async getUsers(filters: UserQueryFilters) {
-    const result = await this.userRepo.findWithPagination(filters);
+  public async getUsers(
+    filters: UserQueryFilters,
+    caller?: { id?: string; role?: UserRole }
+  ) {
+    // RBAC: Center Managers can only list STUDENT accounts (never ADMINs or private teacher payroll)
+    const effectiveFilters: UserQueryFilters =
+      caller?.role === 'CENTER_MANAGER' ? { ...filters, role: 'STUDENT' } : filters;
+
+    const result = await this.userRepo.findWithPagination(effectiveFilters);
 
     if (!result.users || result.users.length === 0) {
       return result;
@@ -62,10 +77,18 @@ export class UserService {
     };
   }
 
-  public async getUserById(id: string) {
+  public async getUserById(
+    id: string,
+    caller?: { id?: string; role?: UserRole }
+  ) {
     const user = await this.userRepo.findById(id);
     if (!user) {
       throw ApiError.notFound(`User with id ${id} not found`);
+    }
+
+    // RBAC: Center Managers can only view STUDENT accounts or their own profile
+    if (caller?.role === 'CENTER_MANAGER' && user.role !== 'STUDENT' && caller.id !== id) {
+      throw ApiError.forbidden('Center managers are only permitted to view student accounts.');
     }
 
     let profile: unknown = null;
@@ -109,11 +132,11 @@ export class UserService {
       throw ApiError.conflict('An account with this phone number already exists');
     }
 
-    // Hash password (default password is user's phone number if not provided)
+    // Hash password (if omitted, generate a cryptographically random temporary password instead of phone number)
     const plainPassword =
       data.password && data.password.trim().length > 0
         ? data.password.trim()
-        : data.phoneNumber.trim();
+        : generateTemporaryPassword();
     const passwordHash = await hashPassword(plainPassword);
 
     // Generate unique user code identifying role
@@ -269,10 +292,25 @@ export class UserService {
       updatePayload.address = address ? address.trim() : undefined;
     }
 
+    // Prevent an Admin from suspending/deactivating or demoting their own account
+    if (actorId && actorId.toString() === id.toString()) {
+      if (data.status && (data.status === 'SUSPENDED' || data.status === 'INACTIVE')) {
+        throw ApiError.badRequest('You cannot suspend or deactivate your own account');
+      }
+      if (data.role && data.role !== existingUser.role) {
+        throw ApiError.badRequest('You cannot change your own role');
+      }
+    }
+
     const updated = await this.userRepo.update(id, updatePayload);
 
     if (!updated) {
       throw ApiError.notFound(`User with id ${id} not found`);
+    }
+
+    // Immediately revoke all sessions if account was suspended or deactivated via PATCH /users/:id
+    if (data.status === 'SUSPENDED' || data.status === 'INACTIVE') {
+      await authRepository.revokeAllUserTokens(id);
     }
 
     // Update role-specific profile documents
@@ -378,6 +416,10 @@ export class UserService {
       throw ApiError.forbidden('Center managers can only update the status of student accounts');
     }
 
+    if (actorId && actorId.toString() === id.toString() && (status === 'SUSPENDED' || status === 'INACTIVE')) {
+      throw ApiError.badRequest('You cannot suspend or deactivate your own account');
+    }
+
     const previousStatus = user.status;
     const updated = await this.userRepo.updateStatus(id, status);
 
@@ -425,13 +467,24 @@ export class UserService {
       throw ApiError.forbidden('Center managers are only permitted to delete student accounts');
     }
 
-    // Clean up role-specific profiles and linked operational records
+    // Clean up role-specific profiles and linked operational records (matching both userId and studentId)
+    const studentDoc = await StudentModel.findOne({ userId: id }).select('_id').exec();
+    const studentOrFilter = studentDoc
+      ? { $or: [{ userId: id }, { studentId: studentDoc._id }] }
+      : { userId: id };
+
     await Promise.all([
       StudentModel.deleteMany({ userId: id }).exec(),
       TeacherModel.deleteMany({ userId: id }).exec(),
       CenterManagerModel.deleteMany({ userId: id }).exec(),
-      EnrollmentModel.deleteMany({ userId: id }).exec(),
-      AttendanceModel.deleteMany({ userId: id }).exec(),
+      EnrollmentModel.deleteMany(studentOrFilter).exec(),
+      AttendanceModel.deleteMany(studentOrFilter).exec(),
+      SubscriptionModel.updateMany(studentOrFilter, { $set: { status: 'cancelled' } }).exec(),
+      CourseAssignmentModel.updateMany(
+        { teacherId: id, status: 'ACTIVE' },
+        { $set: { status: 'REMOVED', removedAt: new Date() } }
+      ).exec(),
+      CourseModel.updateMany({ teacherId: id }, { $unset: { teacherId: 1 } }).exec(),
     ]);
 
     await authRepository.revokeAllUserTokens(id);

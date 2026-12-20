@@ -11,6 +11,7 @@ import { paymentsApi, PaymentStats } from '@/services/payments';
 import { usersApi } from '@/services/users';
 import { coursesApi } from '@/services/courses';
 import { apiService } from '@/services/api';
+import { zoomService } from '@/services/zoom';
 import { Course, User } from '@/types';
 import { ErrorMessage } from '@/components/common/error-message';
 import {
@@ -40,7 +41,14 @@ function AdminDashboardContent() {
   const [recentUsers, setRecentUsers] = useState<User[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [facultyCount, setFacultyCount] = useState<number>(0);
-  const [systemHealth, setSystemHealth] = useState<{ status: string; db: string } | null>(null);
+  const [systemHealth, setSystemHealth] = useState<{
+    api: string;
+    apiOk: boolean;
+    db: string;
+    dbOk: boolean;
+    zoom: string;
+    zoomOk: boolean;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -48,7 +56,7 @@ function AdminDashboardContent() {
     setLoading(true);
     setErrorMessage(null);
     try {
-      const [overviewRes, statsRes, usersRes, teachersRes, coursesRes, healthRes] =
+      const [overviewRes, statsRes, usersRes, teachersRes, coursesRes, healthRes, dbHealthRes, zoomStatusRes] =
         await Promise.allSettled([
           reportsApi.getOverview(),
           paymentsApi.getStats(),
@@ -56,10 +64,14 @@ function AdminDashboardContent() {
           usersApi.getUsers({ role: 'TEACHER', limit: 1 }),
           coursesApi.getCourses({ limit: 6 }),
           apiService.getSystemHealth(),
+          apiService.getDatabaseHealth(),
+          zoomService.getIntegrationStatus(),
         ]);
 
       if (overviewRes.status === 'fulfilled' && overviewRes.value?.data) {
         setOverview(overviewRes.value.data);
+      } else if (overviewRes.status === 'rejected') {
+        setErrorMessage('Some dashboard metrics could not be loaded from the database. Please retry.');
       }
       if (statsRes.status === 'fulfilled' && statsRes.value?.data) {
         setStats(statsRes.value.data);
@@ -75,14 +87,27 @@ function AdminDashboardContent() {
       if (coursesRes.status === 'fulfilled' && coursesRes.value?.data) {
         setCourses(coursesRes.value.data);
       }
-      if (healthRes.status === 'fulfilled' && healthRes.value?.data) {
-        setSystemHealth({
-          status: healthRes.value.data.status || 'OK',
-          db: (healthRes.value.data as any).database || 'Connected',
-        });
-      } else {
-        setSystemHealth({ status: 'Operational', db: 'Connected' });
-      }
+
+      const apiOk = healthRes.status === 'fulfilled' && healthRes.value?.data?.status === 'ok';
+      const dbStatusRaw =
+        dbHealthRes.status === 'fulfilled' && dbHealthRes.value?.data?.status
+          ? dbHealthRes.value.data.status
+          : 'disconnected';
+      const dbOk = dbStatusRaw === 'connected';
+      const zoomStatusRaw =
+        zoomStatusRes.status === 'fulfilled' && zoomStatusRes.value?.status
+          ? zoomStatusRes.value.status
+          : 'UNAVAILABLE';
+      const zoomOk = zoomStatusRaw === 'CONNECTED';
+
+      setSystemHealth({
+        api: apiOk ? 'Operational' : 'Unavailable',
+        apiOk,
+        db: dbOk ? 'Connected' : dbStatusRaw,
+        dbOk,
+        zoom: zoomStatusRaw.replace(/_/g, ' '),
+        zoomOk,
+      });
     } catch (err: any) {
       setErrorMessage(err?.message || 'Failed to load LMS summary data.');
     } finally {
@@ -216,7 +241,9 @@ function AdminDashboardContent() {
             </div>
             <div className="mt-3">
               <div className="text-2xl font-black text-slate-900 tracking-tight">
-                {overview?.attendance.overallRatePercent ?? 100}%
+                {overview?.attendance?.totalSessionsMarked
+                  ? `${overview.attendance.overallRatePercent}%`
+                  : '—'}
               </div>
               <div className="mt-1 text-[11px] text-slate-500 font-medium">
                 {overview?.attendance.presentRecords ?? 0} Present Records
@@ -578,31 +605,31 @@ function AdminDashboardContent() {
               <div className="space-y-2.5 text-xs">
                 <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                   <div className="flex items-center gap-2 font-medium text-slate-700">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                    <CheckCircle2 className={`h-4 w-4 ${systemHealth?.apiOk ? 'text-emerald-500' : 'text-rose-500'}`} />
                     <span>LMS Core API</span>
                   </div>
-                  <span className="font-bold text-[11px] text-emerald-700 uppercase">
-                    {systemHealth?.status || 'Operational'}
+                  <span className={`font-bold text-[11px] uppercase ${systemHealth?.apiOk ? 'text-emerald-700' : 'text-rose-700'}`}>
+                    {systemHealth?.api || 'Checking...'}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                   <div className="flex items-center gap-2 font-medium text-slate-700">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                    <CheckCircle2 className={`h-4 w-4 ${systemHealth?.dbOk ? 'text-emerald-500' : 'text-rose-500'}`} />
                     <span>MongoDB Database</span>
                   </div>
-                  <span className="font-bold text-[11px] text-emerald-700 uppercase">
-                    {systemHealth?.db || 'Connected'}
+                  <span className={`font-bold text-[11px] uppercase ${systemHealth?.dbOk ? 'text-emerald-700' : 'text-rose-700'}`}>
+                    {systemHealth?.db || 'Checking...'}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                   <div className="flex items-center gap-2 font-medium text-slate-700">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                    <CheckCircle2 className={`h-4 w-4 ${systemHealth?.zoomOk ? 'text-emerald-500' : 'text-amber-500'}`} />
                     <span>Zoom Video Bridge</span>
                   </div>
-                  <span className="font-bold text-[11px] text-purple-700 uppercase">
-                    Active
+                  <span className={`font-bold text-[11px] uppercase ${systemHealth?.zoomOk ? 'text-emerald-700' : 'text-amber-700'}`}>
+                    {systemHealth?.zoom || 'Checking...'}
                   </span>
                 </div>
               </div>

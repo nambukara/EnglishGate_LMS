@@ -37,7 +37,6 @@ function CenterManagerDashboardContent() {
   const [stats, setStats] = useState<PaymentStats | null>(null);
   const [recentStudents, setRecentStudents] = useState<User[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
-  const [recentPayments, setRecentPayments] = useState<PaymentRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -45,17 +44,18 @@ function CenterManagerDashboardContent() {
     setLoading(true);
     setErrorMessage(null);
     try {
-      const [overviewRes, statsRes, studentsRes, coursesRes, paymentsRes] =
+      const [overviewRes, statsRes, studentsRes, coursesRes] =
         await Promise.allSettled([
           reportsApi.getOverview(),
           paymentsApi.getStats(),
           usersApi.getUsers({ role: 'STUDENT', limit: 6, sortBy: 'createdAt', sortOrder: 'desc' }),
           coursesApi.getCourses({ limit: 6 }),
-          paymentsApi.getPayments(),
         ]);
 
       if (overviewRes.status === 'fulfilled' && overviewRes.value?.data) {
         setOverview(overviewRes.value.data);
+      } else if (overviewRes.status === 'rejected') {
+        setErrorMessage('Failed to load branch operational overview from database.');
       }
       if (statsRes.status === 'fulfilled' && statsRes.value?.data) {
         setStats(statsRes.value.data);
@@ -65,9 +65,6 @@ function CenterManagerDashboardContent() {
       }
       if (coursesRes.status === 'fulfilled' && coursesRes.value?.data) {
         setCourses(coursesRes.value.data);
-      }
-      if (paymentsRes.status === 'fulfilled' && paymentsRes.value?.data) {
-        setRecentPayments(paymentsRes.value.data.slice(0, 5));
       }
     } catch (err: any) {
       setErrorMessage(err?.message || 'Failed to load branch operational summary.');
@@ -182,7 +179,9 @@ function CenterManagerDashboardContent() {
             </div>
             <div className="mt-3">
               <div className="text-2xl font-black text-slate-900 tracking-tight">
-                {overview?.attendance.overallRatePercent ?? 100}%
+                {overview?.attendance?.totalSessionsMarked
+                  ? `${overview.attendance.overallRatePercent}%`
+                  : '—'}
               </div>
               <div className="mt-1 text-[11px] text-slate-500 font-medium">
                 {overview?.attendance.presentRecords ?? 0} Present Marks

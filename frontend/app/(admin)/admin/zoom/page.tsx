@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { ProtectedRoute } from '@/components/common/protected-route';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { zoomService } from '@/services/zoom';
+import { sanitizeUrl } from '@/lib/utils';
 import { ZoomMeeting, ZoomRecording, ZoomIntegrationStatus } from '@/types';
 
 export default function AdminZoomPage() {
@@ -309,9 +310,9 @@ export default function AdminZoomPage() {
                             </Badge>
                           </td>
                           <td className="px-4 py-3 text-right space-x-2">
-                            {m.startUrl && (
+                            {sanitizeUrl(m.startUrl) && (
                               <a
-                                href={m.startUrl}
+                                href={sanitizeUrl(m.startUrl)!}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1 text-[11px] text-blue-900 hover:underline font-semibold"
@@ -402,9 +403,9 @@ export default function AdminZoomPage() {
                             >
                               {r.published ? 'Unpublish' : 'Publish'}
                             </Button>
-                            {r.playbackUrl && (
+                            {sanitizeUrl(r.playbackUrl) && (
                               <a
-                                href={r.playbackUrl}
+                                href={sanitizeUrl(r.playbackUrl)!}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1 text-[11px] text-blue-900 hover:underline font-semibold"

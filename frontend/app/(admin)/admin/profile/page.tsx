@@ -43,7 +43,9 @@ function AdminProfileContent() {
     loadFreshProfile();
   }, []);
 
-  const activeUser = freshUser || user;
+  const activeUser = freshUser
+    ? { ...freshUser, profileImage: user?.profileImage ?? freshUser.profileImage }
+    : user;
 
   const firstName = activeUser?.firstName || '';
   const lastName = activeUser?.lastName || '';
@@ -296,14 +298,14 @@ function AdminProfileContent() {
               <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-1">
                 <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider block">Administrator Code</span>
                 <p className="font-mono font-bold text-[#2563eb]">
-                  {userCode || 'EG-ADMIN'}
+                  {userCode || '—'}
                 </p>
               </div>
 
               <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-1">
                 <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider block">Registered Email</span>
                 <p className="font-medium text-slate-800 truncate" title={email}>
-                  {email || 'admin@englishgate.lk'}
+                  {email || 'Not Provided'}
                 </p>
               </div>
 

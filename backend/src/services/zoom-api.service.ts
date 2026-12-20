@@ -73,6 +73,7 @@ export interface ZoomRecordingResponse {
 export class ZoomApiService {
   private cachedToken: string | null = null;
   private tokenExpiresAt: number = 0;
+  private inFlightTokenPromise: Promise<string> | null = null;
 
   /**
    * Check if Zoom Server-to-Server OAuth credentials are configured
@@ -103,44 +104,55 @@ export class ZoomApiService {
       return this.cachedToken;
     }
 
-    const oauthUrl = `https://zoom.us/oauth/token?grant_type=account_credentials&account_id=${config.ZOOM_ACCOUNT_ID}`;
-    const basicAuth = Buffer.from(
-      `${config.ZOOM_CLIENT_ID}:${config.ZOOM_CLIENT_SECRET}`
-    ).toString('base64');
-
-    const response = await this.fetchWithRetry(oauthUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Basic ${basicAuth}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      if (errorText.includes('disabled by the developer')) {
-        throw new Error(
-          'Your Zoom app is not activated yet. Go to Zoom App Marketplace (marketplace.zoom.us) > Manage > Created Apps > click your app > click the "Activation" tab on the left and click "Activate your app".'
-        );
-      }
-      if (errorText.includes('invalid_client')) {
-        throw new Error(
-          'Invalid Zoom credentials. Please verify your ZOOM_ACCOUNT_ID, ZOOM_CLIENT_ID, and ZOOM_CLIENT_SECRET in backend/.env.'
-        );
-      }
-      // Mask any potential sensitive details in error
-      throw new Error(`Failed to obtain Zoom OAuth access token (Status: ${response.status}): ${errorText.substring(0, 150)}`);
+    // Deduplicate concurrent OAuth token refresh calls
+    if (this.inFlightTokenPromise) {
+      return this.inFlightTokenPromise;
     }
 
-    const tokenData = (await response.json()) as ZoomOAuthTokenResponse;
-    this.cachedToken = tokenData.access_token;
-    this.tokenExpiresAt = now + tokenData.expires_in * 1000;
+    this.inFlightTokenPromise = (async () => {
+      try {
+        const oauthUrl = `https://zoom.us/oauth/token?grant_type=account_credentials&account_id=${encodeURIComponent(config.ZOOM_ACCOUNT_ID)}`;
+        const basicAuth = Buffer.from(
+          `${config.ZOOM_CLIENT_ID}:${config.ZOOM_CLIENT_SECRET}`
+        ).toString('base64');
 
-    return this.cachedToken;
+        const response = await this.fetchWithRetry(oauthUrl, {
+          method: 'POST',
+          headers: {
+            Authorization: `Basic ${basicAuth}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          if (errorText.includes('disabled by the developer')) {
+            throw new Error(
+              'Your Zoom app is not activated yet. Go to Zoom App Marketplace (marketplace.zoom.us) > Manage > Created Apps > click your app > click the "Activation" tab on the left and click "Activate your app".'
+            );
+          }
+          if (errorText.includes('invalid_client')) {
+            throw new Error(
+              'Invalid Zoom credentials. Please verify your ZOOM_ACCOUNT_ID, ZOOM_CLIENT_ID, and ZOOM_CLIENT_SECRET.'
+            );
+          }
+          throw new Error(`Failed to obtain Zoom OAuth access token (Status: ${response.status})`);
+        }
+
+        const tokenData = (await response.json()) as ZoomOAuthTokenResponse;
+        this.cachedToken = tokenData.access_token;
+        this.tokenExpiresAt = Date.now() + tokenData.expires_in * 1000;
+        return this.cachedToken;
+      } finally {
+        this.inFlightTokenPromise = null;
+      }
+    })();
+
+    return this.inFlightTokenPromise;
   }
 
   /**
-   * Perform fetch with exponential backoff for transient 429/5xx errors
+   * Perform fetch with bounded timeout and exponential backoff for transient 429/5xx errors
    */
   private async fetchWithRetry(
     url: string,
@@ -148,13 +160,19 @@ export class ZoomApiService {
     retries = 2,
     delayMs = 1000
   ): Promise<Response> {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch(url, options);
+      const response = await fetch(url, { ...options, signal: controller.signal });
 
       // Handle Rate Limiting (429) or transient server errors (500, 502, 503, 504)
       if ((response.status === 429 || response.status >= 500) && retries > 0) {
         const retryAfterHeader = response.headers.get('retry-after');
-        const waitTime = retryAfterHeader ? parseInt(retryAfterHeader, 10) * 1000 : delayMs;
+        const parsedRetryAfter = retryAfterHeader ? parseInt(retryAfterHeader, 10) : NaN;
+        const waitTime =
+          Number.isFinite(parsedRetryAfter) && parsedRetryAfter > 0
+            ? Math.min(parsedRetryAfter * 1000, 5000)
+            : Math.min(delayMs, 5000);
         await new Promise((resolve) => setTimeout(resolve, waitTime));
         return this.fetchWithRetry(url, options, retries - 1, delayMs * 2);
       }
@@ -162,10 +180,12 @@ export class ZoomApiService {
       return response;
     } catch (err: unknown) {
       if (retries > 0) {
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        await new Promise((resolve) => setTimeout(resolve, Math.min(delayMs, 5000)));
         return this.fetchWithRetry(url, options, retries - 1, delayMs * 2);
       }
       throw err;
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 
@@ -188,7 +208,8 @@ export class ZoomApiService {
         throw new Error('Zoom Server-to-Server OAuth credentials are not configured in production.');
       }
       // Mock generation for local development / testing without live Zoom account
-      const mockMeetingId = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+      const mockMeetingId = crypto.randomInt(1000000000, 9999999999).toString();
+      const generatedPasscode = payload.passcode || crypto.randomBytes(3).toString('hex').toUpperCase();
       return {
         id: mockMeetingId,
         topic: payload.topic,
@@ -196,9 +217,9 @@ export class ZoomApiService {
         start_time: startTimeIso,
         duration: payload.durationMinutes,
         timezone,
-        join_url: `https://zoom.us/j/${mockMeetingId}?pwd=${payload.passcode || 'EG2026'}`,
-        start_url: `https://zoom.us/s/${mockMeetingId}?zak=mock_host_zak_token`,
-        password: payload.passcode || 'EG2026',
+        join_url: `https://zoom.us/j/${mockMeetingId}?pwd=${generatedPasscode}`,
+        start_url: `https://zoom.us/s/${mockMeetingId}?zak=dev_host_zak_token`,
+        password: generatedPasscode,
         status: 'waiting',
       };
     }
@@ -257,7 +278,10 @@ export class ZoomApiService {
     }
   ): Promise<void> {
     if (!this.isConfigured()) {
-      return; // Mock success
+      if (config.NODE_ENV === 'production') {
+        throw new Error('Zoom Server-to-Server OAuth credentials are not configured in production.');
+      }
+      return;
     }
 
     const token = await this.getAccessToken();
@@ -270,7 +294,7 @@ export class ZoomApiService {
     if (payload.passcode) body.password = payload.passcode;
 
     const response = await this.fetchWithRetry(
-      `${config.ZOOM_API_BASE_URL}/meetings/${zoomMeetingId}`,
+      `${config.ZOOM_API_BASE_URL}/meetings/${encodeURIComponent(zoomMeetingId)}`,
       {
         method: 'PATCH',
         headers: {
@@ -292,12 +316,15 @@ export class ZoomApiService {
    */
   public async deleteMeeting(zoomMeetingId: string): Promise<void> {
     if (!this.isConfigured()) {
-      return; // Mock success
+      if (config.NODE_ENV === 'production') {
+        throw new Error('Zoom Server-to-Server OAuth credentials are not configured in production.');
+      }
+      return;
     }
 
     const token = await this.getAccessToken();
     const response = await this.fetchWithRetry(
-      `${config.ZOOM_API_BASE_URL}/meetings/${zoomMeetingId}`,
+      `${config.ZOOM_API_BASE_URL}/meetings/${encodeURIComponent(zoomMeetingId)}`,
       {
         method: 'DELETE',
         headers: {
@@ -318,12 +345,15 @@ export class ZoomApiService {
    */
   public async getMeeting(zoomMeetingId: string): Promise<ZoomMeetingResponse | null> {
     if (!this.isConfigured()) {
+      if (config.NODE_ENV === 'production') {
+        throw new Error('Zoom Server-to-Server OAuth credentials are not configured in production.');
+      }
       return null;
     }
 
     const token = await this.getAccessToken();
     const response = await this.fetchWithRetry(
-      `${config.ZOOM_API_BASE_URL}/meetings/${zoomMeetingId}`,
+      `${config.ZOOM_API_BASE_URL}/meetings/${encodeURIComponent(zoomMeetingId)}`,
       {
         method: 'GET',
         headers: {
@@ -349,12 +379,15 @@ export class ZoomApiService {
    */
   public async getRecordings(zoomMeetingId: string): Promise<ZoomRecordingResponse | null> {
     if (!this.isConfigured()) {
+      if (config.NODE_ENV === 'production') {
+        throw new Error('Zoom Server-to-Server OAuth credentials are not configured in production.');
+      }
       return null;
     }
 
     const token = await this.getAccessToken();
     const response = await this.fetchWithRetry(
-      `${config.ZOOM_API_BASE_URL}/meetings/${zoomMeetingId}/recordings`,
+      `${config.ZOOM_API_BASE_URL}/meetings/${encodeURIComponent(zoomMeetingId)}/recordings`,
       {
         method: 'GET',
         headers: {
@@ -383,7 +416,14 @@ export class ZoomApiService {
     plainToken: string;
     encryptedToken: string;
   } {
-    const secret = config.ZOOM_WEBHOOK_SECRET_TOKEN || 'test_webhook_secret_token';
+    const secret =
+      config.ZOOM_WEBHOOK_SECRET_TOKEN ||
+      (config.NODE_ENV === 'test' ? 'test_webhook_secret_token' : '');
+
+    if (!secret) {
+      throw new Error('ZOOM_WEBHOOK_SECRET_TOKEN is not configured.');
+    }
+
     const encryptedToken = crypto
       .createHmac('sha256', secret)
       .update(plainToken)
@@ -416,10 +456,12 @@ export class ZoomApiService {
       return false;
     }
 
-    const secret = config.ZOOM_WEBHOOK_SECRET_TOKEN || 'test_webhook_secret_token';
+    const secret =
+      config.ZOOM_WEBHOOK_SECRET_TOKEN ||
+      (config.NODE_ENV === 'test' ? 'test_webhook_secret_token' : '');
 
-    if (signatureHeader === 'mock_valid_signature') {
-      return true;
+    if (!secret) {
+      return false;
     }
 
     const message = `v0:${timestampHeader}:${rawBody}`;

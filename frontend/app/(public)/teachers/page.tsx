@@ -306,15 +306,27 @@ export default function PublicTeachersDirectoryPage() {
               >
                 <div className="space-y-4">
                   {/* Teacher Photo */}
-                  <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100 border border-slate-100">
-                    <img
-                      src={teacher.profileImage || '/images/hero-student-hd.jpg'}
-                      alt={teacher.name}
-                      className="h-full w-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = '/images/hero-student-hd.jpg';
-                      }}
-                    />
+                  <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100 border border-slate-100 flex items-center justify-center">
+                    {teacher.profileImage ? (
+                      <img
+                        src={teacher.profileImage}
+                        alt={teacher.name}
+                        className="h-full w-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0c2340] to-blue-700 text-white text-3xl font-black tracking-tight">
+                        {teacher.name
+                          .split(' ')
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .map((n) => n[0])
+                          .join('')
+                          .toUpperCase() || 'EG'}
+                      </div>
+                    )}
                     {teacher.isFeatured && (
                       <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-amber-700 font-extrabold text-[10px] flex items-center gap-1 shadow-sm border border-amber-200/60">
                         <Sparkles className="h-3 w-3 text-amber-500" />
@@ -360,11 +372,12 @@ export default function PublicTeachersDirectoryPage() {
                       </div>
                     )}
 
-                    {/* Academic Bio */}
-                    <p className="text-xs sm:text-sm text-slate-500 line-clamp-3 leading-relaxed font-medium">
-                      {teacher.bio ||
-                        'Experienced educator dedicated to student progress and fluent English communication.'}
-                    </p>
+                    {/* Academic Bio (Database only) */}
+                    {teacher.bio && (
+                      <p className="text-xs sm:text-sm text-slate-500 line-clamp-3 leading-relaxed font-medium">
+                        {teacher.bio}
+                      </p>
+                    )}
 
                     {/* Qualifications preview */}
                     {teacher.qualifications && teacher.qualifications.length > 0 && (

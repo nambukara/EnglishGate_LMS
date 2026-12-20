@@ -55,6 +55,7 @@ import {
   Globe,
 } from 'lucide-react';
 import { calculateAge, isUnder18 } from '@/lib/age';
+import { csvEscapeCell } from '@/lib/utils';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
 import { ProfilePictureUploader } from '@/components/common/profile-picture-uploader';
@@ -146,28 +147,28 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
       const isMinor = isUnder18(u.birthday);
 
       const row = [
-        u.id || (u as any)._id || '',
-        u.userCode || '',
-        `"${(u.firstName || '').replace(/"/g, '""')}"`,
-        `"${(u.lastName || '').replace(/"/g, '""')}"`,
-        u.role || '',
-        u.status || '',
-        u.email || '',
-        u.phoneNumber || '',
-        u.gender || '',
-        u.birthday ? new Date(u.birthday).toISOString().split('T')[0] : '',
-        age !== null ? String(age) : '',
-        isMinor ? 'Minor (<18)' : 'Adult (18+)',
-        `"${(u.address || '').replace(/"/g, '""')}"`,
-        prof.isidNumber || prof.studentIdNumber || '',
-        prof.learningMode || '',
-        prof.registrationType || '',
-        `"${(prof.parentName || prof.guardianName || '').replace(/"/g, '""')}"`,
-        prof.parentPhone || prof.guardianPhone || '',
-        prof.teacherIdNumber || '',
-        `"${Array.isArray(prof.specialization) ? prof.specialization.join('; ') : ''}"`,
-        u.createdAt ? new Date(u.createdAt).toISOString() : '',
-        u.lastLoginAt ? new Date(u.lastLoginAt).toISOString() : '',
+        csvEscapeCell(u.id || (u as any)._id || ''),
+        csvEscapeCell(u.userCode || ''),
+        csvEscapeCell(u.firstName || ''),
+        csvEscapeCell(u.lastName || ''),
+        csvEscapeCell(u.role || ''),
+        csvEscapeCell(u.status || ''),
+        csvEscapeCell(u.email || ''),
+        csvEscapeCell(u.phoneNumber || ''),
+        csvEscapeCell(u.gender || ''),
+        csvEscapeCell(u.birthday ? new Date(u.birthday).toISOString().split('T')[0] : ''),
+        csvEscapeCell(age !== null ? String(age) : ''),
+        csvEscapeCell(isMinor ? 'Minor (<18)' : 'Adult (18+)'),
+        csvEscapeCell(u.address || ''),
+        csvEscapeCell(prof.isidNumber || prof.studentIdNumber || ''),
+        csvEscapeCell(prof.learningMode || ''),
+        csvEscapeCell(prof.registrationType || ''),
+        csvEscapeCell(prof.parentName || prof.guardianName || ''),
+        csvEscapeCell(prof.parentPhone || prof.guardianPhone || ''),
+        csvEscapeCell(prof.teacherIdNumber || ''),
+        csvEscapeCell(Array.isArray(prof.specialization) ? prof.specialization.join('; ') : ''),
+        csvEscapeCell(u.createdAt ? new Date(u.createdAt).toISOString() : ''),
+        csvEscapeCell(u.lastLoginAt ? new Date(u.lastLoginAt).toISOString() : ''),
       ];
       csvRows.push(row.join(','));
     }
@@ -472,7 +473,7 @@ export function UserListView({ fixedRole, title, subtitle, layoutRole }: UserLis
       ]}
       title={title}
       subtitle={subtitle}
-      isLoading={loading}
+      isLoading={loading && users.length === 0 && !search && !selectedRole && !selectedStatus}
       loadingMessage="Loading user directory from database..."
       action={
         <div className="flex flex-wrap items-center gap-2">

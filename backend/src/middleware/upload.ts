@@ -11,8 +11,8 @@ export const uploadPdf = multer({
     files: 1,
   },
   fileFilter: (_req, file, cb) => {
-    // Basic MIME check; full magic bytes signature is verified in storageService
-    if (file.mimetype === 'application/pdf' || file.originalname.toLowerCase().endsWith('.pdf')) {
+    // Require both MIME type and file extension; magic bytes signature is verified in storageService
+    if (file.mimetype === 'application/pdf' && file.originalname.toLowerCase().endsWith('.pdf')) {
       cb(null, true);
     } else {
       cb(new ApiError(400, 'Invalid file type: Only PDF documents (.pdf) are permitted'));
@@ -27,7 +27,7 @@ export const uploadPng = multer({
     files: 1,
   },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype === 'image/png' || file.originalname.toLowerCase().endsWith('.png')) {
+    if (file.mimetype === 'image/png' && file.originalname.toLowerCase().endsWith('.png')) {
       cb(null, true);
     } else {
       cb(new ApiError(400, 'Invalid file type: Only PNG images (.png) are permitted for profile picture'));

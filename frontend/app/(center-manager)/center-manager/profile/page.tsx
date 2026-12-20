@@ -43,11 +43,16 @@ function CenterManagerProfileContent() {
     loadFreshProfile();
   }, []);
 
-  const activeUser = freshUser || user;
+  const activeUser = freshUser
+    ? { ...freshUser, profileImage: user?.profileImage ?? freshUser.profileImage }
+    : user;
 
   const managerProfile = activeUser?.profile as {
+    centerName?: string;
+    branchCode?: string;
     centerLocation?: string;
     employeeIdNumber?: string;
+    address?: string;
   } | undefined;
 
   const firstName = activeUser?.firstName || '';
@@ -55,10 +60,10 @@ function CenterManagerProfileContent() {
   const email = activeUser?.email || '';
   const phoneNumber = activeUser?.phoneNumber || '';
   const gender = activeUser?.gender || '';
-  const address = activeUser?.address || '';
+  const address = activeUser?.address || managerProfile?.address || '';
   const birthday = activeUser?.birthday;
-  const userCode = activeUser?.userCode || managerProfile?.employeeIdNumber || '';
-  const centerLocation = managerProfile?.centerLocation || '';
+  const userCode = activeUser?.userCode || managerProfile?.branchCode || managerProfile?.employeeIdNumber || '';
+  const centerLocation = managerProfile?.centerName || managerProfile?.centerLocation || '';
   const status = activeUser?.status || 'ACTIVE';
   const createdAt = activeUser?.createdAt;
   const lastLoginAt = activeUser?.lastLoginAt;
@@ -315,21 +320,21 @@ function CenterManagerProfileContent() {
               <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-1">
                 <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider block">Manager Code</span>
                 <p className="font-mono font-bold text-[#2563eb]">
-                  {userCode || 'EG-MANAGER'}
+                  {userCode || '—'}
                 </p>
               </div>
 
               <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-1">
                 <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider block">Registered Email</span>
                 <p className="font-medium text-slate-800 truncate" title={email}>
-                  {email || 'manager@englishgate.lk'}
+                  {email || 'Not Provided'}
                 </p>
               </div>
 
               <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-1">
                 <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider block">Branch Location</span>
                 <p className="font-semibold text-slate-900">
-                  {centerLocation || 'EnglishGate Institute Sri Lanka'}
+                  {centerLocation || 'Not Assigned'}
                 </p>
               </div>
             </div>

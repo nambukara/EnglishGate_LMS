@@ -136,7 +136,10 @@ export class AuthController {
 
     await authService.changePassword(req.user!.id, req.body, meta);
 
-    ApiResponse.success(res, 'Password changed successfully', null);
+    // Clear existing cookies since all refresh sessions were revoked
+    clearAuthCookies(res);
+
+    ApiResponse.success(res, 'Password changed successfully. Please sign in again.', null);
   });
 
   public refresh = asyncHandler(async (req: Request, res: Response) => {

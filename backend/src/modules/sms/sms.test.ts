@@ -115,7 +115,7 @@ describe('SMS Controller - Unit Tests', () => {
 
   describe('broadcastToCourseStudents', () => {
     it('should throw notFound if course does not exist', async () => {
-      mockReq.params = { courseId: 'nonexistent' };
+      mockReq.params = { courseId: '659999999999999999999999' };
       mockReq.body = { message: 'Lecture rescheduled' };
 
       jest.spyOn(CourseModel, 'findById').mockResolvedValueOnce(null as any);
@@ -127,11 +127,11 @@ describe('SMS Controller - Unit Tests', () => {
     });
 
     it('should broadcast SMS only to active enrolled students of the course', async () => {
-      mockReq.params = { courseId: 'c1' };
+      mockReq.params = { courseId: '659999999999999999999991' };
       mockReq.body = { message: 'Tomorrow class starts at 10 AM' };
 
       jest.spyOn(CourseModel, 'findById').mockResolvedValueOnce({
-        _id: 'c1',
+        _id: '659999999999999999999991',
         title: 'English A1',
         code: 'ENG-A1',
       } as any);

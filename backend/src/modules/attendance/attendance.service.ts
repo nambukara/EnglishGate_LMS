@@ -19,6 +19,7 @@ import {
 } from './attendance.types';
 import { AuthenticatedUser } from '../../types';
 import { ApiError } from '../../utils/apiError';
+import { escapeRegex } from '../../utils/regex';
 import { smsService } from '../../services/sms.service';
 import { auditLogService } from '../audit-logs/audit-logs.service';
 import { isUnder18 } from '../../utils/age';
@@ -123,7 +124,32 @@ export class AttendanceService {
   ) {
     const course = await this.validateCourseAccess(dto.courseId, actorUser);
     const dateNormalized = dto.date.trim();
+    const today = new Date().toISOString().split('T')[0];
+
+    // Enforce past-date guard for teachers BEFORE any DB writes or SMS notifications
+    if (actorUser.role === 'TEACHER' && dateNormalized < today) {
+      throw ApiError.forbidden('Only Admin and Center Manager can modify past attendance records');
+    }
+
     const sessionType = dto.sessionType || 'PHYSICAL';
+
+    // Load active enrollments for this course so teachers cannot mark attendance for unenrolled students
+    const activeEnrolledStudentIds = new Set<string>();
+    const activeEnrolledUserIds = new Set<string>();
+    if (EnrollmentModel.db.readyState === 1) {
+      const courseEnrollments = await EnrollmentModel.find({
+        courseId: course._id,
+        status: 'active',
+      })
+        .select('studentId userId')
+        .lean()
+        .exec();
+
+      for (const e of courseEnrollments) {
+        if (e.studentId) activeEnrolledStudentIds.add(e.studentId.toString());
+        if (e.userId) activeEnrolledUserIds.add(e.userId.toString());
+      }
+    }
 
     // Query existing attendance for the session to detect newly marked/changed status
     const studentIds = dto.records
@@ -165,6 +191,15 @@ export class AttendanceService {
       }
 
       if (!studentDoc) {
+        continue;
+      }
+
+      // Skip any student not actively enrolled in this course
+      if (
+        EnrollmentModel.db.readyState === 1 &&
+        !activeEnrolledStudentIds.has(studentDoc._id.toString()) &&
+        !(studentDoc.userId && activeEnrolledUserIds.has(studentDoc.userId.toString()))
+      ) {
         continue;
       }
 
@@ -278,19 +313,24 @@ export class AttendanceService {
       );
     });
 
-    // 3. Check for active subscription
-    const activeSub = subscriptions.find((s) => s.status === 'active');
+    // 3. Check for active, non-expired subscription covering the session date
+    const nowOrSession = new Date();
+    const activeSub = subscriptions.find((s) => {
+      if (s.status !== 'active') return false;
+      const start = s.startDate ? new Date(s.startDate) : null;
+      const end = s.endDate ? new Date(s.endDate) : null;
+      if (start && !isNaN(start.getTime()) && nowOrSession < start) return false;
+      if (end && !isNaN(end.getTime()) && nowOrSession > end) return false;
+      return true;
+    });
 
-    // 4. Check for verified payment:
-    // First priority: verified payment for matching billing month
+    // 4. Check for verified payment for the matching billing month (never credit historical months forever)
     const verifiedPaymentForMonth = payments.find(
       (p) => p.status === 'verified' && p.billingMonth?.toLowerCase() === sessionMonth.toLowerCase()
     );
-    // Second priority: any verified payment for course
-    const verifiedPaymentAny = payments.find((p) => p.status === 'verified');
 
-    if (activeSub || verifiedPaymentForMonth || verifiedPaymentAny) {
-      const p = verifiedPaymentForMonth || verifiedPaymentAny;
+    if (activeSub || verifiedPaymentForMonth) {
+      const p = verifiedPaymentForMonth;
       return {
         isPaid: true,
         paymentStatus: 'PAID',
@@ -337,17 +377,25 @@ export class AttendanceService {
     const dateNormalized = dto.date
       ? dto.date.trim()
       : new Date().toISOString().split('T')[0];
+    const today = new Date().toISOString().split('T')[0];
+
+    // Enforce past-date guard for teachers before modifying attendance
+    if (actorUser.role === 'TEACHER' && dateNormalized < today) {
+      throw ApiError.forbidden('Only Admin and Center Manager can modify past attendance records');
+    }
+
     const sessionType = dto.sessionType || 'PHYSICAL';
     const status = dto.status || 'PRESENT';
     const identifier = dto.studentIdentifier.trim();
+    const safeIdentifierRegex = new RegExp(`^${escapeRegex(identifier)}$`, 'i');
 
     // 1. Locate student across various identifier formats
     let studentDoc: any = null;
     let userDoc: any = null;
 
-    // Check by User Code (case-insensitive)
+    // Check by User Code (case-insensitive, escaped regex)
     userDoc = await UserModel.findOne({
-      userCode: { $regex: new RegExp(`^${identifier}$`, 'i') },
+      userCode: { $regex: safeIdentifierRegex },
     });
 
     if (userDoc) {
@@ -357,7 +405,7 @@ export class AttendanceService {
     // Check by ISID number
     if (!studentDoc) {
       studentDoc = await StudentModel.findOne({
-        isidNumber: { $regex: new RegExp(`^${identifier}$`, 'i') },
+        isidNumber: { $regex: safeIdentifierRegex },
       });
       if (studentDoc) {
         userDoc = await UserModel.findById(studentDoc.userId);
@@ -367,7 +415,7 @@ export class AttendanceService {
     // Check by studentIdNumber
     if (!studentDoc) {
       studentDoc = await StudentModel.findOne({
-        studentIdNumber: { $regex: new RegExp(`^${identifier}$`, 'i') },
+        studentIdNumber: { $regex: safeIdentifierRegex },
       });
       if (studentDoc) {
         userDoc = await UserModel.findById(studentDoc.userId);

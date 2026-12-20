@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { UserRole } from '@/types';
 import { Eye, EyeOff, User, AlertCircle, ArrowRight, Lock, Clock } from 'lucide-react';
 import { instituteConfig } from '@/config/institute.config';
+import { isSafeInternalRedirect } from '@/lib/utils';
 import { LoadingIndicator } from '@/components/common/loading-indicator';
 
 function LoginForm() {
@@ -38,10 +39,9 @@ function LoginForm() {
 
     try {
       const user = await login({ identifier: identifier.trim(), password });
-      const targetDashboard =
-        redirectUrl && redirectUrl.startsWith('/') && !redirectUrl.startsWith('/login')
-          ? redirectUrl
-          : roleRedirectMap[user.role] || '/admin/dashboard';
+      const targetDashboard = isSafeInternalRedirect(redirectUrl)
+        ? redirectUrl!
+        : roleRedirectMap[user.role] || '/';
       router.push(targetDashboard);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Invalid credentials or connection error. Please try again.');

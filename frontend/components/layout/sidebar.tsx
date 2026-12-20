@@ -151,11 +151,11 @@ export function Sidebar({
   const navItems = roleNavItems[currentRole] || [];
 
   const displayName = user
-    ? `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Student Member'
-    : 'Student';
+    ? `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Account'
+    : 'Account';
 
   const displayEmail =
-    user?.email || (user?.userCode ? `ID: ${user.userCode}` : 'student@englishgate.lk');
+    user?.email || (user?.userCode ? `ID: ${user.userCode}` : '');
 
   const initials = user
     ? `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase() || 'EG'

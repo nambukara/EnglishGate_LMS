@@ -9,6 +9,7 @@ import {
   ICourseAssignment,
 } from './courses.types';
 import { CourseStatus, CourseModel, CourseAssignmentModel } from './courses.model';
+import { EnrollmentModel } from '../enrollments/enrollments.model';
 import { UserModel } from '../users/users.model';
 import { ApiError } from '../../utils/apiError';
 import { AuthenticatedUser } from '../../types';
@@ -38,7 +39,7 @@ export class CourseService {
     }
 
     let deliveryMode = (dto.deliveryMode || 'PHYSICAL').toUpperCase() as any;
-    if (deliveryMode !== 'ONLINE' && deliveryMode !== 'PHYSICAL') {
+    if (!['ONLINE', 'PHYSICAL', 'HYBRID'].includes(deliveryMode)) {
       deliveryMode = 'PHYSICAL';
     }
 
@@ -361,7 +362,7 @@ export class CourseService {
     if (dto.thumbnailUrl !== undefined) course.thumbnailUrl = dto.thumbnailUrl.trim() || undefined;
     if (dto.deliveryMode !== undefined) {
       const mode = dto.deliveryMode.toUpperCase();
-      course.deliveryMode = mode === 'ONLINE' ? 'ONLINE' : 'PHYSICAL';
+      course.deliveryMode = (['ONLINE', 'PHYSICAL', 'HYBRID'].includes(mode) ? mode : 'PHYSICAL') as any;
     }
     if (dto.feeLKR !== undefined) course.feeLKR = dto.feeLKR;
     if (dto.classDate !== undefined) course.classDate = dto.classDate.trim();
@@ -501,11 +502,21 @@ export class CourseService {
       throw ApiError.notFound('Course not found');
     }
 
-    // Check if course has active teacher assignments
-    const activeAssignments = await this.assignmentRepo.countActiveByCourseId(id);
+    // Check if course has active teacher assignments or active student enrollments
+    const [activeAssignments, activeEnrollments] = await Promise.all([
+      this.assignmentRepo.countActiveByCourseId(id),
+      EnrollmentModel.db?.readyState === 1
+        ? EnrollmentModel.countDocuments({ courseId: new Types.ObjectId(id), status: 'active' }).exec()
+        : Promise.resolve(0),
+    ]);
     if (activeAssignments > 0) {
       throw ApiError.badRequest(
         `Cannot delete course: There are ${activeAssignments} active teacher assignment(s). Please remove teacher assignments or archive the course instead.`
+      );
+    }
+    if (activeEnrollments > 0) {
+      throw ApiError.badRequest(
+        `Cannot delete course: There are ${activeEnrollments} active student enrollment(s). Please archive the course instead.`
       );
     }
 
@@ -657,12 +668,37 @@ export class CourseService {
       throw ApiError.notFound('Course not found');
     }
 
+    // Students cannot inspect draft/inactive/archived courses
+    if (user.role === 'STUDENT' && course.status !== 'ACTIVE') {
+      throw ApiError.forbidden('Course is not publicly active');
+    }
+
     // Non-admins only see active teachers
     if (includeHistory && user.role === 'ADMIN') {
       return this.assignmentRepo.findAllByCourseId(courseId);
     }
 
-    return this.assignmentRepo.findActiveByCourseId(courseId);
+    const activeTeachers = await this.assignmentRepo.findActiveByCourseId(courseId);
+
+    // Strip private staff contact fields (email, phoneNumber, assignedBy) for student callers
+    if (user.role === 'STUDENT') {
+      return activeTeachers.map((a) => {
+        const json = (a.toJSON ? a.toJSON() : { ...a }) as any;
+        if (json.teacherId && typeof json.teacherId === 'object') {
+          json.teacherId = {
+            id: json.teacherId._id?.toString() || json.teacherId.id,
+            firstName: json.teacherId.firstName,
+            lastName: json.teacherId.lastName,
+            userCode: json.teacherId.userCode,
+            profileImage: json.teacherId.profileImage,
+          };
+        }
+        delete json.assignedBy;
+        return json;
+      });
+    }
+
+    return activeTeachers;
   }
 
   /**
@@ -706,7 +742,21 @@ export class CourseService {
     };
   }> {
     const result = await this.courseRepo.findWithPagination(query, ['ACTIVE']);
-    const courses = result.courses.map((doc) => ((doc.toJSON ? doc.toJSON() : doc) as unknown as ICourse));
+    const courses = result.courses.map((doc) => {
+      const obj = (doc.toJSON ? doc.toJSON() : { ...doc }) as any;
+      // Strip private instructor/admin PII (emails, createdBy) on public unauthenticated endpoint
+      if (obj.teacherId && typeof obj.teacherId === 'object') {
+        obj.teacherId = {
+          id: obj.teacherId._id?.toString() || obj.teacherId.id,
+          firstName: obj.teacherId.firstName,
+          lastName: obj.teacherId.lastName,
+          userCode: obj.teacherId.userCode,
+          profileImage: obj.teacherId.profileImage,
+        };
+      }
+      delete obj.createdBy;
+      return obj as ICourse;
+    });
     return {
       courses,
       pagination: {

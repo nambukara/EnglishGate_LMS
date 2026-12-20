@@ -269,6 +269,7 @@ export default function CreateCoursePage() {
                     >
                       <option value="PHYSICAL">Physical Classroom</option>
                       <option value="ONLINE">Online Virtual</option>
+                      <option value="HYBRID">Hybrid (Online &amp; Physical)</option>
                     </Select>
                   </div>
 
@@ -281,8 +282,8 @@ export default function CreateCoursePage() {
                       name="feeLKR"
                       min={0}
                       step={100}
-                      placeholder="e.g. 25000"
-                      value={formData.feeLKR || ''}
+                      placeholder="e.g. 25000 (or 0 for free)"
+                      value={formData.feeLKR === undefined || Number.isNaN(formData.feeLKR) ? '' : formData.feeLKR}
                       onChange={handleChange}
                       required
                       className="text-xs h-10 font-mono"

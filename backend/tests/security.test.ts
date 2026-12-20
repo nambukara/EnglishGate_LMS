@@ -1,8 +1,11 @@
 import request from 'supertest';
 import { app } from '../src/app';
-import { generateAccessToken, generateMfaToken } from '../src/utils/token';
+import { generateAccessToken, generateMfaToken, verifyAccessToken } from '../src/utils/token';
 import { sanitizeObject } from '../src/middleware/sanitize';
 import { payhereService } from '../src/services/payhere.service';
+import { zoomApiService } from '../src/services/zoom-api.service';
+import { welcomePopupService } from '../src/modules/welcome-popup/welcome-popup.service';
+import { storageService } from '../src/services/storage.service';
 
 describe('Comprehensive LMS Security Audit Tests (OWASP Top 10 & ASVS)', () => {
   const studentUserId = '659999999999999999999991';
@@ -46,6 +49,9 @@ describe('Comprehensive LMS Security Audit Tests (OWASP Top 10 & ASVS)', () => {
     it('should return 401 when accessing protected endpoints without an auth token', async () => {
       const endpoints = [
         '/api/v1/users',
+        '/api/v1/students',
+        '/api/v1/center-managers',
+        '/api/v1/subscriptions',
         '/api/v1/payments',
         '/api/v1/attendance/courses/659999999999999999999999/sheet',
         '/api/v1/content/materials/659999999999999999999999/download',
@@ -305,17 +311,82 @@ describe('Comprehensive LMS Security Audit Tests (OWASP Top 10 & ASVS)', () => {
       expect(res.body.success).toBe(false);
     });
 
-    it('should generate valid signed MFA challenge tokens with 5-minute expiration', () => {
+    it('should generate valid signed MFA challenge tokens with 5-minute expiration and reject them as access tokens', async () => {
       const mfaToken = generateMfaToken(adminUserId);
       expect(mfaToken).toBeDefined();
       expect(typeof mfaToken).toBe('string');
+
+      // Token-confusion defense: MFA token MUST NOT pass verifyAccessToken or protected routes
+      expect(() => verifyAccessToken(mfaToken)).toThrow();
+
+      const res = await request(app)
+        .get('/api/v1/auth/me')
+        .set('Authorization', `Bearer ${mfaToken}`);
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
     });
   });
 
   // ==========================================
-  // 8. SECURITY HEADERS
+  // 8. PRODUCTION SECURITY HARDENING REGRESSIONS
   // ==========================================
-  describe('8. Production Security Headers', () => {
+  describe('8. Production Hardening Regressions', () => {
+    it('should reject forged mock_valid_signature on Zoom webhooks', async () => {
+      const ts = Math.floor(Date.now() / 1000).toString();
+      const body = JSON.stringify({ event: 'meeting.ended', payload: { object: { id: '12345' } } });
+      expect(zoomApiService.verifyWebhookSignature('mock_valid_signature', ts, body)).toBe(false);
+
+      const res = await request(app)
+        .post('/api/webhooks/zoom')
+        .set('x-zm-signature', 'mock_valid_signature')
+        .set('x-zm-request-timestamp', ts)
+        .send({ event: 'meeting.ended', payload: { object: { id: '12345' } } });
+      expect(res.status).toBe(401);
+    });
+
+    it('should block STUDENT from accessing teacher private profile endpoint', async () => {
+      const res = await request(app)
+        .get('/api/v1/teachers/659999999999999999999992')
+        .set('Authorization', `Bearer ${studentToken}`);
+      expect(res.status).toBe(403);
+    });
+
+    it('should strip prototype pollution keys in sanitizeObject', () => {
+      const payload = JSON.parse('{"__proto__":{"polluted":true},"constructor":{"bad":1},"prototype":{"x":2},"safe":"ok"}');
+      const cleaned = sanitizeObject(payload) as Record<string, unknown>;
+      expect(cleaned.safe).toBe('ok');
+      expect(Object.prototype.hasOwnProperty.call(cleaned, '__proto__')).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(cleaned, 'constructor')).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(cleaned, 'prototype')).toBe(false);
+      expect(({} as any).polluted).toBeUndefined();
+    });
+
+    it('should return empty array (no hardcoded sample slides) from welcomePopupService when DB has no data', async () => {
+      const active = await welcomePopupService.getActiveSlides();
+      const all = await welcomePopupService.getAllSlides();
+      expect(active).toEqual([]);
+      expect(all).toEqual([]);
+    });
+
+    it('should reject javascript: URLs in welcomePopupService', async () => {
+      await expect(
+        welcomePopupService.createSlide({
+          imageUrl: 'https://example.com/banner.png',
+          targetUrl: 'javascript:alert(1)',
+        })
+      ).rejects.toThrow();
+    });
+
+    it('should block directory traversal and prefix-collision paths in LocalStorageService', () => {
+      expect(() => storageService.getFilePath('../storage_secrets/secret.pdf')).toThrow();
+      expect(() => storageService.getFilePath('courses/../../etc/passwd')).toThrow();
+    });
+  });
+
+  // ==========================================
+  // 9. SECURITY HEADERS
+  // ==========================================
+  describe('9. Production Security Headers', () => {
     it('should set Helmet security headers on responses', async () => {
       const res = await request(app).get('/api/public/info');
       expect(res.headers['x-content-type-options']).toBe('nosniff');

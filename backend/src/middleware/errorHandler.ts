@@ -55,6 +55,19 @@ export const errorHandler = (
       message = 'Duplicate value entered. A record with this unique attribute already exists.';
     }
   } else if (
+    err.name === 'JsonWebTokenError' ||
+    err.name === 'TokenExpiredError' ||
+    err.name === 'NotBeforeError'
+  ) {
+    statusCode = 401;
+    message = 'Invalid or expired authentication token. Please sign in again.';
+  } else if (err.name === 'MulterError') {
+    statusCode = 400;
+    message = err.message || 'File upload error';
+  } else if (err instanceof SyntaxError && 'body' in err) {
+    statusCode = 400;
+    message = 'Invalid JSON payload in request body';
+  } else if (
     err.name === 'MongooseServerSelectionError' ||
     err.name === 'MongoServerSelectionError' ||
     err.name === 'MongoNetworkTimeoutError' ||
@@ -63,8 +76,8 @@ export const errorHandler = (
     (err as any).code === 'ETIMEDOUT'
   ) {
     statusCode = 503;
-    message = 'Database network connection timed out. Please check your internet connection and verify that MongoDB Atlas is accessible.';
-  } else if (err.message) {
+    message = 'Database service temporarily unavailable. Please try again shortly.';
+  } else if (config.NODE_ENV !== 'production' && err.message) {
     message = err.message;
   }
 

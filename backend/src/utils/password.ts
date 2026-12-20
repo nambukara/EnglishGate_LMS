@@ -20,11 +20,11 @@ export async function comparePassword(plainText: string, hash: string): Promise<
  * - At least 1 special character
  */
 export function isStrongPassword(password: string): boolean {
-  if (!password || password.length < 8) return false;
+  if (!password || password.length < 8 || password.length > 128) return false;
   const hasUpperCase = /[A-Z]/.test(password);
   const hasLowerCase = /[a-z]/.test(password);
   const hasNumbers = /\d/.test(password);
-  const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>_\-#]/.test(password);
+  const hasSpecialChar = /[^A-Za-z0-9\s]/.test(password);
 
   return hasUpperCase && hasLowerCase && hasNumbers && hasSpecialChar;
 }

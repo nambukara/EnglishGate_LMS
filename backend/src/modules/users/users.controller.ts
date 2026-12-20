@@ -15,21 +15,24 @@ export class UserController {
     const sortBy = req.query.sortBy as string | undefined;
     const sortOrder = req.query.sortOrder as 'asc' | 'desc' | undefined;
 
-    const result = await userService.getUsers({
-      page,
-      limit,
-      search,
-      role,
-      status,
-      sortBy,
-      sortOrder,
-    });
+    const result = await userService.getUsers(
+      {
+        page,
+        limit,
+        search,
+        role,
+        status,
+        sortBy,
+        sortOrder,
+      },
+      req.user
+    );
 
     ApiResponse.success(res, 'Users fetched successfully', result.users, 200, result.meta);
   });
 
   public getById = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const user = await userService.getUserById(req.params.id as string);
+    const user = await userService.getUserById(req.params.id as string, req.user);
     ApiResponse.success(res, 'User fetched successfully', user);
   });
 

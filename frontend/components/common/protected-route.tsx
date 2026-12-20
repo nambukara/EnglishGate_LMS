@@ -39,13 +39,31 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
     return null;
   }
 
+  if (user.status && user.status !== 'ACTIVE') {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center p-6">
+        <ErrorMessage
+          title="Account Not Active"
+          message={`Your account status is currently ${user.status}. Please contact EnglishGate administration.`}
+          onRetry={() => router.push('/login')}
+        />
+      </div>
+    );
+  }
+
   if (allowedRoles && !allowedRoles.includes(user.role)) {
+    const roleHome: Record<UserRole, string> = {
+      ADMIN: '/admin/dashboard',
+      TEACHER: '/teacher/dashboard',
+      CENTER_MANAGER: '/center-manager/dashboard',
+      STUDENT: '/student/dashboard',
+    };
     return (
       <div className="flex min-h-[60vh] items-center justify-center p-6">
         <ErrorMessage
           title="Access Denied"
           message={`Your current role (${user.role}) is not authorized to view this portal.`}
-          onRetry={() => router.push('/')}
+          onRetry={() => router.push(roleHome[user.role] || '/')}
         />
       </div>
     );

@@ -27,6 +27,8 @@ const otpVerificationSchema = new Schema<IOtpVerificationDocument>(
 
 // TTL index: automatically remove expired OTP documents
 otpVerificationSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+otpVerificationSchema.index({ email: 1, phoneNumber: 1, purpose: 1 });
+otpVerificationSchema.index({ phoneNumber: 1, purpose: 1 });
 
 export const OtpVerificationModel = mongoose.model<IOtpVerificationDocument>(
   'OtpVerification',

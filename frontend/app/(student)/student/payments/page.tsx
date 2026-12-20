@@ -20,6 +20,7 @@ import { enrollmentsApi } from '@/services/enrollments';
 import { paymentsApi, PaymentRecord } from '@/services/payments';
 import { Course } from '@/types';
 import { formatLKR } from '@/lib/currency';
+import { sanitizeUrl } from '@/lib/utils';
 import {
   CreditCard,
   Banknote,
@@ -68,16 +69,17 @@ export default function StudentPaymentsPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Billing months list
+  // Billing months list (includes cross-year boundary)
   const currentYear = new Date().getFullYear();
   const monthNames = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December',
   ];
-  const billingMonthsList: string[] = [];
-  for (let m = 0; m < 12; m++) {
-    billingMonthsList.push(`${monthNames[m]} ${currentYear}`);
-  }
+  const billingMonthsList: string[] = [
+    `December ${currentYear - 1}`,
+    ...monthNames.map((name) => `${name} ${currentYear}`),
+    `January ${currentYear + 1}`,
+  ];
   const currentBillingMonth = `${monthNames[new Date().getMonth()]} ${currentYear}`;
 
   const loadData = useCallback(async () => {
@@ -91,6 +93,9 @@ export default function StudentPaymentsPage() {
 
       if (paymentsRes.status === 'fulfilled' && paymentsRes.value?.data) {
         setPayments(paymentsRes.value.data);
+      } else if (paymentsRes.status === 'rejected') {
+        const reason = paymentsRes.reason as Error | undefined;
+        setError(reason?.message || 'Failed to load tuition payments history.');
       }
       if (enrolledRes.status === 'fulfilled' && enrolledRes.value?.data) {
         setEnrolledCourses(enrolledRes.value.data.map((item) => item.course));
@@ -121,7 +126,7 @@ export default function StudentPaymentsPage() {
   const handleCourseSelectionChange = (courseId: string) => {
     setFormCourseId(courseId);
     const found = enrolledCourses.find((c) => c.id === courseId);
-    if (found && found.feeLKR) {
+    if (found && found.feeLKR !== undefined) {
       setFormAmount(found.feeLKR);
     }
   };
@@ -129,6 +134,12 @@ export default function StudentPaymentsPage() {
   const handleSlipFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
+    if (!allowedTypes.includes(file.type)) {
+      setFormError('Invalid slip format. Only PNG, JPEG, WebP images or PDF documents are permitted.');
+      return;
+    }
 
     if (file.size > 5 * 1024 * 1024) {
       setFormError('Slip file size exceeds 5MB limit. Please upload a compressed image or PDF.');
@@ -469,7 +480,7 @@ export default function StudentPaymentsPage() {
                                     : 'bg-rose-50 text-rose-700 border border-rose-200'
                                 }`}
                               >
-                                {p.status?.toUpperCase() || 'VERIFIED'}
+                                {p.status?.toUpperCase() || 'UNKNOWN'}
                               </span>
                             </TableCell>
 
@@ -617,7 +628,7 @@ export default function StudentPaymentsPage() {
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/*,application/pdf"
+                      accept="image/png,image/jpeg,image/webp,application/pdf"
                       onChange={handleSlipFileUpload}
                       className="hidden"
                     />
@@ -836,19 +847,27 @@ export default function StudentPaymentsPage() {
                       className={`inline-flex items-center gap-1 font-bold ${
                         selectedReceiptPayment.status === 'verified'
                           ? 'text-emerald-700'
-                          : 'text-amber-700'
+                          : selectedReceiptPayment.status === 'pending'
+                            ? 'text-amber-700'
+                            : selectedReceiptPayment.status === 'refunded'
+                              ? 'text-slate-600'
+                              : 'text-rose-700'
                       }`}
                     >
                       {selectedReceiptPayment.status === 'verified' ? (
                         <>
                           <CheckCircle className="h-3.5 w-3.5" />
-                          OFFICIALLY VERIFIED & ACTIVE
+                          OFFICIALLY VERIFIED &amp; ACTIVE
                         </>
-                      ) : (
+                      ) : selectedReceiptPayment.status === 'pending' ? (
                         <>
                           <Clock className="h-3.5 w-3.5" />
                           PENDING VERIFICATION
                         </>
+                      ) : selectedReceiptPayment.status === 'refunded' ? (
+                        <>REFUNDED</>
+                      ) : (
+                        <>FAILED / REJECTED</>
                       )}
                     </span>
                   </div>
@@ -917,19 +936,29 @@ export default function StudentPaymentsPage() {
 
               <div className="p-6 bg-slate-50/50 flex flex-col items-center justify-center min-h-[300px]">
                 {previewSlipPayment.slipUrl ? (
-                  previewSlipPayment.slipUrl.startsWith('data:application/pdf') ? (
+                  /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/i.test(previewSlipPayment.slipUrl) ? (
                     <iframe
                       src={previewSlipPayment.slipUrl}
+                      sandbox=""
                       className="w-full h-96 rounded-2xl border border-slate-200 shadow-xs"
                       title="Bank Deposit Slip PDF"
                     />
-                  ) : (
+                  ) : sanitizeUrl(previewSlipPayment.slipUrl, { allowRelative: true, allowDataImage: true }) ? (
                     <div className="max-h-[500px] overflow-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xs">
                       <img
-                        src={previewSlipPayment.slipUrl}
+                        src={sanitizeUrl(previewSlipPayment.slipUrl, { allowRelative: true, allowDataImage: true })!}
                         alt="Bank Deposit Slip"
                         className="max-w-full h-auto object-contain rounded-xl"
                       />
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2 max-w-md">
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        Deposit Reference Number
+                      </p>
+                      <p className="font-mono text-sm font-bold text-slate-900 break-all">
+                        {previewSlipPayment.slipUrl}
+                      </p>
                     </div>
                   )
                 ) : (

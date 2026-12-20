@@ -185,9 +185,10 @@ describe('Attendance Module - Unit Tests', () => {
         _id: new mongoose.Types.ObjectId(),
         status: 'active',
       };
+      const todayDate = new Date().toISOString().split('T')[0];
       const mockAttendanceRecord = {
         _id: new mongoose.Types.ObjectId(),
-        date: '2026-11-28',
+        date: todayDate,
         status: 'PRESENT',
         sessionType: 'PHYSICAL',
         notes: '',
@@ -207,7 +208,7 @@ describe('Attendance Module - Unit Tests', () => {
         {
           courseId: dummyCourseId,
           studentIdentifier: 'STU-260001',
-          date: '2026-11-28',
+          date: todayDate,
           status: 'PRESENT',
         },
         { id: dummyTeacherId, role: 'TEACHER' } as any
@@ -254,9 +255,10 @@ describe('Attendance Module - Unit Tests', () => {
         _id: new mongoose.Types.ObjectId(),
         status: 'active',
       };
+      const todayDate = new Date().toISOString().split('T')[0];
       const mockAttendanceRecord = {
         _id: new mongoose.Types.ObjectId(),
-        date: '2026-11-28',
+        date: todayDate,
         status: 'PRESENT',
         sessionType: 'PHYSICAL',
         notes: '',
@@ -276,7 +278,7 @@ describe('Attendance Module - Unit Tests', () => {
         {
           courseId: dummyCourseId,
           studentIdentifier: 'STU-260002',
-          date: '2026-11-28',
+          date: todayDate,
           status: 'PRESENT',
         },
         { id: dummyTeacherId, role: 'TEACHER' } as any
@@ -309,6 +311,7 @@ describe('Attendance Module - Unit Tests', () => {
       jest.spyOn(UserModel, 'findById').mockResolvedValue(null as any);
       jest.spyOn(AttendanceModel, 'bulkWrite').mockResolvedValue({} as any);
 
+      const todayDate = new Date().toISOString().split('T')[0];
       // Mock getCourseAttendanceSheet called by markCourseAttendance
       const sheetSpy = jest.spyOn(attendanceService, 'getCourseAttendanceSheet').mockResolvedValue({
         course: {
@@ -317,7 +320,7 @@ describe('Attendance Module - Unit Tests', () => {
           code: 'ENG-201',
           deliveryMode: 'PHYSICAL',
         },
-        date: '2026-11-28',
+        date: todayDate,
         sessionType: 'PHYSICAL',
         stats: {
           totalEnrolled: 1,
@@ -336,7 +339,7 @@ describe('Attendance Module - Unit Tests', () => {
       const result = await attendanceService.markCourseAttendance(
         {
           courseId: dummyCourseId,
-          date: '2026-11-28',
+          date: todayDate,
           sessionType: 'PHYSICAL',
           records: [
             {
@@ -352,7 +355,7 @@ describe('Attendance Module - Unit Tests', () => {
       // Allow background microtasks to complete
       await new Promise((resolve) => setTimeout(resolve, 50));
 
-      expect(sheetSpy).toHaveBeenCalledWith(dummyCourseId, '2026-11-28', expect.anything());
+      expect(sheetSpy).toHaveBeenCalledWith(dummyCourseId, todayDate, expect.anything());
       expect(result).toBeDefined();
       expect(result.stats.presentCount).toBe(1);
     });

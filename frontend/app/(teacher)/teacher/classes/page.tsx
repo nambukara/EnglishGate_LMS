@@ -81,8 +81,8 @@ export default function TeacherClassesPage() {
       setRecordings(recordingsData || []);
       setCourses(assignedCourses);
 
-      if (assignedCourses.length > 0 && !selectedCourseId) {
-        setSelectedCourseId(assignedCourses[0].id);
+      if (assignedCourses.length > 0) {
+        setSelectedCourseId((prev) => prev || assignedCourses[0].id);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to load online classes.';
@@ -90,7 +90,7 @@ export default function TeacherClassesPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [selectedCourseId]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -115,8 +115,8 @@ export default function TeacherClassesPage() {
     setError(null);
 
     try {
-      // Build ISO string in Asia/Colombo context
-      const combinedDateTime = new Date(`${startDate}T${startTime}:00`).toISOString();
+      // Build ISO string explicitly in Asia/Colombo (+05:30) timezone
+      const combinedDateTime = new Date(`${startDate}T${startTime}:00+05:30`).toISOString();
 
       await zoomService.createMeeting({
         courseId: selectedCourseId,

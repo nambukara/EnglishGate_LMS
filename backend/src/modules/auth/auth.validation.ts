@@ -34,11 +34,12 @@ export const studentRegisterSchema = z
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters long')
+      .max(128, 'Password must not exceed 128 characters')
       .refine(isStrongPassword, {
         message:
           'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
       }),
-    confirmPassword: z.string(),
+    confirmPassword: z.string().max(128),
     otp: z.string().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -72,8 +73,8 @@ export const studentRegisterSchema = z
   });
 
 export const loginSchema = z.object({
-  identifier: z.string().min(1, 'User ID is required'),
-  password: z.string().min(1, 'Password is required'),
+  identifier: z.string().min(1, 'User ID is required').max(150),
+  password: z.string().min(1, 'Password is required').max(128),
 });
 
 export const forgotPasswordSchema = z
@@ -96,11 +97,12 @@ export const resetPasswordSchema = z
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters long')
+      .max(128, 'Password must not exceed 128 characters')
       .refine(isStrongPassword, {
         message:
           'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
       }),
-    confirmPassword: z.string(),
+    confirmPassword: z.string().max(128),
   })
   .refine((data) => Boolean(data.token || ((data.phoneNumber || data.identifier) && data.otp)), {
     message: 'Registered mobile number and 6-digit OTP code must be provided',
@@ -113,15 +115,16 @@ export const resetPasswordSchema = z
 
 export const changePasswordSchema = z
   .object({
-    currentPassword: z.string().min(1, 'Current password is required'),
+    currentPassword: z.string().min(1, 'Current password is required').max(128),
     newPassword: z
       .string()
       .min(8, 'New password must be at least 8 characters long')
+      .max(128, 'New password must not exceed 128 characters')
       .refine(isStrongPassword, {
         message:
           'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
       }),
-    confirmPassword: z.string().min(1, 'Please confirm your new password'),
+    confirmPassword: z.string().min(1, 'Please confirm your new password').max(128),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: 'New passwords do not match',
@@ -129,7 +132,7 @@ export const changePasswordSchema = z
   });
 
 export const updateProfilePictureSchema = z.object({
-  profileImage: z.string(),
+  profileImage: z.string().max(3_000_000, 'Profile image payload exceeds maximum permitted size'),
 });
 
 export const sendRegistrationOtpSchema = z.object({

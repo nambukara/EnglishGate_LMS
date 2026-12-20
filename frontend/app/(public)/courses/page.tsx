@@ -3,14 +3,15 @@ import type { Metadata } from 'next';
 import { CoursesDirectoryClient } from './courses-client';
 import { Course } from '@/types';
 import { instituteConfig } from '@/config/institute.config';
+import { getServerApiBaseUrl } from '@/lib/utils';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+const API_BASE_URL = getServerApiBaseUrl();
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://englishgate.lk';
 
 export const metadata: Metadata = {
   title: 'Explore English Courses',
   description:
-    'Browse active Spoken English, IELTS Preparation, Business English, and Academic English courses offered online via Zoom and at Colombo, Kandy, and Gampaha campuses.',
+    'Browse active Spoken English, IELTS Preparation, Business English, and Academic English courses offered online via Zoom and at physical campuses in Sri Lanka.',
   alternates: {
     canonical: '/courses',
   },
@@ -25,19 +26,20 @@ export const metadata: Metadata = {
 
 async function fetchPublicCoursesSSR(): Promise<Course[]> {
   if (!API_BASE_URL.startsWith('http')) return [];
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3000);
     const res = await fetch(`${API_BASE_URL}/public/courses?limit=50`, {
       next: { revalidate: 60 },
       signal: controller.signal,
     });
-    clearTimeout(timeout);
     if (!res.ok) return [];
     const json = await res.json();
     return Array.isArray(json?.data) ? json.data : [];
   } catch {
     return [];
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

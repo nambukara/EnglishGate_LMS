@@ -96,7 +96,7 @@ function CreateUserContent() {
     const isSLPhone = /^(?:(?:\+94|0094|94)?7[0-9]{8}|07[0-9]{8}|(?:\+94|0094|94)?(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7}|0(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7})$/.test(cleanPhone);
     if (!cleanPhone) {
       errors.phoneNumber = 'Mobile phone number is required.';
-    } else if (!isSLPhone && cleanPhone.length < 9) {
+    } else if (!isSLPhone) {
       errors.phoneNumber = 'Please enter a valid Sri Lankan mobile number (e.g. 077 123 4567).';
     }
 
@@ -134,7 +134,7 @@ function CreateUserContent() {
         const isSLParentPhone = /^(?:(?:\+94|0094|94)?7[0-9]{8}|07[0-9]{8}|(?:\+94|0094|94)?(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7}|0(?:11|21|23|24|25|26|27|31|32|33|34|35|36|37|38|41|45|47|51|52|54|55|57|63|65|66|67|81)[0-9]{7})$/.test(cleanParentPhone);
         if (!cleanParentPhone) {
           errors.parentPhone = 'Parent contact number is required for students under 18.';
-        } else if (!isSLParentPhone && cleanParentPhone.length < 9) {
+        } else if (!isSLParentPhone) {
           errors.parentPhone = 'Please provide a valid Sri Lankan contact number for parent (e.g. 077 123 4567).';
         }
       }
@@ -156,13 +156,12 @@ function CreateUserContent() {
     setLoading(true);
 
     try {
-      const plainPassword = formData.password.trim() || formData.phoneNumber.trim();
       const payload: Parameters<typeof usersApi.createUser>[0] = {
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
         email: formData.email.trim(),
         phoneNumber: formData.phoneNumber.trim(),
-        password: plainPassword,
+        ...(formData.password.trim() ? { password: formData.password.trim() } : {}),
         role,
         gender: formData.gender,
         address: formData.address.trim() || undefined,

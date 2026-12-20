@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { CourseModel } from '../courses/courses.model';
 import { UserModel } from '../users/users.model';
 import { CenterManagerModel } from '../center-managers/center-managers.model';
@@ -75,6 +76,9 @@ export class PublicService {
    * Fetch a single active course by ID with public fields only
    */
   public async getPublicCourseById(courseId: string) {
+    if (!mongoose.Types.ObjectId.isValid(courseId)) {
+      throw ApiError.notFound('Course not found or is currently not active');
+    }
     const course: any = await CourseModel.findOne({ _id: courseId, status: 'ACTIVE' })
       .select('title code description category duration durationWeeks classDate classTime thumbnailUrl deliveryMode feeLKR status teacherId whatIsIncluded createdAt')
       .populate('teacherId', 'firstName lastName profileImage userCode')

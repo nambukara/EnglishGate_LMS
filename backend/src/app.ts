@@ -13,6 +13,7 @@ import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFoundHandler';
 import { sanitizeNoSql } from './middleware/sanitize';
 import { globalRateLimiter } from './middleware/rateLimiter';
+import { ApiError } from './utils/apiError';
 
 const createApp = (): Application => {
   const app = express();
@@ -68,7 +69,7 @@ const createApp = (): Application => {
         if (allowedOrigins.includes(origin) || (!isProduction && allowedOrigins.includes('*'))) {
           return callback(null, true);
         }
-        return callback(new Error('Blocked by CORS policy: Origin not allowed'));
+        return callback(ApiError.forbidden('Blocked by CORS policy: Origin not allowed'));
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -77,16 +78,18 @@ const createApp = (): Application => {
     })
   );
 
-  // Request body parsers with rawBody retention for webhook signature validation
+  // Request body parsers with rawBody retention ONLY for webhook signature validation
   app.use(
     express.json({
-      limit: '10mb',
+      limit: '5mb',
       verify: (req: any, _res, buf) => {
-        req.rawBody = buf.toString();
+        if (typeof req.originalUrl === 'string' && req.originalUrl.includes('webhook')) {
+          req.rawBody = buf.toString('utf8');
+        }
       },
     })
   );
-  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '5mb' }));
   app.use(cookieParser(config.COOKIE_SECRET));
 
   // NoSQL query injection prevention

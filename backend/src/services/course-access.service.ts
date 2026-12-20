@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { config } from '../config/env';
 import { AuthenticatedUser } from '../types';
 import { CourseAssignmentModel, CourseModel } from '../modules/courses/courses.model';
 import { EnrollmentModel } from '../modules/enrollments/enrollments.model';
@@ -14,7 +15,7 @@ export interface AccessCheckResult {
 export class CourseAccessService {
   /**
    * Check if an authenticated user is authorized to access course content & materials.
-   * Enforces staff authorization or student enrollment + active monthly subscription.
+   * Enforces staff authorization or student enrollment + active monthly per-course subscription.
    */
   public async verifyAccess(
     user: AuthenticatedUser,
@@ -25,13 +26,24 @@ export class CourseAccessService {
       return { allowed: true, isStaff: true };
     }
 
+    if (!mongoose.Types.ObjectId.isValid(courseId) || !mongoose.Types.ObjectId.isValid(user.id)) {
+      return { allowed: false, reason: 'Invalid course or user identifier.' };
+    }
+
     const courseObjectId = new mongoose.Types.ObjectId(courseId);
     const userObjectId = new mongoose.Types.ObjectId(user.id);
 
     // 2. Teacher access check: Teacher must be actively assigned to this course
     if (user.role === 'TEACHER') {
       if (CourseAssignmentModel.db.readyState !== 1) {
-        return { allowed: true, isStaff: true }; // Test fallback
+        if (config.NODE_ENV === 'test') {
+          return { allowed: true, isStaff: true };
+        }
+        return {
+          allowed: false,
+          isStaff: true,
+          reason: 'Course authorization service temporarily unavailable.',
+        };
       }
 
       const activeAssignment = await CourseAssignmentModel.findOne({
@@ -70,7 +82,14 @@ export class CourseAccessService {
     // 4. Student access check
     if (user.role === 'STUDENT') {
       if (EnrollmentModel.db.readyState !== 1) {
-        return { allowed: true, isStaff: false }; // Test fallback
+        if (config.NODE_ENV === 'test') {
+          return { allowed: true, isStaff: false };
+        }
+        return {
+          allowed: false,
+          isStaff: false,
+          reason: 'Course authorization service temporarily unavailable.',
+        };
       }
 
       // Step A: Find student profile
@@ -95,7 +114,13 @@ export class CourseAccessService {
         };
       }
 
-      // Step C: Check monthly subscription covering current billing cycle (1st-30th)
+      // Free courses (feeLKR === 0) do not require a paid monthly subscription
+      const course = await CourseModel.findById(courseObjectId).select('feeLKR').exec();
+      if (course && Number(course.feeLKR) === 0) {
+        return { allowed: true, isStaff: false };
+      }
+
+      // Step C: Check monthly subscription covering current billing cycle for THIS course
       const now = new Date();
       // EnglishGate Business Rule: Students have free access during the 1st week of each month (days 1-7)
       const isFirstWeekGracePeriod = now.getDate() <= 7;
@@ -105,6 +130,7 @@ export class CourseAccessService {
 
       const activeSubscription = await SubscriptionModel.findOne({
         userId: userObjectId,
+        courseId: courseObjectId,
         status: 'active',
         startDate: { $lte: now },
         endDate: { $gte: now },
@@ -115,7 +141,7 @@ export class CourseAccessService {
           allowed: false,
           isStaff: false,
           reason:
-            'Your monthly tuition subscription is inactive or expired. Please renew your subscription to access learning materials (1st week free access has concluded).',
+            'Your monthly tuition subscription for this course is inactive or expired. Please renew your subscription to access learning materials (1st week free access has concluded).',
         };
       }
 
@@ -135,15 +161,34 @@ export class CourseAccessService {
     teacherUserId: string,
     courseId: string
   ): Promise<boolean> {
-    if (CourseAssignmentModel.db.readyState !== 1) return true;
+    if (!mongoose.Types.ObjectId.isValid(teacherUserId) || !mongoose.Types.ObjectId.isValid(courseId)) {
+      return false;
+    }
+
+    if (CourseAssignmentModel.db.readyState !== 1) {
+      return config.NODE_ENV === 'test';
+    }
+
+    const courseObjectId = new mongoose.Types.ObjectId(courseId);
+    const teacherObjectId = new mongoose.Types.ObjectId(teacherUserId);
 
     const assignment = await CourseAssignmentModel.findOne({
-      courseId: new mongoose.Types.ObjectId(courseId),
-      teacherId: new mongoose.Types.ObjectId(teacherUserId),
+      courseId: courseObjectId,
+      teacherId: teacherObjectId,
       status: 'ACTIVE',
     }).exec();
 
-    return !!assignment;
+    if (assignment) return true;
+
+    if (CourseModel.db?.readyState === 1) {
+      const directCourse = await CourseModel.exists({
+        _id: courseObjectId,
+        teacherId: teacherObjectId,
+      });
+      if (directCourse) return true;
+    }
+
+    return false;
   }
 
   /**
@@ -156,10 +201,16 @@ export class CourseAccessService {
       return 'ALL';
     }
 
+    if (!mongoose.Types.ObjectId.isValid(user.id)) {
+      return [];
+    }
+
     const userObjectId = new mongoose.Types.ObjectId(user.id);
 
     if (user.role === 'TEACHER') {
-      if (CourseAssignmentModel.db.readyState !== 1 && CourseModel.db?.readyState !== 1) return 'ALL';
+      if (CourseAssignmentModel.db.readyState !== 1 && CourseModel.db?.readyState !== 1) {
+        return config.NODE_ENV === 'test' ? 'ALL' : [];
+      }
       const assignments = await CourseAssignmentModel.find({
         teacherId: userObjectId,
         status: 'ACTIVE',
@@ -176,23 +227,8 @@ export class CourseAccessService {
     }
 
     if (user.role === 'STUDENT') {
-      if (EnrollmentModel.db.readyState !== 1) return 'ALL';
-
-      // Verify active subscription (unless within 1st week free access period)
-      const now = new Date();
-      const isFirstWeekGracePeriod = now.getDate() <= 7;
-
-      if (!isFirstWeekGracePeriod) {
-        const activeSubscription = await SubscriptionModel.findOne({
-          userId: userObjectId,
-          status: 'active',
-          startDate: { $lte: now },
-          endDate: { $gte: now },
-        }).exec();
-
-        if (!activeSubscription) {
-          return [];
-        }
+      if (EnrollmentModel.db.readyState !== 1) {
+        return config.NODE_ENV === 'test' ? 'ALL' : [];
       }
 
       const studentProfile = await StudentModel.findOne({ userId: userObjectId }).exec();
@@ -206,7 +242,37 @@ export class CourseAccessService {
         status: 'active',
       }).select('courseId').exec();
 
-      return enrollments.map((e) => e.courseId.toString());
+      const enrolledCourseIds = enrollments.map((e) => e.courseId.toString());
+      if (enrolledCourseIds.length === 0) {
+        return [];
+      }
+
+      // During 1st week grace period (days 1-7), all enrolled courses are accessible
+      const now = new Date();
+      if (now.getDate() <= 7) {
+        return enrolledCourseIds;
+      }
+
+      // Otherwise, allow enrolled courses that are free (feeLKR === 0) OR have an active per-course subscription
+      const [activeSubs, freeCourses] = await Promise.all([
+        SubscriptionModel.find({
+          userId: userObjectId,
+          courseId: { $in: enrolledCourseIds.map((id) => new mongoose.Types.ObjectId(id)) },
+          status: 'active',
+          startDate: { $lte: now },
+          endDate: { $gte: now },
+        }).select('courseId').exec(),
+        CourseModel.find({
+          _id: { $in: enrolledCourseIds.map((id) => new mongoose.Types.ObjectId(id)) },
+          feeLKR: 0,
+        }).select('_id').exec(),
+      ]);
+
+      const permittedSet = new Set<string>();
+      activeSubs.forEach((sub) => permittedSet.add(sub.courseId.toString()));
+      freeCourses.forEach((c) => permittedSet.add(c._id.toString()));
+
+      return enrolledCourseIds.filter((id) => permittedSet.has(id));
     }
 
     return [];

@@ -1,4 +1,6 @@
 import { Model, Document, FilterQuery, UpdateQuery, QueryOptions } from 'mongoose';
+import { config } from '../../config/env';
+import { ApiError } from '../../utils/apiError';
 
 export interface IBaseRepository<T extends Document> {
   findById(id: string): Promise<T | null>;
@@ -17,35 +19,48 @@ export abstract class BaseRepository<T extends Document> implements IBaseReposit
     this.model = model;
   }
 
+  private ensureDbAvailable(): boolean {
+    if (this.model.db?.readyState === 1) {
+      return true;
+    }
+    if (config.NODE_ENV !== 'test') {
+      throw new ApiError(503, 'Database service temporarily unavailable. Please try again shortly.');
+    }
+    return false;
+  }
+
   public async findById(id: string): Promise<T | null> {
-    if (this.model.db.readyState !== 1) return null;
+    if (!this.ensureDbAvailable()) return null;
     return this.model.findById(id).exec();
   }
 
   public async findOne(filter: FilterQuery<T>): Promise<T | null> {
-    if (this.model.db.readyState !== 1) return null;
+    if (!this.ensureDbAvailable()) return null;
     return this.model.findOne(filter).exec();
   }
 
   public async find(filter: FilterQuery<T> = {}, options: QueryOptions = {}): Promise<T[]> {
-    if (this.model.db.readyState !== 1) return [];
+    if (!this.ensureDbAvailable()) return [];
     return this.model.find(filter, null, options).exec();
   }
 
   public async create(item: Partial<T>): Promise<T> {
+    this.ensureDbAvailable();
     return this.model.create(item);
   }
 
   public async update(id: string, item: UpdateQuery<T>): Promise<T | null> {
-    return this.model.findByIdAndUpdate(id, item, { new: true }).exec();
+    if (!this.ensureDbAvailable()) return null;
+    return this.model.findByIdAndUpdate(id, item, { new: true, runValidators: true }).exec();
   }
 
   public async delete(id: string): Promise<T | null> {
+    if (!this.ensureDbAvailable()) return null;
     return this.model.findByIdAndDelete(id).exec();
   }
 
   public async count(filter: FilterQuery<T> = {}): Promise<number> {
-    if (this.model.db?.readyState !== 1) return 0;
+    if (!this.ensureDbAvailable()) return 0;
     return this.model.countDocuments(filter).exec();
   }
 }

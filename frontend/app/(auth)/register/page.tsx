@@ -280,7 +280,7 @@ export default function StudentRegisterPage() {
       };
 
       const registeredUser = await registerStudent(payload);
-      setAssignedUserCode(registeredUser.userCode || 'STU-260001');
+      setAssignedUserCode(registeredUser.userCode || null);
       setSuccess(true);
       setTimeout(() => {
         router.push('/student/dashboard');

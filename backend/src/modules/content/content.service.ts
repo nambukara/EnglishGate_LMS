@@ -23,6 +23,7 @@ import { courseAccessService } from '../../services/course-access.service';
 import { storageService } from '../../services/storage.service';
 import { auditLogService } from '../audit-logs/audit-logs.service';
 import { ApiError } from '../../utils/apiError';
+import { isSafeUrl } from '../../utils/regex';
 import { AuthenticatedUser } from '../../types';
 
 export class ContentService {
@@ -226,6 +227,10 @@ export class ContentService {
       throw ApiError.forbidden(access.reason || 'Not authorized to access this course content');
     }
 
+    if (user.role === 'STUDENT' && moduleDoc.status !== 'PUBLISHED') {
+      throw ApiError.forbidden('This module is not published');
+    }
+
     const onlyPublished = user.role === 'STUDENT';
     const lessons = await this.lessonRepo.findByModuleId(moduleId, onlyPublished);
 
@@ -256,8 +261,14 @@ export class ContentService {
       throw ApiError.forbidden(access.reason || 'Not authorized to access this course content');
     }
 
-    if (user.role === 'STUDENT' && lesson.status !== 'PUBLISHED') {
-      throw ApiError.forbidden('This lesson is not published');
+    if (user.role === 'STUDENT') {
+      if (lesson.status !== 'PUBLISHED') {
+        throw ApiError.forbidden('This lesson is not published');
+      }
+      const parentModule = await this.moduleRepo.findById(lesson.moduleId.toString());
+      if (parentModule && parentModule.status !== 'PUBLISHED') {
+        throw ApiError.forbidden('This lesson belongs to an unpublished module');
+      }
     }
 
     const onlyPublished = user.role === 'STUDENT';
@@ -415,7 +426,7 @@ export class ContentService {
     const cleanTitle = (title || file.originalname.replace(/\.[^/.]+$/, '')).trim();
     const nextOrder = await this.lessonRepo.getNextOrder(moduleId);
 
-    // Auto-create lesson wrapper for the PDF material in this module
+    // Auto-create lesson wrapper for the PDF material in this module (rollback on upload failure)
     const lessonDoc = await this.lessonRepo.create({
       courseId: moduleDoc.courseId,
       moduleId: moduleDoc._id as mongoose.Types.ObjectId,
@@ -429,7 +440,12 @@ export class ContentService {
       publishedAt: new Date(),
     } as any);
 
-    return this.uploadMaterial(lessonDoc.id, file, cleanTitle, user);
+    try {
+      return await this.uploadMaterial(lessonDoc.id, file, cleanTitle, user);
+    } catch (err) {
+      await this.lessonRepo.delete(lessonDoc.id).catch(() => undefined);
+      throw err;
+    }
   }
 
   public async getMaterialsByModule(
@@ -443,6 +459,10 @@ export class ContentService {
     const access = await courseAccessService.verifyAccess(user, courseId);
     if (!access.allowed) {
       throw ApiError.forbidden(access.reason || 'Access denied');
+    }
+
+    if (user.role === 'STUDENT' && moduleDoc.status !== 'PUBLISHED') {
+      throw ApiError.forbidden('This module is not published');
     }
 
     const onlyPublished = user.role === 'STUDENT';
@@ -463,6 +483,16 @@ export class ContentService {
       throw ApiError.forbidden(access.reason || 'Access denied');
     }
 
+    if (user.role === 'STUDENT') {
+      if (lesson.status !== 'PUBLISHED') {
+        throw ApiError.forbidden('This lesson is not published');
+      }
+      const parentModule = await this.moduleRepo.findById(lesson.moduleId.toString());
+      if (parentModule && parentModule.status !== 'PUBLISHED') {
+        throw ApiError.forbidden('This module is not published');
+      }
+    }
+
     const onlyPublished = user.role === 'STUDENT';
     const materials = await this.materialRepo.findByLessonId(lessonId, onlyPublished);
     return materials.map((m) => (m.toJSON ? m.toJSON() : m) as unknown as IMaterial);
@@ -481,9 +511,18 @@ export class ContentService {
       throw ApiError.forbidden(access.reason || 'You are not authorized to view or download this material');
     }
 
-    // Students cannot view unpublished materials
-    if (user.role === 'STUDENT' && material.status !== 'PUBLISHED') {
-      throw ApiError.forbidden('This material is not published');
+    // Students cannot view unpublished materials, or materials inside unpublished lessons/modules
+    if (user.role === 'STUDENT') {
+      if (material.status !== 'PUBLISHED') {
+        throw ApiError.forbidden('This material is not published');
+      }
+      const [parentModule, parentLesson] = await Promise.all([
+        material.moduleId ? this.moduleRepo.findById(material.moduleId.toString()) : null,
+        material.lessonId ? this.lessonRepo.findById(material.lessonId.toString()) : null,
+      ]);
+      if ((parentModule && parentModule.status !== 'PUBLISHED') || (parentLesson && parentLesson.status !== 'PUBLISHED')) {
+        throw ApiError.forbidden('This material belongs to unpublished course content');
+      }
     }
 
     const exists = await storageService.fileExists(material.storageKey);
@@ -527,6 +566,10 @@ export class ContentService {
     const courseId = lesson.courseId.toString();
     await this.assertCanManageCourse(user, courseId);
 
+    if (!isSafeUrl(dto.url.trim())) {
+      throw ApiError.badRequest('External resource URL must use a valid http:// or https:// protocol');
+    }
+
     const resourceDoc = await this.resourceRepo.create({
       courseId: lesson.courseId,
       moduleId: lesson.moduleId,
@@ -555,7 +598,11 @@ export class ContentService {
     const cleanTitle = dto.title.trim();
     const nextOrder = await this.lessonRepo.getNextOrder(moduleId);
 
-    // Auto-create lesson wrapper for the Link resource in this module
+    if (!isSafeUrl(dto.url.trim())) {
+      throw ApiError.badRequest('External resource URL must use a valid http:// or https:// protocol');
+    }
+
+    // Auto-create lesson wrapper for the Link resource in this module (rollback on failure)
     const lessonDoc = await this.lessonRepo.create({
       courseId: moduleDoc.courseId,
       moduleId: moduleDoc._id as mongoose.Types.ObjectId,
@@ -570,7 +617,12 @@ export class ContentService {
       publishedAt: new Date(),
     } as any);
 
-    return this.createResource(lessonDoc.id, dto, user);
+    try {
+      return await this.createResource(lessonDoc.id, dto, user);
+    } catch (err) {
+      await this.lessonRepo.delete(lessonDoc.id).catch(() => undefined);
+      throw err;
+    }
   }
 
   public async getResourcesByModule(
@@ -584,6 +636,10 @@ export class ContentService {
     const access = await courseAccessService.verifyAccess(user, courseId);
     if (!access.allowed) {
       throw ApiError.forbidden(access.reason || 'Access denied');
+    }
+
+    if (user.role === 'STUDENT' && moduleDoc.status !== 'PUBLISHED') {
+      throw ApiError.forbidden('This module is not published');
     }
 
     const resources = await this.resourceRepo.findByModuleId(moduleId);
@@ -601,6 +657,16 @@ export class ContentService {
     const access = await courseAccessService.verifyAccess(user, courseId);
     if (!access.allowed) {
       throw ApiError.forbidden(access.reason || 'Access denied');
+    }
+
+    if (user.role === 'STUDENT') {
+      if (lesson.status !== 'PUBLISHED') {
+        throw ApiError.forbidden('This lesson is not published');
+      }
+      const parentModule = await this.moduleRepo.findById(lesson.moduleId.toString());
+      if (parentModule && parentModule.status !== 'PUBLISHED') {
+        throw ApiError.forbidden('This module is not published');
+      }
     }
 
     const resources = await this.resourceRepo.findByLessonId(lessonId);

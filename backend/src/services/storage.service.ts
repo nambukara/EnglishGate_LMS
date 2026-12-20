@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { ApiError } from '../utils/apiError';
+import { config } from '../config/env';
 
 export interface StoredFileMetadata {
   originalFilename: string;
@@ -43,7 +44,7 @@ export class LocalStorageService implements IStorageService {
         fs.mkdirSync(this.baseStorageDir, { recursive: true });
       }
     } catch (err: any) {
-      if (err.code === 'EACCES') {
+      if (err.code === 'EACCES' && config.NODE_ENV !== 'production') {
         const fallback = path.resolve('/tmp', 'englishgate_storage');
         console.warn(
           `⚠️ [StorageService] Permission denied creating ${this.baseStorageDir}. Falling back to writable temp directory: ${fallback}`
@@ -72,13 +73,33 @@ export class LocalStorageService implements IStorageService {
   }
 
   /**
-   * Validate and sanitize path to prevent directory traversal
+   * Validate that buffer begins with PNG magic bytes (89 50 4E 47 0D 0A 1A 0A)
+   */
+  public static isValidPngMagicBytes(buffer: Buffer): boolean {
+    if (!buffer || buffer.length < 8) return false;
+    const magic = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+    return magic.every((byte, index) => buffer[index] === byte);
+  }
+
+  /**
+   * Validate and sanitize path to prevent directory traversal (including prefix-collision paths)
    */
   private sanitizeStorageKey(storageKey: string): string {
-    const normalizedKey = path.normalize(storageKey).replace(/^(\.\.(\/|\\|$))+/, '');
-    const resolvedPath = path.resolve(this.baseStorageDir, normalizedKey);
+    if (
+      !storageKey ||
+      typeof storageKey !== 'string' ||
+      storageKey.includes('\0') ||
+      path.isAbsolute(storageKey) ||
+      /^[\\/]/.test(storageKey) ||
+      /(^|[\\/])\.\.([\\/]|$)/.test(storageKey)
+    ) {
+      throw ApiError.badRequest('Invalid storage key: directory traversal detected');
+    }
 
-    if (!resolvedPath.startsWith(this.baseStorageDir)) {
+    const resolvedPath = path.resolve(this.baseStorageDir, storageKey);
+    const relativePath = path.relative(this.baseStorageDir, resolvedPath);
+
+    if (!relativePath || relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
       throw ApiError.badRequest('Invalid storage key: directory traversal detected');
     }
 
@@ -112,6 +133,9 @@ export class LocalStorageService implements IStorageService {
 
     // 4. Sanitize courseId
     const safeCourseId = courseId.replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!safeCourseId) {
+      throw ApiError.badRequest('Invalid course identifier for file storage');
+    }
     const targetDir = path.join(this.baseStorageDir, 'courses', safeCourseId, 'materials');
     await fs.promises.mkdir(targetDir, { recursive: true });
 

@@ -241,7 +241,7 @@ export default function CenterManagerCoursesPage() {
           { label: 'Manager Dashboard', href: '/center-manager/dashboard' },
           { label: 'Courses & Enrollments' },
         ]}
-        isLoading={loading}
+        isLoading={loading && courses.length === 0 && !search && !deliveryMode}
         loadingMessage="Loading course catalog & enrollment rosters..."
         action={
           <div className="flex flex-wrap items-center gap-2">
@@ -334,7 +334,7 @@ export default function CenterManagerCoursesPage() {
                     Available Courses ({totalCount})
                   </CardTitle>
                   <CardDescription>
-                    Page {page} of {totalPages} &bull; Click "Enrolled Students" to view class rosters
+                    Page {page} of {totalPages} &bull; Click &ldquo;Enrolled Students&rdquo; to view class rosters
                   </CardDescription>
                 </div>
                 <Button
@@ -850,7 +850,7 @@ export default function CenterManagerCoursesPage() {
               </div>
 
               <p className="text-xs text-slate-500">
-                This will set the student's enrollment status to cancelled. The student will lose access to course materials until re-enrolled.
+                This will set the student&apos;s enrollment status to cancelled. The student will lose access to course materials until re-enrolled.
               </p>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">

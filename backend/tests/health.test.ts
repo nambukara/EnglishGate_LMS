@@ -16,9 +16,9 @@ describe('API Foundation & Health Check Endpoints', () => {
   it('GET /api/v1/health/database should return database status JSON', async () => {
     const res = await request(app).get('/api/v1/health/database');
 
-    // Without a live DB, status is 503; with live DB, 200. Both return consistent JSON structure.
+    // Without a live DB, status is 503 (success: false); with live DB, 200 (success: true).
     expect([200, 503]).toContain(res.status);
-    expect(res.body).toHaveProperty('success', true);
+    expect(res.body).toHaveProperty('success', res.status === 200);
     expect(res.body).toHaveProperty('data');
     expect(res.body.data).toHaveProperty('database', 'mongodb');
     expect(res.body.data).toHaveProperty('readyState');

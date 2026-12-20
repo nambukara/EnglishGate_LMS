@@ -11,6 +11,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { welcomePopupApi, WelcomePopupSlide } from '@/services/welcome-popup';
+import { sanitizeUrl } from '@/lib/utils';
 
 export function WelcomePopupModal() {
   const router = useRouter();
@@ -32,33 +33,34 @@ export function WelcomePopupModal() {
     let isMounted = true;
 
     async function initWelcomePopup() {
-      // 1. Check if user dismissed popup recently
+      let alreadyDismissed = false;
       try {
         const dismissedUntil = localStorage.getItem('englishgate_popup_dismissed_until');
         if (dismissedUntil && new Date(dismissedUntil).getTime() > Date.now()) {
-          if (isMounted) setHasInteracted(true);
-          return;
+          alreadyDismissed = true;
         }
-
         const sessionDismissed = sessionStorage.getItem('englishgate_popup_dismissed_session');
         if (sessionDismissed === 'true') {
-          if (isMounted) setHasInteracted(true);
-          return;
+          alreadyDismissed = true;
         }
       } catch {
         // Ignore localStorage restrictions in private/incognito mode
       }
 
-      // 2. Fetch active slides from API
+      // Fetch active slides from API (strictly database-backed)
       try {
         const res = await welcomePopupApi.getActiveSlides();
         const activeSlides = (res.data || []).filter((s) => s.isActive);
         if (isMounted && activeSlides.length > 0) {
           setSlides(activeSlides);
-          // 1.5s comfortable delay so visitor sees initial page load naturally
-          delayTimerRef.current = setTimeout(() => {
-            if (isMounted) setIsOpen(true);
-          }, 1500);
+          if (alreadyDismissed) {
+            setHasInteracted(true);
+          } else {
+            // 1.5s comfortable delay so visitor sees initial page load naturally
+            delayTimerRef.current = setTimeout(() => {
+              if (isMounted) setIsOpen(true);
+            }, 1500);
+          }
         }
       } catch (err) {
         console.warn('Welcome popup check skipped:', err);
@@ -152,11 +154,13 @@ export function WelcomePopupModal() {
   };
 
   const handleSlideClick = (targetUrl: string) => {
+    const safeUrl = sanitizeUrl(targetUrl, { allowRelative: true });
+    if (!safeUrl) return;
     handleClose();
-    if (targetUrl.startsWith('http://') || targetUrl.startsWith('https://')) {
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    if (safeUrl.startsWith('http://') || safeUrl.startsWith('https://')) {
+      window.open(safeUrl, '_blank', 'noopener,noreferrer');
     } else {
-      router.push(targetUrl);
+      router.push(safeUrl);
     }
   };
 
@@ -237,17 +241,21 @@ export function WelcomePopupModal() {
                 onTouchEnd={handleTouchEnd}
                 title={`Click to open offer: ${currentSlide.targetUrl}`}
               >
-                {/* Subtle blurred backdrop behind image for all aspect ratios */}
-                <div
-                  className="absolute inset-0 bg-cover bg-center filter blur-lg opacity-35 scale-110 pointer-events-none transition-all duration-500"
-                  style={{ backgroundImage: `url(${currentSlide.imageUrl})` }}
-                />
+                {/* Subtle blurred backdrop behind image (safe img element, no raw CSS url injection) */}
+                {sanitizeUrl(currentSlide.imageUrl, { allowRelative: true, allowDataImage: true }) && (
+                  <img
+                    src={sanitizeUrl(currentSlide.imageUrl, { allowRelative: true, allowDataImage: true })!}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover filter blur-lg opacity-35 scale-110 pointer-events-none transition-all duration-500"
+                  />
+                )}
 
                 {/* Main Graphic Banner - object-contain preserves all visual details & text on promotional images */}
                 <img
                   key={`slide-img-${currentIndex}`}
-                  src={currentSlide.imageUrl}
-                  alt="Special Offer"
+                  src={sanitizeUrl(currentSlide.imageUrl, { allowRelative: true, allowDataImage: true }) || ''}
+                  alt={currentSlide.title || 'Special Offer'}
                   className="relative z-10 max-h-[440px] sm:max-h-[480px] w-auto max-w-full object-contain mx-auto group-hover:scale-[1.01] transition-transform duration-300"
                 />
 

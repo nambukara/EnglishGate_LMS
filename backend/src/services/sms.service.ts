@@ -284,8 +284,9 @@ export class SmsService {
    */
   public async sendParentRegistrationSms(options: ParentRegistrationSmsOptions): Promise<SmsSendResult> {
     const { parentPhone, parentName, studentName, studentCode } = options;
+    const hotline = config.INSTITUTE_CONTACT_PHONE;
 
-    const message = `Dear ${parentName}, your child ${studentName} is successfully registered at EnglishGate Institute. Student ID: ${studentCode}. Inquiries: 0112345678`;
+    const message = `Dear ${parentName}, your child ${studentName} is successfully registered at EnglishGate Institute. Student ID: ${studentCode}. Inquiries: ${hotline}`;
 
     return this.sendSms({
       recipientPhone: parentPhone,
@@ -322,11 +323,26 @@ export class SmsService {
   }
 
   /**
+   * Dispatches a 6-digit OTP verification SMS for Administrator two-factor authentication.
+   */
+  public async sendAdminMfaOtpSms(options: PasswordResetOtpSmsOptions): Promise<SmsSendResult> {
+    const { recipientPhone, recipientName, otp } = options;
+
+    const message = `EnglishGate Security: Hello ${recipientName}, your Admin sign-in 2FA code is ${otp}. Valid for 5 mins. Never share this code.`;
+
+    return this.sendSms({
+      recipientPhone,
+      message,
+    });
+  }
+
+  /**
    * Dispatches an enrollment confirmation SMS to student/parent.
    */
   public async sendEnrollmentConfirmationSms(options: EnrollmentConfirmationSmsOptions): Promise<SmsSendResult> {
     const { recipientPhone, studentName, courseName, deliveryMode = 'Course' } = options;
-    const message = `EnglishGate: Hello ${studentName}, you are successfully enrolled in ${courseName} (${deliveryMode}). Access your classes on your portal. Inquiries: 0112345678`;
+    const hotline = config.INSTITUTE_CONTACT_PHONE;
+    const message = `EnglishGate: Hello ${studentName}, you are successfully enrolled in ${courseName} (${deliveryMode}). Access your classes on your portal. Inquiries: ${hotline}`;
     return this.sendSms({
       recipientPhone,
       message,
@@ -355,7 +371,8 @@ export class SmsService {
     const statusText = status === 'PRESENT' ? 'PRESENT' : 'ABSENT';
     const codeSnippet = studentCode ? ` (${studentCode})` : '';
 
-    const message = `${parentGreeting}Attendance Alert: Your child ${studentName}${codeSnippet} was marked ${statusText} for ${courseName} on ${date}. EnglishGate Institute. Inquiries: 0112345678`;
+    const hotline = config.INSTITUTE_CONTACT_PHONE;
+    const message = `${parentGreeting}Attendance Alert: Your child ${studentName}${codeSnippet} was marked ${statusText} for ${courseName} on ${date}. EnglishGate Institute. Inquiries: ${hotline}`;
 
     return this.sendSms({
       recipientPhone,

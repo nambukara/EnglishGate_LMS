@@ -178,6 +178,11 @@ export class EnrollmentService {
       if (existing.status === 'active') {
         throw ApiError.conflict('You are already actively enrolled in this course');
       }
+      if (existing.status === 'suspended') {
+        throw ApiError.forbidden(
+          'Your enrollment in this course has been suspended. Please contact EnglishGate administration.'
+        );
+      }
 
       existing.status = 'active';
       existing.learningMode = course.deliveryMode === 'ONLINE' ? 'online' : 'hybrid';
@@ -313,15 +318,23 @@ export class EnrollmentService {
   }
 
   /**
-   * Student: Get active enrolled courses
+   * Student: Get active enrolled courses (merging records matched by userId or studentId)
    */
   public async getMyEnrolledCourses(studentUserId: string) {
     const student = await StudentModel.findOne({ userId: studentUserId });
 
-    let enrollments = await this.enrollmentRepo.findByUser(studentUserId);
-    if ((!enrollments || enrollments.length === 0) && student) {
-      enrollments = await this.enrollmentRepo.findByStudentIdActive(student._id.toString());
-    }
+    const [byUser, byStudent] = await Promise.all([
+      this.enrollmentRepo.findByUser(studentUserId),
+      student ? this.enrollmentRepo.findByStudentIdActive(student._id.toString()) : Promise.resolve([]),
+    ]);
+
+    const seenIds = new Set<string>();
+    const enrollments = [...(byUser || []), ...(byStudent || [])].filter((e) => {
+      const idStr = e._id ? e._id.toString() : String((e as any).id || '');
+      if (!idStr || seenIds.has(idStr)) return false;
+      seenIds.add(idStr);
+      return true;
+    });
 
     const results = (enrollments || [])
       .filter((e) => e.courseId)

@@ -38,6 +38,8 @@ const moduleSchema = new Schema<IModuleDocument>(
         ret.id = ret._id ? ret._id.toString() : undefined;
         delete ret._id;
         delete ret.__v;
+        delete ret.storageKey;
+        delete ret.storageFilename;
         return ret;
       },
     },
@@ -101,6 +103,8 @@ const lessonSchema = new Schema<ILessonDocument>(
         ret.id = ret._id ? ret._id.toString() : undefined;
         delete ret._id;
         delete ret.__v;
+        delete ret.storageKey;
+        delete ret.storageFilename;
         return ret;
       },
     },
@@ -159,6 +163,8 @@ const materialSchema = new Schema<IMaterialDocument>(
         ret.id = ret._id ? ret._id.toString() : undefined;
         delete ret._id;
         delete ret.__v;
+        delete ret.storageKey;
+        delete ret.storageFilename;
         return ret;
       },
     },
@@ -206,6 +212,8 @@ const externalResourceSchema = new Schema<IExternalResourceDocument>(
         ret.id = ret._id ? ret._id.toString() : undefined;
         delete ret._id;
         delete ret.__v;
+        delete ret.storageKey;
+        delete ret.storageFilename;
         return ret;
       },
     },

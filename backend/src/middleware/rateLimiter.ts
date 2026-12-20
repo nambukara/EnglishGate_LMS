@@ -39,6 +39,54 @@ export const inquiryRateLimiter = rateLimit({
   },
 });
 
+export const otpRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: isTest ? 1000 : 5, // 5 OTP requests per IP per 15 minutes (SMS pumping protection)
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many verification code requests from this IP. Please try again after 15 minutes.',
+    errors: null,
+  },
+});
+
+export const registerRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: isTest ? 1000 : 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many registration attempts from this IP. Please try again later.',
+    errors: null,
+  },
+});
+
+export const refreshRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: isTest ? 1000 : 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many session refresh requests. Please try again shortly.',
+    errors: null,
+  },
+});
+
+export const smsRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: isTest ? 1000 : 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many SMS dispatch requests. Please wait before sending again.',
+    errors: null,
+  },
+});
+
 export const globalRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: isTest ? 10000 : 300, // 300 requests per IP per 15 minutes

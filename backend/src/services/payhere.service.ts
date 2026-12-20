@@ -27,6 +27,9 @@ export class PayHereService {
     currency: string,
     merchantSecret: string
   ): string {
+    if (!merchantId || !orderId || !currency || !merchantSecret || !Number.isFinite(Number(amount)) || Number(amount) < 0) {
+      throw new Error('Invalid parameters for PayHere payment hash generation');
+    }
     const formattedAmount = Number(amount).toFixed(2);
     const hashedSecret = crypto.createHash('md5').update(merchantSecret).digest('hex').toUpperCase();
     const sourceString = `${merchantId}${orderId}${formattedAmount}${currency}${hashedSecret}`;
@@ -39,9 +42,24 @@ export class PayHereService {
    */
   public verifyNotificationHash(
     payload: PayHereNotificationPayload,
-    merchantSecret: string
+    merchantSecret: string,
+    expectedMerchantId?: string
   ): boolean {
-    if (!payload.md5sig || !merchantSecret) {
+    if (
+      !payload ||
+      typeof payload.md5sig !== 'string' ||
+      !payload.md5sig ||
+      !merchantSecret ||
+      typeof payload.merchant_id !== 'string' ||
+      typeof payload.order_id !== 'string' ||
+      typeof payload.payhere_amount !== 'string' ||
+      typeof payload.payhere_currency !== 'string' ||
+      typeof payload.status_code !== 'string'
+    ) {
+      return false;
+    }
+
+    if (expectedMerchantId && payload.merchant_id !== expectedMerchantId) {
       return false;
     }
 
@@ -50,11 +68,12 @@ export class PayHereService {
     const calculatedHash = crypto.createHash('md5').update(sourceString).digest('hex').toUpperCase();
 
     // Constant-time comparison to prevent timing attacks
+    const normalizedSig = payload.md5sig.toUpperCase();
     return (
-      calculatedHash.length === payload.md5sig.toUpperCase().length &&
+      calculatedHash.length === normalizedSig.length &&
       crypto.timingSafeEqual(
         Buffer.from(calculatedHash, 'utf-8'),
-        Buffer.from(payload.md5sig.toUpperCase(), 'utf-8')
+        Buffer.from(normalizedSig, 'utf-8')
       )
     );
   }

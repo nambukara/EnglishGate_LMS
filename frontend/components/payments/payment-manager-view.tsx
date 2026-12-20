@@ -27,6 +27,7 @@ import {
 } from '@/services/payments';
 import { Course, User } from '@/types';
 import { formatLKR } from '@/lib/currency';
+import { sanitizeUrl } from '@/lib/utils';
 import {
   CreditCard,
   Banknote,
@@ -107,16 +108,17 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
   const paramCourseId = searchParams?.get('courseId');
   const hasInitializedFromParams = useRef(false);
 
-  // Generate standard billing months list (12 months of current year)
+  // Generate billing months list (Dec of previous year, all 12 months of current year, Jan of next year)
   const currentYear = new Date().getFullYear();
   const monthNames = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December',
   ];
-  const billingMonthsList: string[] = [];
-  for (let m = 0; m < 12; m++) {
-    billingMonthsList.push(`${monthNames[m]} ${currentYear}`);
-  }
+  const billingMonthsList: string[] = [
+    `December ${currentYear - 1}`,
+    ...monthNames.map((name) => `${name} ${currentYear}`),
+    `January ${currentYear + 1}`,
+  ];
   const currentBillingMonth = `${monthNames[new Date().getMonth()]} ${currentYear}`;
 
   const loadAllData = useCallback(async () => {
@@ -137,6 +139,9 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
 
       if (paymentsRes.status === 'fulfilled' && paymentsRes.value?.data) {
         setPayments(paymentsRes.value.data);
+      } else if (paymentsRes.status === 'rejected') {
+        const reason = paymentsRes.reason as Error | undefined;
+        setError(reason?.message || 'Failed to load tuition payments ledger from database.');
       }
       if (statsRes.status === 'fulfilled' && statsRes.value?.data) {
         setStats(statsRes.value.data);
@@ -384,7 +389,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
           ? 'Institute-wide tuition fee collections, student subscription activations, bank deposit slip verifications, and official receipts.'
           : 'Collect branch tuition fees, issue official printed receipts, verify bank deposit slips, and manage active student course subscriptions.'
       }
-      isLoading={loading}
+      isLoading={loading && payments.length === 0 && !search && !statusFilter && !methodFilter && !courseFilter}
       loadingMessage="Loading tuition fees ledger from database..."
       breadcrumbs={[
         {
@@ -641,7 +646,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
                       const student = (p.studentId as any) || (p.userId as any);
                       const user = (student?.userId as any) || (p.userId as any) || student;
                       const studentName = user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() : 'Student';
-                      const studentCode = user?.userCode || student?.studentIdNumber || 'STU-0000';
+                      const studentCode = user?.userCode || student?.studentIdNumber || '—';
                       const course = p.courseId as any;
 
                       return (
@@ -1154,7 +1159,7 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
                     {(() => {
                       const s = (selectedReceiptPayment.studentId as any) || (selectedReceiptPayment.userId as any);
                       const u = (s?.userId as any) || (selectedReceiptPayment.userId as any) || s;
-                      return u?.userCode || s?.studentIdNumber || 'STU-0000';
+                      return u?.userCode || s?.studentIdNumber || '—';
                     })()}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
@@ -1240,10 +1245,24 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                     Verification Status
                   </span>
-                  <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                    <CheckCircle className="h-3.5 w-3.5" />
-                    OFFICIALLY VERIFIED & ACTIVE
-                  </span>
+                  {selectedReceiptPayment.status === 'verified' ? (
+                    <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                      <CheckCircle className="h-3.5 w-3.5" />
+                      OFFICIALLY VERIFIED &amp; ACTIVE
+                    </span>
+                  ) : selectedReceiptPayment.status === 'pending' ? (
+                    <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
+                      PENDING VERIFICATION
+                    </span>
+                  ) : selectedReceiptPayment.status === 'refunded' ? (
+                    <span className="inline-flex items-center gap-1 text-slate-600 font-bold">
+                      REFUNDED
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-rose-700 font-bold">
+                      FAILED / REJECTED
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -1358,9 +1377,11 @@ export function PaymentManagerView({ role }: PaymentManagerViewProps) {
             </div>
 
             <div className="border-t border-slate-200 bg-white px-6 py-3 flex items-center justify-between">
-              {previewSlipPayment.slipUrl && !previewSlipPayment.slipUrl.startsWith('data:') ? (
+              {previewSlipPayment.slipUrl &&
+              !previewSlipPayment.slipUrl.startsWith('data:') &&
+              sanitizeUrl(previewSlipPayment.slipUrl) ? (
                 <a
-                  href={previewSlipPayment.slipUrl}
+                  href={sanitizeUrl(previewSlipPayment.slipUrl)!}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs text-blue-900 font-semibold hover:underline flex items-center gap-1"

@@ -1,5 +1,6 @@
 import { FilterQuery } from 'mongoose';
 import { BaseRepository } from '../common/base.repository';
+import { escapeRegex } from '../../utils/regex';
 import { IUserDocument, UserModel } from './users.model';
 import { UserRole, AccountStatus } from '../../types';
 
@@ -109,7 +110,7 @@ export class UserRepository extends BaseRepository<IUserDocument> {
     }
 
     if (filters.search) {
-      const searchRegex = new RegExp(filters.search.trim(), 'i');
+      const searchRegex = new RegExp(escapeRegex(filters.search.trim().slice(0, 100)), 'i');
       mongoFilter.$or = [
         { userCode: searchRegex },
         { firstName: searchRegex },
@@ -119,7 +120,18 @@ export class UserRepository extends BaseRepository<IUserDocument> {
       ];
     }
 
-    const sortField = filters.sortBy || 'createdAt';
+    const allowedSortFields = new Set([
+      'createdAt',
+      'updatedAt',
+      'firstName',
+      'lastName',
+      'userCode',
+      'email',
+      'role',
+      'status',
+      'lastLoginAt',
+    ]);
+    const sortField = filters.sortBy && allowedSortFields.has(filters.sortBy) ? filters.sortBy : 'createdAt';
     const sortDirection = filters.sortOrder === 'asc' ? 1 : -1;
 
     const [users, total] = await Promise.all([
